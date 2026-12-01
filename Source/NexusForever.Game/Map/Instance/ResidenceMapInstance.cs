@@ -83,7 +83,7 @@ namespace NexusForever.Game.Map.Instance
         private void AddPlugEntity(IPlot plot)
         {
             var plug = entityFactory.CreateEntity<IPlugEntity>();
-            plug.Initialise(plot.PlotInfoEntry, plot.PlugItemEntry);
+            plug.Initialise((ushort)plot.PlotInfoEntry.WorldSocketId, (ushort)plot.PlugItemEntry.WorldIdPlug00);
             plot.PlugEntity = plug;
             plug.AddToMap(this, Vector3.Zero);
         }

@@ -275,6 +275,10 @@ namespace NexusForever.Database.World
                     .HasColumnType("smallint(5) unsigned")
                     .HasDefaultValue(0);
 
+                entity.Property(e => e.PlugId)
+                    .HasColumnName("plugId")
+                    .HasColumnType("smallint(5) unsigned");
+
                 entity.Property(e => e.X)
                     .HasColumnName("x")
                     .HasColumnType("float")

@@ -1,12 +1,10 @@
-﻿using NexusForever.GameTable.Model;
-
-namespace NexusForever.Game.Abstract.Entity
+﻿namespace NexusForever.Game.Abstract.Entity
 {
     public interface IPlugEntity : IWorldEntity
     {
-        HousingPlotInfoEntry PlotEntry { get; }
-        HousingPlugItemEntry PlugEntry { get; }
+        ushort SocketId { get; }
+        ushort PlugId { get; }
 
-        void Initialise(HousingPlotInfoEntry plotEntry, HousingPlugItemEntry plugEntry);
+        void Initialise(ushort socketId, ushort plugId);
     }
 }

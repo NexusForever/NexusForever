@@ -17,7 +17,7 @@ namespace NexusForever.Database.World.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -221,6 +221,10 @@ namespace NexusForever.Database.World.Migrations
                         .HasColumnType("smallint(5) unsigned")
                         .HasDefaultValue((ushort)0)
                         .HasColumnName("outfitInfo");
+
+                    b.Property<ushort?>("PlugId")
+                        .HasColumnType("smallint(5) unsigned")
+                        .HasColumnName("plugId");
 
                     b.Property<byte>("QuestChecklistIdx")
                         .ValueGeneratedOnAdd()
@@ -1064,6 +1068,7 @@ namespace NexusForever.Database.World.Migrations
                         .HasConstraintName("FK__entity_script_id__entity_id");
 
                     b.Navigation("Entity");
+                });
 
             modelBuilder.Entity("NexusForever.Database.World.Model.EntitySplineModel", b =>
                 {
@@ -1264,7 +1269,6 @@ namespace NexusForever.Database.World.Migrations
                     b.Navigation("StoreOfferItemPrice");
                 });
 #pragma warning restore 612, 618
-            });
         }
     }
 }
