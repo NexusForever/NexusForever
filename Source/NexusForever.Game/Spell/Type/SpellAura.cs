@@ -1,6 +1,7 @@
 ﻿using System.Numerics;
 using Microsoft.Extensions.Logging;
 using NexusForever.Game.Abstract;
+using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Abstract.Map;
 using NexusForever.Game.Abstract.Spell;
@@ -122,9 +123,10 @@ namespace NexusForever.Game.Spell.Type
                 if (creatureInfo == null)
                     return false;
 
-                Caster.SummonFactory.Summon(creatureInfo, Caster.Position, Caster.Rotation, (IBaseMap map, uint guid, Vector3 vector) =>
+                IWorldEntity entity = null;
+                entity = Caster.SummonFactory.Summon<IWorldEntity>(creatureInfo, Caster.Position, Caster.Rotation, () =>
                 {
-                    Parameters.PositionalUnitId = guid;
+                    Parameters.PositionalUnitId = entity.Guid;
 
                     status = SpellStatus.Casting;
                     log.LogTrace($"Spell {Parameters.SpellInfo.Entry.Id} has started casting.");

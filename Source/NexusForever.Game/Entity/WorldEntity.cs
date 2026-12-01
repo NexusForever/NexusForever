@@ -93,7 +93,7 @@ namespace NexusForever.Game.Entity
         public byte QuestChecklistIdx { get; private set; }
 
         public ulong ActivePropId { get; private set; }
-        public ushort WorldSocketId { get; private set; }
+        public ushort WorldSocketId { get; protected set; }
 
         public EntitySplineModel Spline { get; private set; }
 
@@ -398,18 +398,18 @@ namespace NexusForever.Game.Entity
         /// <summary>
         /// Invoked when <see cref="IWorldEntity"/> is added to <see cref="IBaseMap"/>.
         /// </summary>
-        public override void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
+        protected override void OnAddToMap()
         {
-            LeashPosition = vector;
-            MovementManager.SetPosition(vector, false);
+            LeashPosition = Position;
+            MovementManager.SetPosition(Position, false);
 
-            base.OnAddToMap(map, guid, vector);
+            base.OnAddToMap();
 
-            UpdateZone(vector);
+            UpdateZone(Position);
 
             if (SummonerGuid.HasValue)
             {
-                IWorldEntity summoner = map.GetEntity<IWorldEntity>(SummonerGuid.Value);
+                IWorldEntity summoner = Map.GetEntity<IWorldEntity>(SummonerGuid.Value);
                 summoner?.OnSummon(this);
             }
         }

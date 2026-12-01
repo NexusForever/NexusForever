@@ -135,10 +135,10 @@ namespace NexusForever.Game.Entity
 
             if (callback != null)
             {
-                map.EnqueueAdd(this, position, (map, guid, vector) =>
+                map.EnqueueAdd(this, position, () =>
                 {
-                    OnAddToMap(map, guid, vector);
-                    callback(map, guid, vector);
+                    OnAddToMap();
+                    callback();
                 });
             }
             else
@@ -198,6 +198,40 @@ namespace NexusForever.Game.Entity
         }
 
         /// <summary>
+        /// Add <see cref="IBaseMap"/>, guid and position information to <see cref="IGridEntity"/>.
+        /// </summary>
+        public void SetMap(IBaseMap map, uint guid, Vector3 vector)
+        {
+            if (Map != null)
+                throw new InvalidOperationException();
+
+            Guid     = guid;
+            Map      = map;
+            Position = vector;
+        }
+
+        /// <summary>
+        /// Clear existing <see cref="IBaseMap"/>, guid and position information from <see cref="IGridEntity"/>.
+        /// </summary>
+        /// <remarks>
+        /// Also sets the <see cref="PreviousMap"/> property on the entity.
+        /// </remarks>
+        public void ClearMap()
+        {
+            if (Map == null)
+                throw new InvalidOperationException();
+
+            PreviousMap = new MapInfo
+            {
+                Entry = Map.Entry
+            };
+
+            Guid     = 0;
+            Map      = null;
+            Position = Vector3.Zero;
+        }
+
+        /// <summary>
         /// Invoked when <see cref="IGridEntity"/> is enqueued to be added to <see cref="IBaseMap"/>.
         /// </summary>
         public virtual void OnEnqueueAddToMap()
@@ -208,17 +242,13 @@ namespace NexusForever.Game.Entity
         /// <summary>
         /// Invoked when <see cref="IGridEntity"/> is added to <see cref="IBaseMap"/>.
         /// </summary>
-        public virtual void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
+        protected virtual void OnAddToMap()
         {
-            Guid     = guid;
-            Map      = map;
-            Position = vector;
-
             UpdateVision();
             UpdateGridVision();
             UpdateRangeChecks();
 
-            scriptCollection?.Invoke<IGridEntityScript>(s => s.OnAddToMap(map));
+            scriptCollection?.Invoke<IGridEntityScript>(s => s.OnAddToMap(Map));
         }
 
         /// <summary>
@@ -246,17 +276,8 @@ namespace NexusForever.Game.Entity
             foreach ((uint gridX, uint gridZ) in visibleGrids.ToList())
                 RemoveVisible(gridX, gridZ);
 
-            visibleGrids.Clear();
-
             inRangeEntities.Clear();
 
-            PreviousMap = new MapInfo
-            {
-                Entry = Map.Entry
-            };
-
-            Guid           = 0;
-            Map            = null;
             PendingRemoval = false;
         }
 
@@ -415,7 +436,9 @@ namespace NexusForever.Game.Entity
             var check = new SearchCheckRange<IGridEntity>();
             check.Initialise(Position, Map.VisionRange);
 
-            Dictionary<uint, IGridEntity> entities = Map.Search(Position, Map.VisionRange, check)
+            Dictionary<uint, IGridEntity> entities =
+                Map.Search(Position, Map.VisionRange, check)
+                .Concat(Map.GetPlugEntities())
                 .ToDictionary(e => e.Guid, e => e);
 
             // new entities now in vision range

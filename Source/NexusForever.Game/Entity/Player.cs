@@ -644,13 +644,13 @@ namespace NexusForever.Game.Entity
             };
         }
 
-        public override void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
+        protected override void OnAddToMap()
         {
             // this must come before OnAddToMap
             // the client UI initialises the Holomark checkboxes during OnDocumentReady
             SendCharacterFlagsUpdated();
 
-            base.OnAddToMap(map, guid, vector);
+            base.OnAddToMap();
 
             // resummon vanity pet if it existed before teleport
             if (pendingTeleport?.VanityPetId != null)
@@ -661,7 +661,7 @@ namespace NexusForever.Game.Entity
                     // TODO: this should really be replaced with EntitySummonFactory
                     var pet = entityFactory.CreateEntity<IPetEntity>();
                     pet.Initialise(this, creatureInfo);
-                    pet.AddToMap(map, Position);
+                    pet.AddToMap(Map, Position);
                 }
             }
 

@@ -50,11 +50,10 @@ namespace NexusForever.Game.Entity.Trigger
         /// <summary>
         /// Invoked when <see cref="ITurnstileGridTriggerEntity"/> is added to <see cref="IBaseMap"/>.
         /// </summary>
-        public override void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
+        protected override void OnAddToMap()
         {
-            base.OnAddToMap(map, guid, vector);
-
             SetInRangeCheck(range);
+            base.OnAddToMap();
         }
     }
 }

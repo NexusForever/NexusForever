@@ -67,6 +67,16 @@ namespace NexusForever.Game.Abstract.Map
         T GetEntity<T>(uint guid) where T : IGridEntity;
 
         /// <summary>
+        /// Return <see cref="IPlugEntity"/> by socket id.
+        /// </summary>
+        IPlugEntity GetPlugEntity(uint worldSocketId);
+
+        /// <summary>
+        /// Return all <see cref="IPlugEntity"/>'s on <see cref="IBaseMap"/>.
+        /// </summary>
+        IEnumerable<IPlugEntity> GetPlugEntities();
+
+        /// <summary>
         /// Enqueue broadcast of <see cref="IWritable"/> to all <see cref="IPlayer"/>'s on the map.
         /// </summary>
         void EnqueueToAll(IWritable message);

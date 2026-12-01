@@ -66,12 +66,12 @@ namespace NexusForever.Game.Entity
             };
         }
 
-        public override void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
+        protected override void OnAddToMap()
         {
-            base.OnAddToMap(map, guid, vector);
-
             CreateFlags &= ~EntityCreateFlag.UseDefaultBirthSequence;
             CreateFlags |= EntityCreateFlag.Immediate;
+
+            base.OnAddToMap();
         }
 
         protected override void OnPassengerAdd(IPlayer player, VehicleSeatType seatType, byte seatPosition)

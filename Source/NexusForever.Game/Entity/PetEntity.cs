@@ -58,9 +58,9 @@ namespace NexusForever.Game.Entity
             };
         }
 
-        public override void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
+        protected override void OnAddToMap()
         {
-            base.OnAddToMap(map, guid, vector);
+            base.OnAddToMap();
 
             IPlayer owner = GetVisible<IPlayer>(OwnerGuid);
             if (owner == null)

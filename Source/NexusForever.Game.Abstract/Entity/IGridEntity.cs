@@ -80,6 +80,16 @@ namespace NexusForever.Game.Abstract.Entity
         void VisibilityUpdate();
 
         /// <summary>
+        /// Add <see cref="IBaseMap"/>, guid and position information to <see cref="IGridEntity"/>.
+        /// </summary>
+        void SetMap(IBaseMap map, uint guid, Vector3 vector);
+
+        /// <summary>
+        /// Clear existing <see cref="IBaseMap"/>, guid and position information from <see cref="IGridEntity"/>.
+        /// </summary>
+        void ClearMap();
+
+        /// <summary>
         /// Invoked when <see cref="IGridEntity"/> is enqueued to be added to <see cref="IBaseMap"/>.
         /// </summary>
         void OnEnqueueAddToMap();

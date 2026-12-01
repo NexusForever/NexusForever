@@ -12,7 +12,7 @@ namespace NexusForever.Game.Map.Search
         public void Initialise(Vector3 vector, float? radius)
         {
             this.vector  = vector;
-            this.radius   = radius;
+            this.radius  = radius;
         }
 
         public virtual bool CheckEntity(T entity)

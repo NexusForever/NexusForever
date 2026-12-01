@@ -40,14 +40,14 @@ namespace NexusForever.Game.Entity
         /// <summary>
         /// Invoked when <see cref="ITetherEntity"/> is added to <see cref="IBaseMap"/>.
         /// </summary>
-        public override void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
+        protected override void OnAddToMap()
         {
-            base.OnAddToMap(map, guid, vector);
+            base.OnAddToMap();
 
             if (SummonerGuid == null)
                 return;
 
-            IPlayer summoner = map.GetEntity<IPlayer>(SummonerGuid.Value);
+            IPlayer summoner = Map.GetEntity<IPlayer>(SummonerGuid.Value);
             if (summoner == null)
                 return;
 
@@ -57,7 +57,7 @@ namespace NexusForever.Game.Entity
 
             summoner.Session.EnqueueMessageEncrypted(new ServerEntityCCTetherUnit
             {
-                UnitId = guid
+                UnitId = Guid
             });
         }
 

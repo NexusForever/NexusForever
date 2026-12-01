@@ -12,7 +12,6 @@ namespace NexusForever.Game.Entity
     {
         public override EntityType Type => EntityType.Plug;
 
-        public ushort SocketId { get; set; }
         public ushort PlugId { get; set; }
 
         #region Dependency Injection
@@ -28,7 +27,7 @@ namespace NexusForever.Game.Entity
 
         public void Initialise(ushort socketId, ushort plugId)
         {
-            SocketId = socketId;
+            WorldSocketId = socketId;
             PlugId = plugId;
         }
 
@@ -39,7 +38,7 @@ namespace NexusForever.Game.Entity
         {
             base.Initialise(creatureInfo, model);
 
-            SocketId = model.WorldSocketId;
+            WorldSocketId = model.WorldSocketId;
             PlugId = model.PlugId.Value;
         }
 
@@ -47,7 +46,7 @@ namespace NexusForever.Game.Entity
         {
             return new PlugModel
             {
-                SocketId  = SocketId,
+                SocketId  = WorldSocketId,
                 PlugId    = PlugId,
                 PlugFlags = 63
             };
