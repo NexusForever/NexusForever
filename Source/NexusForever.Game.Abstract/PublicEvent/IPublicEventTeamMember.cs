@@ -1,13 +1,13 @@
 ﻿using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Static.PublicEvent;
-using NexusForever.Network.Message;
 using NexusForever.Network.World.Message.Model.Shared;
 
 namespace NexusForever.Game.Abstract.PublicEvent
 {
     public interface IPublicEventTeamMember
     {
-        ulong CharacterId { get; }
+        uint Guid { get; }
+        Identity Identity { get; }
 
         /// <summary>
         /// Initialise <see cref="IPublicEventTeamMember"/> with <see cref="IPlayer"/>.
@@ -23,11 +23,6 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// Update custom stat with supplied value.
         /// </summary>
         void UpdateCustomStat(uint index, uint value);
-
-        /// <summary>
-        /// Send <see cref="IWritable"/> to <see cref="IPublicEventTeamMember"/>.
-        /// </summary>
-        void Send(IWritable message);
 
         /// <summary>
         /// Build <see cref="PublicEventStats"/> for <see cref="IPublicEventTeamMember"/>.

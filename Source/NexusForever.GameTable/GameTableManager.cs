@@ -328,8 +328,10 @@ namespace NexusForever.GameTable
         
         [GameData]
         public GameTable<LevelUpUnlockTypeEntry> LevelUpUnlockType { get; private set; }
-        
+
+        [GameData]
         public GameTable<LiveEventEntry> LiveEvent { get; private set; }
+
         public GameTable<LiveEventDisplayItemEntry> LiveEventDisplayItem { get; private set; }
         public GameTable<LoadingScreenTipEntry> LoadingScreenTip { get; private set; }
         public GameTable<LocalizedEnumEntry> LocalizedEnum { get; private set; }

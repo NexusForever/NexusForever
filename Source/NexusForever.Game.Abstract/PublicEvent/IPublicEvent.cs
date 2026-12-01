@@ -6,10 +6,11 @@ using NexusForever.Shared;
 
 namespace NexusForever.Game.Abstract.PublicEvent
 {
-    public interface IPublicEvent : IDisposable, IUpdate
+    public interface IPublicEvent : IUpdate
     {
         Guid Guid { get; }
         uint Id { get; }
+        PublicEventType Type { get; }
         bool IsFinalised { get; }
         bool HasFinished { get; }
         bool IsBusy { get; set; }
@@ -24,6 +25,15 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// Initialise the <see cref="IPublicEvent"/> with the supplied <see cref="IPublicEventManager"/>, <see cref="IPublicEventTemplate"/> and <see cref="IBaseMap"/>.
         /// </summary>
         void Initialise(IPublicEventManager manager, IPublicEventTemplate template, IBaseMap map);
+
+        /// <summary>
+        /// Set the length of the <see cref="IPublicEvent"/>.
+        /// </summary>
+        /// <remarks>
+        /// The event will be automatically finished once the length has been exceeded.
+        /// </remarks>
+        /// <param name="length">Event length.</param>
+        void SetLength(TimeSpan length);
 
         /// <summary>
         /// Return a collection of all <see cref="IPublicEventTeam"/>'s participating in the <see cref="IPublicEvent"/>.
@@ -144,6 +154,14 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// Finish <see cref="IPublicEvent"/> with the supplied <see cref="PublicEventTeam"/> as the winner.
         /// </summary>
         void Finish(PublicEventTeam? publicEventTeam);
+
+        /// <summary>
+        /// Finalise the <see cref="IPublicEvent"/> removing any spawned entities and scripts.
+        /// </summary>
+        /// <remarks>
+        /// The event must have already been finished and not previously finalised.
+        /// </remarks>
+        void Cleanup();
 
         /// <summary>
         /// Create a new <see cref="IGridEntity"/> that belongs to the <see cref="IPublicEvent"/>.

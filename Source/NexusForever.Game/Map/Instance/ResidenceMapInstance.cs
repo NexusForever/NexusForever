@@ -37,13 +37,14 @@ namespace NexusForever.Game.Map.Instance
         public ResidenceMapInstance(
             IEntityFactory entityFactory,
             IPublicEventManager publicEventManager,
+            ILiveEventManager liveEventManager,
             IPlayerManager playerManager,
             ILootManager lootManager,
             IMapLockManager mapLockManager,
             IGlobalResidenceManager globalResidenceManager,
             IGameTableManager gameTableManager,
             IScriptManager scriptManager)
-            : base(entityFactory, publicEventManager, playerManager, lootManager)
+            : base(entityFactory, publicEventManager, liveEventManager, playerManager, lootManager)
         {
             this.entityFactory          = entityFactory;
             this.mapLockManager         = mapLockManager;

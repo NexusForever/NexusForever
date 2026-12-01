@@ -306,7 +306,10 @@ namespace NexusForever.Game.PublicEvent
         public void Broadcast(IWritable message)
         {
             foreach (IPublicEventTeamMember member in members.Values)
-                member.Send(message);
+            {
+                IPlayer player = PublicEvent.Map.PlayerManager.GetPlayer(member.Identity);
+                player?.Session.EnqueueMessageEncrypted(message);
+            }
         }
     }
 }

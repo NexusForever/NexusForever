@@ -1230,6 +1230,9 @@ namespace NexusForever.Game.Entity
                 if (item is IWorldEntity we && we.MovementManager.RequiresSynchronisation)
                     we.MovementManager.SendNetworkEntityCommands(Session);
 
+            // client doesn't like when this is handled too early, handle right before leaving the loading screen
+            Map.LiveEventManager.AddToLiveEvents(this);
+
             Session.EnqueueMessageEncrypted(new ServerPlayerEnteredWorld());
 
             pendingTeleport = null;

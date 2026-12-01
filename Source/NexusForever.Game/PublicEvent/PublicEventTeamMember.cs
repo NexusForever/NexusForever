@@ -1,17 +1,15 @@
 ﻿using Microsoft.Extensions.Logging;
-using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.PublicEvent;
 using NexusForever.Game.Static.PublicEvent;
-using NexusForever.Network.Message;
 using NexusForever.Network.World.Message.Model.Shared;
-using NetworkIdentity = NexusForever.Network.World.Message.Model.Shared.Identity;
 
 namespace NexusForever.Game.PublicEvent
 {
     public class PublicEventTeamMember : IPublicEventTeamMember
     {
-        public ulong CharacterId { get; private set; }
+        public uint Guid { get; private set; }
+        public Abstract.Identity Identity { get; private set; }
 
         private Static.Entity.Class @class;
         private Static.PlayerPath.Path path;
@@ -22,17 +20,10 @@ namespace NexusForever.Game.PublicEvent
 
         private readonly ILogger<PublicEventTeamMember> log;
 
-        private readonly IPlayerManager playerManager;
-        private readonly IRealmContext realmContext;
-
         public PublicEventTeamMember(
-            ILogger<PublicEventTeamMember> log,
-            IPlayerManager playerManager,
-            IRealmContext realmContext)
+            ILogger<PublicEventTeamMember> log)
         {
-            this.log           = log;
-            this.playerManager = playerManager;
-            this.realmContext  = realmContext;
+            this.log = log;
         }
 
         #endregion
@@ -42,14 +33,14 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void Initialise(IPlayer player)
         {
-            if (CharacterId != 0)
+            if (Identity != null)
                 throw new InvalidOperationException();
 
-            CharacterId = player.CharacterId;
-            @class      = player.Class;
-            path        = player.Path;
+            Identity = player.Identity;
+            @class   = player.Class;
+            path     = player.Path;
 
-            log.LogTrace($"Initialised public event team member {CharacterId} with class {@class} and path {path}.");
+            log.LogTrace($"Initialised public event team member {Identity} with class {@class} and path {path}.");
         }
 
         /// <summary>
@@ -58,7 +49,7 @@ namespace NexusForever.Game.PublicEvent
         public void UpdateStat(PublicEventStat stat, uint value)
         {
             stats.UpdateStat(stat, value);
-            log.LogTrace($"Updated public event team member {CharacterId} stat {stat} to {value}.");
+            log.LogTrace($"Updated public event team member {Identity} stat {stat} to {value}.");
         }
 
         /// <summary>
@@ -67,16 +58,7 @@ namespace NexusForever.Game.PublicEvent
         public void UpdateCustomStat(uint index, uint value)
         {
             stats.UpdateCustomStat(index, value);
-            log.LogTrace($"Updated public event team member {CharacterId} custom stat {index} to {value}.");
-        }
-
-        /// <summary>
-        /// Send <see cref="IWritable"/> to <see cref="IPublicEventTeamMember"/>.
-        /// </summary>
-        public void Send(IWritable message)
-        {
-            IPlayer player = playerManager.GetPlayer(CharacterId);
-            player?.Session.EnqueueMessageEncrypted(message);
+            log.LogTrace($"Updated public event team member {Identity} custom stat {index} to {value}.");
         }
 
         /// <summary>
@@ -92,16 +74,10 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public PublicEventParticipantStats BuildParticipantStats()
         {
-            IPlayer player = playerManager.GetPlayer(CharacterId);
-
             return new PublicEventParticipantStats
             {
-                UnitId = player.Guid,
-                Player = new NetworkIdentity
-                {
-                    Id      = player.CharacterId,
-                    RealmId = realmContext.RealmId,
-                },
+                UnitId = Guid,
+                Player = Identity.ToNetworkIdentity(),
                 Class  = @class,
                 Path   = path,
                 Stats  = BuildStats()

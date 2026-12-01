@@ -25,6 +25,7 @@ namespace NexusForever.Database.World
         public DbSet<EntityVendorModel> EntityVendor { get; set; }
         public DbSet<EntityVendorCategoryModel> EntityVendorCategory { get; set; }
         public DbSet<EntityVendorItemModel> EntityVendorItem { get; set; }
+        public DbSet<EventScheduleModel> EventSchedule { get; set; }
         public DbSet<ItemLootModel> ItemLoot { get; set; }
         public DbSet<LootGroupModel> LootGroup { get; set; }
         public DbSet<LootItemModel> LootItem { get; set; }
@@ -541,6 +542,33 @@ namespace NexusForever.Database.World
                     .WithMany(p => p.EntityVendorItem)
                     .HasForeignKey(d => d.Id)
                     .HasConstraintName("FK__entity_vendor_item_id__entity_id");
+            });
+
+            modelBuilder.Entity<EventScheduleModel>(entity =>
+            {
+                entity.ToTable("event_schedule");
+
+                entity.HasKey(e => new { e.Id, e.StartExpression })
+                    .HasName("PRIMARY");
+
+                entity.HasIndex(e => e.Id);
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("int(10) unsigned");
+
+                entity.Property(e => e.StartExpression)
+                    .HasColumnName("startExpression")
+                    .HasColumnType("varchar(64)")
+                    .IsRequired();
+
+                entity.Property(e => e.Length)
+                    .HasColumnName("length")
+                    .HasColumnType("int(10) unsigned");
+
+                entity.Property(e => e.Description)
+                    .HasColumnName("description")
+                    .HasColumnType("varchar(512)");
             });
 
             modelBuilder.Entity<ItemLootModel>(entity =>

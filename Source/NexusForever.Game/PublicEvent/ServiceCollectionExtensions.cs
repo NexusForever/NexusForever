@@ -25,6 +25,8 @@ namespace NexusForever.Game.PublicEvent
 
             sc.AddTransientFactory<IPublicEventVote, PublicEventVote>();
             sc.AddTransientFactory<IPublicEventVoteResponse, PublicEventVoteResponse>();
+
+            sc.AddTransient<ILiveEventManager, LiveEventManager>();
         }
     }
 }

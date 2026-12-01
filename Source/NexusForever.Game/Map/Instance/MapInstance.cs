@@ -67,9 +67,10 @@ namespace NexusForever.Game.Map.Instance
         public MapInstance(
             IEntityFactory entityFactory,
             IPublicEventManager publicEventManager,
+            ILiveEventManager liveEventManager,
             IPlayerManager playerManager,
             ILootManager lootManager)
-            : base(entityFactory, publicEventManager, playerManager, lootManager)
+            : base(entityFactory, publicEventManager, liveEventManager, playerManager, lootManager)
         {
         }
 

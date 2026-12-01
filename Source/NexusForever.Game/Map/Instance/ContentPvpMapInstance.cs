@@ -18,10 +18,11 @@ namespace NexusForever.Game.Map.Instance
         public ContentPvpMapInstance(
             IEntityFactory entityFactory,
             IPublicEventManager publicEventManager,
+            ILiveEventManager liveEventManager,
             IPlayerManager playerManager,
             ILootManager lootManager,
             IScriptManager scriptManager)
-            : base(entityFactory, publicEventManager, playerManager, lootManager, scriptManager)
+            : base(entityFactory, publicEventManager, liveEventManager, playerManager, lootManager, scriptManager)
         {
         }
 

@@ -19,6 +19,7 @@ namespace NexusForever.Game.Abstract.Map
         MapFile File { get; }
 
         IPublicEventManager PublicEventManager { get; }
+        ILiveEventManager LiveEventManager { get; }
         IPlayerManager PlayerManager { get; }
         ILootManager LootManager { get; }
 

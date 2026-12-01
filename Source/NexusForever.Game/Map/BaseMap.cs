@@ -43,6 +43,7 @@ namespace NexusForever.Game.Map
         public MapFile File { get; private set; }
 
         public IPublicEventManager PublicEventManager { get; }
+        public ILiveEventManager LiveEventManager { get; }
         public IPlayerManager PlayerManager { get; }
         public ILootManager LootManager { get; }
 
@@ -65,12 +66,14 @@ namespace NexusForever.Game.Map
         public BaseMap(
             IEntityFactory entityFactory,
             IPublicEventManager publicEventManager,
+            ILiveEventManager liveEventManager,
             IPlayerManager playerManager,
             ILootManager lootManager)
         {
             this.entityFactory = entityFactory;
 
             PublicEventManager = publicEventManager;
+            LiveEventManager   = liveEventManager;
             PlayerManager      = playerManager;
             LootManager        = lootManager;
         }
@@ -87,6 +90,7 @@ namespace NexusForever.Game.Map
             entityCache = EntityCacheManager.Instance.GetEntityCache((ushort)Entry.Id);
 
             PublicEventManager.Initialise(this);
+            LiveEventManager.Initialise(this);
             LootManager.Initialise(this);
 
             InitialiseScriptCollection();
@@ -109,6 +113,7 @@ namespace NexusForever.Game.Map
             scriptCollection?.Invoke<IUpdate>(s => s.Update(lastTick));
 
             PublicEventManager.Update(lastTick);
+            LiveEventManager.Update(lastTick);
         }
 
         private void ProcessGridActions()
@@ -399,11 +404,8 @@ namespace NexusForever.Game.Map
         /// </summary>
         public void EnqueueToAll(IWritable message)
         {
-            foreach (IGridEntity entity in entities.Values)
-            {
-                IPlayer player = entity as IPlayer;
+            foreach (IPlayer player in PlayerManager)
                 player?.Session.EnqueueMessageEncrypted(message);
-            }
         }
 
         /// <summary>
@@ -648,6 +650,9 @@ namespace NexusForever.Game.Map
         /// </summary>
         public virtual void OnPublicEventFinish(IPublicEvent publicEvent, IPublicEventTeam publicEventTeam)
         {
+            if (publicEvent.Type == Static.PublicEvent.PublicEventType.LiveEvent)
+                LiveEventManager.ScheduleLiveEvent(publicEvent.Id);
+
             scriptCollection.Invoke<IMapScript>(s => s.OnPublicEventFinish(publicEvent, publicEventTeam));
         }
 

@@ -188,6 +188,12 @@
         BanAccountPlayer            = 119,
         BanAccountCharacter         = 120,
 
+        // event
+        Event                       = 126,
+        EventLiveEvent              = 127,
+        EventLiveEventStart         = 128,
+        EventLiveEventStop          = 129,
+
         // non command permissions
         InstantLogout               = 10000,
         Signature                   = 10001,

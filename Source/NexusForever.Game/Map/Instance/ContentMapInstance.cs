@@ -26,10 +26,11 @@ namespace NexusForever.Game.Map.Instance
         public ContentMapInstance(
             IEntityFactory entityFactory,
             IPublicEventManager publicEventManager,
+            ILiveEventManager liveEventManager,
             IPlayerManager playerManager,
             ILootManager lootManager,
             IScriptManager scriptManager)
-            : base(entityFactory, publicEventManager, playerManager, lootManager)
+            : base(entityFactory, publicEventManager, liveEventManager, playerManager, lootManager)
         {
             this.scriptManager = scriptManager;
         }

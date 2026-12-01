@@ -529,6 +529,32 @@ namespace NexusForever.Database.World.Migrations
                     b.ToTable("entity_vendor", (string)null);
                 });
 
+            modelBuilder.Entity("NexusForever.Database.World.Model.EventScheduleModel", b =>
+                {
+                    b.Property<uint>("Id")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<string>("StartExpression")
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("startExpression");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("varchar(512)")
+                        .HasColumnName("description");
+
+                    b.Property<uint>("Length")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("length");
+
+                    b.HasKey("Id", "StartExpression")
+                        .HasName("PRIMARY");
+
+                    b.HasIndex("Id");
+
+                    b.ToTable("event_schedule", (string)null);
+                });
+
             modelBuilder.Entity("NexusForever.Database.World.Model.ItemLootModel", b =>
                 {
                     b.Property<uint>("Id")

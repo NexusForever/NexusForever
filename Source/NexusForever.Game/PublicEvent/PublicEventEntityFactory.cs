@@ -50,6 +50,7 @@ namespace NexusForever.Game.PublicEvent
 
             entityModels = databaseManager.GetDatabase<WorldDatabase>()
                 .GetEntitiesPublicEvent(publicEvent.Id)
+                .Where(e => e.World == publicEvent.Map.Entry.Id)
                 .GroupBy(e => e.EntityEvent.Phase)
                 .ToDictionary(g => g.Key, g => g.ToList());
         }

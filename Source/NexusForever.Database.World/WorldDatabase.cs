@@ -210,5 +210,13 @@ namespace NexusForever.Database.World
                 .AsNoTracking()
                 .ToImmutableList();
         }
+
+        public ImmutableList<EventScheduleModel> GetEventSchedules()
+        {
+            using var context = new WorldContext(config);
+            return context.EventSchedule
+                .AsNoTracking()
+                .ToImmutableList();
+        }
     }
 }

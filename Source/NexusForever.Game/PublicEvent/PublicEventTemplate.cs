@@ -77,5 +77,16 @@ namespace NexusForever.Game.PublicEvent
                 or PublicEventType.LiveEvent
                 or PublicEventType.NonCombatEvent;
         }
+
+        /// <summary>
+        /// Returns if the public event should be finalised when the last player leaves the event.
+        /// </summary>
+        public bool FinishOnLeave()
+        {
+            return Entry.PublicEventTypeEnum
+                is not PublicEventType.WorldEvent
+                and not PublicEventType.LiveEvent
+                and not PublicEventType.NonCombatEvent;
+        }
     }
 }

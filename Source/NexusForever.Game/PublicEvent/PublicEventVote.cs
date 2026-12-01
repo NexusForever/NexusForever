@@ -82,8 +82,8 @@ namespace NexusForever.Game.PublicEvent
             foreach (IPublicEventTeamMember member in publicEventTeam.GetMembers())
             {
                 IPublicEventVoteResponse response = responseFactory.Resolve();
-                response.Initialise(member.CharacterId);
-                responses.Add(member.CharacterId, response);
+                response.Initialise(member.Identity.Id);
+                responses.Add(member.Identity.Id, response);
             }
 
             BroadcastVoteInitiate();

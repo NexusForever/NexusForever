@@ -62,7 +62,7 @@ namespace NexusForever.Game.PublicEvent
             foreach (IPublicEvent @event in publicEvents.Values)
             {
                 @event.Finish(null);
-                @event.Dispose();
+                @event.Cleanup();
             }
 
             publicEvents.Clear();
@@ -89,8 +89,6 @@ namespace NexusForever.Game.PublicEvent
             foreach (IPublicEvent @event in toRemove)
             {
                 publicEvents.Remove(@event.Id);
-                @event.Dispose();
-
                 log.LogTrace($"Removed public event {@event.Id} for map {map.Entry.Id} from store.");
             }
         }
@@ -104,7 +102,7 @@ namespace NexusForever.Game.PublicEvent
             if (template == null)
                 return null;
 
-            if (template.Entry.WorldId != map.Entry.Id)
+            if (template.Entry.WorldId != 0 && template.Entry.WorldId != map.Entry.Id)
                 throw new InvalidOperationException($"Public event {id} is not available in map {map.Entry.Id}!");
 
             IPublicEvent @event = publicEventFactory.CreateEvent(id);
