@@ -85,8 +85,7 @@ namespace NexusForever.Game.Map.Instance
             var plug = entityFactory.CreateEntity<IPlugEntity>();
             plug.Initialise(plot.PlotInfoEntry, plot.PlugItemEntry);
             plot.PlugEntity = plug;
-
-            EnqueueAdd(plug, Vector3.Zero);
+            plug.AddToMap(this, Vector3.Zero);
         }
 
         private void RemoveResidence(IResidence residence)
