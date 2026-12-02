@@ -12,7 +12,7 @@ namespace NexusForever.Game.Abstract.Entity
         /// <summary>
         /// Create a new <see cref="IBuybackItem"/> from sold <see cref="IItem"/>.
         /// </summary>
-        uint AddItem(IItem item, uint quantity, List<(CurrencyType CurrencyTypeId, ulong CurrencyAmount)> currencyChange);
+        IBuybackItem AddItem(IItem item, uint quantity, List<(CurrencyType CurrencyTypeId, ulong CurrencyAmount)> currencyChange);
 
         /// <summary>
         /// Remove stored <see cref="IBuybackItem"/> with supplied unique id.

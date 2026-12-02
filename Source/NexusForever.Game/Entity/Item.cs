@@ -306,11 +306,11 @@ namespace NexusForever.Game.Entity
                     Location = Location,
                     BagIndex = BagIndex
                 },
-                StackCount = StackCount,
-                Charges    = Charges,
-                Durability = Durability,
-                SellPrice_Primary  = new NetworkItem.PriceInfo(),
-                SellPrice_Secondary = new NetworkItem.PriceInfo(),
+                StackCount         = StackCount,
+                Charges            = Charges,
+                Durability         = Durability,
+                SellPricePrimary   = new NetworkItem.PriceInfo(),
+                SellPriceSecondary = new NetworkItem.PriceInfo(),
             };
 
             return networkItem;

@@ -356,7 +356,7 @@ namespace NexusForever.Game.Entity
             {
                 // when removing bag capacity, make sure there is enough room left for items in the inventory
                 if (item.Info.IsEquippableBag()
-                    && IsEquippableBagSlot((InventoryLocation)item.Location, item.BagIndex)
+                    && IsEquippableBagSlot(item.Location, item.BagIndex)
                     && GetInventorySlotsRemaining(InventoryLocation.Inventory) < item.Info.Entry.MaxStackCount)
                     return GenericError.ItemBagMustBeEmpty;
             }
