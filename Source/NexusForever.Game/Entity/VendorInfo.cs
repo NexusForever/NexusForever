@@ -53,11 +53,18 @@ namespace NexusForever.Game.Entity
             {
                 serverVendor.VendorItems.Add(new ServerVendorItemsUpdated.VendorItem
                 {
-                    StockUniqueId = item.Index,
-                    StaticDbId    = item.ItemId,
-                    VendorGroupId = item.CategoryIndex,
-                    ExchangeRate  = 0,
-                    ExtraCost1    = new ServerVendorItemsUpdated.VendorItem.ItemExtraCost()
+                    StockUniqueId   = item.Index,
+                    VendorItemType  = item.ItemType,
+                    StaticDbId      = item.ItemId,
+                    RewardOption    = item.RewardOption,
+                    StockCount      = item.StockCount,
+                    PreqrequisiteId = item.PreqrequisiteId,
+                    ExchangeRate    = item.ExchangeRate,
+                    VendorGroupId   = item.CategoryIndex,
+                    Flags           = item.Flags,
+                    CircuitData     = new CraftStats(),
+                    GlyphData       = new RuneSlots(),
+                    ExtraCost1      = new ServerVendorItemsUpdated.VendorItem.ItemExtraCost()
                     {
                         ExtraCostType    = item.ExtraCost1Type,
                         Quantity         = item.ExtraCost1Quantity,

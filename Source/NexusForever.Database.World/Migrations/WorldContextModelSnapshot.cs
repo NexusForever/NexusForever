@@ -456,6 +456,18 @@ namespace NexusForever.Database.World.Migrations
                         .HasDefaultValue(0u)
                         .HasColumnName("categoryIndex");
 
+                    b.Property<ulong>("CircuitData")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("circuitData");
+
+                    b.Property<uint>("ExchangeRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("exchangeRate");
+
                     b.Property<uint>("ExtraCost1ItemOrCurrencyId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int(10) unsigned")
@@ -492,11 +504,47 @@ namespace NexusForever.Database.World.Migrations
                         .HasDefaultValue((byte)0)
                         .HasColumnName("extraCost2Type");
 
+                    b.Property<uint>("Flags")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("flags");
+
+                    b.Property<uint>("GlyphData")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("glyphData");
+
                     b.Property<uint>("ItemId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int(10) unsigned")
                         .HasDefaultValue(0u)
                         .HasColumnName("itemId");
+
+                    b.Property<byte>("ItemType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasDefaultValue((byte)0)
+                        .HasColumnName("itemType");
+
+                    b.Property<uint>("PreqrequisiteId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("preqrequisiteId");
+
+                    b.Property<uint>("RewardOption")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("rewardOption");
+
+                    b.Property<uint>("StockCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("stockCount");
 
                     b.HasKey("Id", "Index")
                         .HasName("PRIMARY");
