@@ -18,6 +18,6 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// <summary>
         /// Respond to the vote with the supplied choice.
         /// </summary>
-        void Choice(ulong characterId, uint choice);
+        void Choice(Identity identity, uint choice);
     }
 }

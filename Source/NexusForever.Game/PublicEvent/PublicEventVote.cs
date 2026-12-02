@@ -1,4 +1,5 @@
-﻿using NexusForever.Game.Abstract.PublicEvent;
+﻿using NexusForever.Game.Abstract;
+using NexusForever.Game.Abstract.PublicEvent;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Model.PublicEvent;
@@ -19,7 +20,7 @@ namespace NexusForever.Game.PublicEvent
         private UpdateTimer expirationTimer;
 
         private readonly HashSet<uint> choices = [];
-        private readonly Dictionary<ulong, IPublicEventVoteResponse> responses = [];
+        private readonly Dictionary<Identity, IPublicEventVoteResponse> responses = [];
 
         #region Dependency Injection
 
@@ -83,7 +84,7 @@ namespace NexusForever.Game.PublicEvent
             {
                 IPublicEventVoteResponse response = responseFactory.Resolve();
                 response.Initialise(member.Identity.Id);
-                responses.Add(member.Identity.Id, response);
+                responses.Add(member.Identity, response);
             }
 
             BroadcastVoteInitiate();
@@ -104,9 +105,9 @@ namespace NexusForever.Game.PublicEvent
         /// <summary>
         /// Respond to the vote with the supplied choice.
         /// </summary>
-        public void Choice(ulong characterId, uint choice)
+        public void Choice(Identity identity, uint choice)
         {
-            if (!responses.TryGetValue(characterId, out IPublicEventVoteResponse response))
+            if (!responses.TryGetValue(identity, out IPublicEventVoteResponse response))
                 return;
 
             if (!choices.Contains(choice))

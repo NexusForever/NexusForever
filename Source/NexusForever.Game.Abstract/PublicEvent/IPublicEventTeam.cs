@@ -41,7 +41,7 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// <summary>
         /// Remove character from this <see cref="IPublicEventTeam"/>.
         /// </summary>
-        void LeaveTeam(ulong characterId);
+        void LeaveTeam(Identity identity);
 
         /// <summary>
         /// Update any objective for the team that meets the supplied <see cref="PublicEventObjectiveType"/>, objectId and count.
@@ -74,12 +74,12 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// <summary>
         /// Update stat character with the supplied <see cref="PublicEventStat"/> and value.
         /// </summary>
-        void UpdateStat(ulong characterId, PublicEventStat stat, uint value);
+        void UpdateStat(Identity identity, PublicEventStat stat, uint value);
 
         /// <summary>
         /// Update custom stat character with the supplied index and value.
         /// </summary>
-        void UpdateCustomStat(ulong characterId, uint index, uint value);
+        void UpdateCustomStat(Identity identity, uint index, uint value);
 
         /// <summary>
         /// Build <see cref="PublicEventTeamStats"/> for <see cref="IPublicEventTeam"/>.

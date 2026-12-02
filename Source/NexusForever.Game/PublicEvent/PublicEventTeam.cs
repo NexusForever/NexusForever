@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.PublicEvent;
 using NexusForever.Game.Static.PublicEvent;
@@ -15,7 +16,7 @@ namespace NexusForever.Game.PublicEvent
         public Static.PublicEvent.PublicEventTeam Team { get; private set; }
         public bool IsFinialised { get; private set; }
 
-        private readonly Dictionary<ulong, IPublicEventTeamMember> members = [];
+        private readonly Dictionary<Abstract.Identity, IPublicEventTeamMember> members = [];
         private readonly Dictionary<uint, IPublicEventObjective> objectives = [];
 
         private readonly IPublicEventStats teamStats;
@@ -121,15 +122,15 @@ namespace NexusForever.Game.PublicEvent
         {
             IPublicEventTeamMember member = memberFactory.Resolve();
             member.Initialise(player);
-            members.Add(player.CharacterId, member);
+            members.Add(player.Identity, member);
         }
 
         /// <summary>
         /// Remove character from this <see cref="IPublicEventTeam"/>.
         /// </summary>
-        public void LeaveTeam(ulong characterId)
+        public void LeaveTeam(Abstract.Identity identity)
         {
-            members.Remove(characterId);
+            members.Remove(identity);
         }
 
         /// <summary>
@@ -211,9 +212,9 @@ namespace NexusForever.Game.PublicEvent
         /// <summary>
         /// Update stat character with the supplied <see cref="PublicEventStat"/> and value.
         /// </summary>
-        public void UpdateStat(ulong characterId, PublicEventStat stat, uint value)
+        public void UpdateStat(Abstract.Identity identity, PublicEventStat stat, uint value)
         {
-            if (!members.TryGetValue(characterId, out IPublicEventTeamMember member))
+            if (!members.TryGetValue(identity, out IPublicEventTeamMember member))
                 return;
 
             member.UpdateStat(stat, value);
@@ -225,9 +226,9 @@ namespace NexusForever.Game.PublicEvent
         /// <summary>
         /// Update custom stat character with the supplied index and value.
         /// </summary>
-        public void UpdateCustomStat(ulong characterId, uint index, uint value)
+        public void UpdateCustomStat(Abstract.Identity identity, uint index, uint value)
         {
-            if (!members.TryGetValue(characterId, out IPublicEventTeamMember member))
+            if (!members.TryGetValue(identity, out IPublicEventTeamMember member))
                 return;
 
             member.UpdateCustomStat(index, value);
@@ -290,8 +291,8 @@ namespace NexusForever.Game.PublicEvent
             if (vote == null)
                 return;
 
-            vote.Choice(player.CharacterId, choice);
-            log.LogTrace($"Vote {vote.VoteId} for team {Team} response {choice} received from character {player.CharacterId}.");
+            vote.Choice(player.Identity, choice);
+            log.LogTrace($"Vote {vote.VoteId} for team {Team} response {choice} received from character {player.Identity}.");
 
             if (vote.IsFinalised)
             {

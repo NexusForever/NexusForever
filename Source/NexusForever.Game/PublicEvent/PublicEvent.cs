@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Map;
 using NexusForever.Game.Abstract.Matching.Match;
@@ -14,7 +15,6 @@ using NexusForever.Script.Template;
 using NexusForever.Script.Template.Collection;
 using NexusForever.Shared;
 using NexusForever.Shared.Game;
-using NexusForever.Shared.Game.Events;
 
 namespace NexusForever.Game.PublicEvent
 {
@@ -39,7 +39,7 @@ namespace NexusForever.Game.PublicEvent
         private IScriptCollection scriptCollection;
 
         private readonly Dictionary<Static.PublicEvent.PublicEventTeam, IPublicEventTeam> teams = [];
-        private readonly Dictionary<ulong, IPublicEventTeam> memberTeams = [];
+        private readonly Dictionary<Identity, IPublicEventTeam> memberTeams = [];
 
         private double elapsedTimer;
         private UpdateTimer liveStatsTimer;
@@ -220,9 +220,9 @@ namespace NexusForever.Game.PublicEvent
                 return;
 
             publicEventTeam.JoinTeam(player);
-            memberTeams.Add(player.CharacterId, publicEventTeam);
+            memberTeams.Add(player.Identity, publicEventTeam);
 
-            publicEventManager.AddEvent(player.CharacterId, this);
+            publicEventManager.AddEvent(player.Identity, this);
 
             SendServerPublicEventStart(player, publicEventTeam);
 
@@ -268,13 +268,13 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void LeaveEvent(IPlayer player, PublicEventRemoveReason reason)
         {
-            if (!memberTeams.TryGetValue(player.CharacterId, out IPublicEventTeam publicEventTeam))
+            if (!memberTeams.TryGetValue(player.Identity, out IPublicEventTeam publicEventTeam))
                 return;
 
-            publicEventTeam.LeaveTeam(player.CharacterId);
-            memberTeams.Remove(player.CharacterId);
+            publicEventTeam.LeaveTeam(player.Identity);
+            memberTeams.Remove(player.Identity);
 
-            publicEventManager.RemoveEvent(player.CharacterId, this);
+            publicEventManager.RemoveEvent(player.Identity, this);
 
             SendServerPublicEventLeave(player.Session, reason);
 
@@ -317,7 +317,7 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void UpdateObjective(IPlayer player, PublicEventObjectiveType type, uint objectId, int count)
         {
-            if (!memberTeams.TryGetValue(player.CharacterId, out IPublicEventTeam publicEventTeam))
+            if (!memberTeams.TryGetValue(player.Identity, out IPublicEventTeam publicEventTeam))
                 return;
 
             UpdateObjective(publicEventTeam, type, objectId, count);
@@ -438,10 +438,10 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void UpdateStat(IPlayer player, PublicEventStat stat, uint value)
         {
-            if (!memberTeams.TryGetValue(player.CharacterId, out IPublicEventTeam publicEventTeam))
+            if (!memberTeams.TryGetValue(player.Identity, out IPublicEventTeam publicEventTeam))
                 return;
 
-            publicEventTeam.UpdateStat(player.CharacterId, stat, value);
+            publicEventTeam.UpdateStat(player.Identity, stat, value);
         }
 
         /// <summary>
@@ -449,13 +449,13 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void UpdateCustomStat(IPlayer player, uint index, uint value)
         {
-            if (!memberTeams.TryGetValue(player.CharacterId, out IPublicEventTeam publicEventTeam))
+            if (!memberTeams.TryGetValue(player.Identity, out IPublicEventTeam publicEventTeam))
                 return;
 
             if (template.CustomStats.ElementAtOrDefault((int)index) == null)
                 return;
 
-            publicEventTeam.UpdateCustomStat(player.CharacterId, index, value);
+            publicEventTeam.UpdateCustomStat(player.Identity, index, value);
         }
 
         /// <summary>
@@ -478,7 +478,7 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void RespondVote(IPlayer player, uint choice)
         {
-            if (!memberTeams.TryGetValue(player.CharacterId, out IPublicEventTeam publicEventTeam))
+            if (!memberTeams.TryGetValue(player.Identity, out IPublicEventTeam publicEventTeam))
                 return;
 
             publicEventTeam.RespondVote(player, choice);
@@ -508,13 +508,10 @@ namespace NexusForever.Game.PublicEvent
             {
                 foreach (IPublicEventTeamMember publicEventTeamMember in publicEventTeam.GetMembers())
                 {
-                    // TODO: update PublicEvent to use identity rather than character id
-                    ulong characterId = publicEventTeamMember.Identity.Id;
+                    publicEventTeam.LeaveTeam(publicEventTeamMember.Identity);
+                    memberTeams.Remove(publicEventTeamMember.Identity);
 
-                    publicEventTeam.LeaveTeam(characterId);
-                    memberTeams.Remove(characterId);
-
-                    publicEventManager.RemoveEvent(characterId, this);
+                    publicEventManager.RemoveEvent(publicEventTeamMember.Identity, this);
 
                     IPlayer player = Map.PlayerManager.GetPlayer(publicEventTeamMember.Identity);
                     if (player != null)

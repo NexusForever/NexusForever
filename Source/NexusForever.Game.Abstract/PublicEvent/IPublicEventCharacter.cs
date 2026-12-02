@@ -5,7 +5,7 @@ namespace NexusForever.Game.Abstract.PublicEvent
 {
     public interface IPublicEventCharacter
     {
-        ulong CharacterId { get; }
+        Identity Identity { get; }
 
         /// <summary>
         /// Initialise <see cref="IPublicEventCharacter"/> information for <see cref="IPlayer"/>.

@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.PublicEvent;
 using NexusForever.Game.Static.PublicEvent;
@@ -8,7 +9,7 @@ namespace NexusForever.Game.PublicEvent
 {
     public class PublicEventCharacter : IPublicEventCharacter
     {
-        public ulong CharacterId { get; private set; }
+        public Identity Identity { get; private set; }
 
         private readonly Dictionary<uint, IPublicEvent> events = [];
 
@@ -29,12 +30,12 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void Initialise(IPlayer player)
         {
-            if (CharacterId != 0ul)
-                throw new InvalidOperationException($"Public event information for character {CharacterId} is already initialised!");
+            if (Identity != null)
+                throw new InvalidOperationException($"Public event information for character {Identity} is already initialised!");
 
-            CharacterId = player.CharacterId;
+            Identity = player.Identity;
 
-            log.LogTrace($"Public event information initialised for character {CharacterId}.");
+            log.LogTrace($"Public event information initialised for character {Identity}.");
         }
 
         /// <summary>
@@ -43,9 +44,9 @@ namespace NexusForever.Game.PublicEvent
         public void AddEvent(IPublicEvent publicEvent)
         {
             if (!events.TryAdd(publicEvent.Id, publicEvent))
-                throw new InvalidOperationException($"Character {CharacterId} is already participating in event {publicEvent.Guid}!");
+                throw new InvalidOperationException($"Character {Identity} is already participating in event {publicEvent.Guid}!");
 
-            log.LogTrace($"Public event {publicEvent.Guid} added for character {CharacterId}.");
+            log.LogTrace($"Public event {publicEvent.Guid} added for character {Identity}.");
         }
 
         /// <summary>
@@ -54,9 +55,9 @@ namespace NexusForever.Game.PublicEvent
         public void RemoveEvent(IPublicEvent publicEvent)
         {
             if (!events.Remove(publicEvent.Id))
-                throw new InvalidOperationException($"Character {CharacterId} is not participating in event {publicEvent.Guid}!");
+                throw new InvalidOperationException($"Character {Identity} is not participating in event {publicEvent.Guid}!");
 
-            log.LogTrace($"Public event {publicEvent.Guid} removed for character {CharacterId}.");
+            log.LogTrace($"Public event {publicEvent.Guid} removed for character {Identity}.");
         }
 
         /// <summary>
