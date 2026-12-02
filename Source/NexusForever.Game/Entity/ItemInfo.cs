@@ -265,7 +265,7 @@ namespace NexusForever.Game.Entity
             float v14 = (((1.0f - MathF.Abs(support)) * formulaEntry2.Datafloat0) + 1.0f) * (value * SlotEntry.ArmorModifier);
             float v25 = formulaEntry2.Datafloat01 * v14;
 
-            if ((Entry.Flags & ItemFlags.PlayerVsPlayer) != 0)
+            if ((Entry.Flags & GameTable.Static.ItemFlags.PlayerVsPlayer) != 0)
             {
                 builder.Properties[Property.PvPOffensiveRating] = v25 * formulaEntry2.Datafloat02;
                 builder.Properties[Property.PvPDefensiveRating] = v25 * formulaEntry2.Datafloat03;
@@ -358,13 +358,13 @@ namespace NexusForever.Game.Entity
         private void CalculateVendorBuyAmount()
         {
             if (Entry.CurrencyTypeId[0] != CurrencyType.None
-               || Entry.CurrencyTypeId[1] != CurrencyType.None)
+                || Entry.CurrencyTypeId[1] != CurrencyType.None)
             {
                 // explicit purchase price
                 vendorBuyCurrency = Entry.CurrencyTypeId;
                 vendorBuyAmount   = Entry.CurrencyAmount;
 
-                if ((Entry.Flags & ItemFlags.Unknown200) != 0)
+                if ((Entry.Flags & GameTable.Static.ItemFlags.Unknown200) != 0)
                     vendorBuyCurrency[0] = CurrencyType.WarCoin;
             }
             else
