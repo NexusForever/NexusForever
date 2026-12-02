@@ -13,16 +13,18 @@ namespace NexusForever.Network.World.Message.Model.Item
 
         public void Write(GamePacketWriter writer)
         {
-            ulong location = (ulong)BagSlot | ((ulong)Location << 8) | ((ulong)Count << 16) ;
+            ulong location = (ulong)BagSlot | ((ulong)Location << 8) | ((ulong)Count << 16);
+
+            writer.Write(location);
         }
 
         public void Read(GamePacketReader reader)
         {
-            ulong locationCompact = reader.ReadULong();
+            ulong location = reader.ReadULong();
 
-            BagSlot = (byte)(locationCompact & 0xFF);
-            Location = (InventoryLocation)((locationCompact >> 8) & 0xFF);
-            Count = (ushort)((locationCompact >> 16) & 0xFFFF);
+            BagSlot = (byte)(location & 0xFF);
+            Location = (InventoryLocation)((location >> 8) & 0xFF);
+            Count = (ushort)((location >> 16) & 0xFFFF);
         }
     }
 }

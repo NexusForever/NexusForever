@@ -14,11 +14,9 @@ namespace NexusForever.Network.World.Message.Model.Item
         public ulong MakerCharacterId { get; set; }
         public uint WorldReq_Item2Id { get; set; }
         public uint[] ChargeAmounts { get; set; } = new uint[5];
-        public uint[] GlyphItem2Id_array { get; set; } = new uint[8];
-        public ulong CurrencyAmount_First { get; set; }
-        public ulong CurrencyAmount_Second { get; set; }
-        public CurrencyType CurrencyTypeId_First { get; set; }
-        public CurrencyType CurrencyTypeId_Second { get; set; }
+        public uint[] GlyphItem2Ids { get; set; } = new uint[8];
+        public ulong[] CurrencyAmount { get; set; } = new ulong[2];
+        public CurrencyType[] CurrencyTypeId { get; set; } = new CurrencyType[2];
         public WorldRequirements WorldRequirements { get; set; } = new();
 
         public void Write(GamePacketWriter writer)
@@ -33,19 +31,15 @@ namespace NexusForever.Network.World.Message.Model.Item
             writer.Write(WorldReq_Item2Id, 18u);
 
             for (int i = 0; i < ChargeAmounts.Length; i++)
-            {
                 writer.Write(ChargeAmounts[i]);
-            }
 
-            for (int i = 0; i < GlyphItem2Id_array.Length; i++)
-            {
-                writer.Write(GlyphItem2Id_array[i]);
-            }
+            for (int i = 0; i < GlyphItem2Ids.Length; i++)
+                writer.Write(GlyphItem2Ids[i]);
 
-            writer.Write(CurrencyAmount_First);
-            writer.Write(CurrencyAmount_Second);
-            writer.Write(CurrencyTypeId_First, 4u);
-            writer.Write(CurrencyTypeId_Second, 4u);
+            writer.Write(CurrencyAmount[0]);
+            writer.Write(CurrencyAmount[1]);
+            writer.Write(CurrencyTypeId[0], 4u);
+            writer.Write(CurrencyTypeId[1], 4u);
 
             WorldRequirements.Write(writer);
         }

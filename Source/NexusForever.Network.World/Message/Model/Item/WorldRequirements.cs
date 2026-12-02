@@ -11,7 +11,7 @@ namespace NexusForever.Network.World.Message.Model.Item
 
         public void Write(GamePacketWriter writer)
         {
-            ulong reqData = ItemLevel | ((ulong)Unused1 << 8) | ((ulong)Unknown << 16) | ((ulong)Unused2 << 24);
+            uint reqData = ItemLevel | ((uint)Unused1 << 8) | ((uint)Unknown << 16) | ((uint)Unused2 << 24);
             writer.Write(reqData);
         }
     }

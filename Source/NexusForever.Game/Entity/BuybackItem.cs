@@ -32,15 +32,15 @@ namespace NexusForever.Game.Entity
             var networkBuybackItem = new NetworkBuybackItem
             {
                 UniqueId = UniqueId,
-                Item2Id   = Item.Info.Id,
+                Item2Id  = Item.Info.Id,
                 Quantity = Quantity,
             };
 
-            networkBuybackItem.CurrencyTypeId_First = CurrencyChange[0].CurrencyTypeId;
-            networkBuybackItem.CurrencyAmount_First = CurrencyChange[0].CurrencyAmount;
-
-            networkBuybackItem.CurrencyTypeId_Second = CurrencyChange[1].CurrencyTypeId;
-            networkBuybackItem.CurrencyAmount_Second = CurrencyChange[1].CurrencyAmount;
+            for (int i = 0; i < CurrencyChange.Count && i < 2; i++)
+            {
+                networkBuybackItem.CurrencyTypeId[i] = CurrencyChange[i].CurrencyTypeId;
+                networkBuybackItem.CurrencyAmount[i] = CurrencyChange[i].CurrencyAmount;
+            }
 
             return networkBuybackItem;
         }

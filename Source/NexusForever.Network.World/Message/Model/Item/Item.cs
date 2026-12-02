@@ -37,8 +37,8 @@ namespace NexusForever.Network.World.Message.Model.Item
         public uint ReturnTimeRemaining { get; set; }
         public uint ExpireTimeRemaining { get; set; }
         public uint UpdateTimeOffset { get; set; }
-        public PriceInfo SellPrice_Primary { get; set; }
-        public PriceInfo SellPrice_Secondary { get; set; }
+        public PriceInfo SellPricePrimary { get; set; } = new();
+        public PriceInfo SellPriceSecondary { get; set; } = new();
         public uint PowerCoreItem2Id { get; set; }
         public List<uint> Microchips { get; } = new(); // max 5
         public List<uint> Glyphs { get; } = new(); // max 6
@@ -58,13 +58,13 @@ namespace NexusForever.Network.World.Message.Model.Item
             ThresholdData.Write(writer);
             writer.Write(Durability);
             writer.Write(DyeData);
-            writer.Write(Flags, 32u);
+            writer.Write(Flags, 8u);
             writer.Write(ReturnTimeRemaining);
             writer.Write(ExpireTimeRemaining);
             writer.Write(UpdateTimeOffset);
 
-            SellPrice_Primary.Write(writer);
-            SellPrice_Secondary.Write(writer);
+            SellPricePrimary.Write(writer);
+            SellPriceSecondary.Write(writer);
 
             writer.Write(PowerCoreItem2Id, 18u);
             writer.Write(Microchips.Count, 3u);
