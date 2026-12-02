@@ -13,7 +13,6 @@ using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Model;
-using NexusForever.Network.World.Message.Static;
 using NexusForever.Script.Template;
 using NexusForever.Shared.Game;
 
@@ -423,7 +422,7 @@ namespace NexusForever.Game.Entity
             deathState = EntityDeathState.Dead;
         }
 
-        private void GenerateRewards()
+        protected virtual void GenerateRewards()
         {
             foreach (IHostileEntity hostile in ThreatManager)
             {
@@ -518,7 +517,7 @@ namespace NexusForever.Game.Entity
 
             InCombat   = ThreatManager.IsThreatened;
             Sheathed   = !inCombat;
-            StandState = inCombat ? StandState.Stand : StandState.State0;
+            SetStandState(inCombat ? StandState.Stand : StandState.State0);
         }
     }
 }
