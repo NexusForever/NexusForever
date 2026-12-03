@@ -97,6 +97,12 @@ namespace NexusForever.Game.PublicEvent
                 return;
             }
 
+            if (scheduledLiveEvents.ContainsKey(schedule))
+            {
+                log.LogTrace("Scheduled live event {liveEventId} on map {mapId} is already scheduled.", schedule.Template.Entry.LiveEventIdLifetime, map.Entry.Id);
+                return;
+            }
+
             scheduledLiveEvents.Add(schedule, new UpdateTimer(nextExecution.Value - DateTimeOffset.UtcNow));
             log.LogTrace("Scheduled live event {liveEventId} on map {mapId}.", schedule.Template.Entry.LiveEventIdLifetime, map.Entry.Id);
         }
