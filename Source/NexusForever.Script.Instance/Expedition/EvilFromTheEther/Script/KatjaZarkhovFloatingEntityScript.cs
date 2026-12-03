@@ -67,7 +67,7 @@ namespace NexusForever.Script.Instance.Expedition.EvilFromTheEther.Script
 
         public void StartMoveToPortal()
         {
-            entity.MovementManager.LaunchSpline(22523, SplineMode.OneShot, 0.2f, false);
+            entity.MovementManager.LaunchSpline(22523, SplineMode.OneShot, 0.2f, 0f, false);
         }
 
         public void KnockbackToFloor()

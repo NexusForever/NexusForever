@@ -387,6 +387,11 @@ namespace NexusForever.Database.World
                     .HasColumnType("float")
                     .HasDefaultValue(0);
 
+                entity.Property(e => e.Offset)
+                    .HasColumnName("offset")
+                    .HasColumnType("float")
+                    .HasDefaultValue(0);
+
                 entity.Property(e => e.SplineId)
                     .HasColumnName("splineId")
                     .HasColumnType("smallint(5) unsigned")

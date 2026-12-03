@@ -367,6 +367,12 @@ namespace NexusForever.Database.World.Migrations
                         .HasDefaultValue((byte)0)
                         .HasColumnName("mode");
 
+                    b.Property<float>("Offset")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("offset");
+
                     b.Property<float>("Speed")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("float")

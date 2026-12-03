@@ -36,10 +36,10 @@ namespace NexusForever.Game.Entity.Movement.Command.Position
         /// <summary>
         /// Initialise command with the supplied nodes, <see cref="SplineType"/>, <see cref="SplineMode"/> and speed.
         /// </summary>
-        public void Initialise(List<Vector3> nodes, SplineType type, SplineMode mode, float speed)
+        public void Initialise(List<Vector3> nodes, SplineType type, SplineMode mode, float speed, float offset)
         {
             template.Initialise(type, nodes);
-            spline.Initialise(template, mode, speed);
+            spline.Initialise(template, mode, speed, offset);
         }
 
         /// <summary>

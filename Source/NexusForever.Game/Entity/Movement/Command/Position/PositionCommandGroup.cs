@@ -189,12 +189,12 @@ namespace NexusForever.Game.Entity.Movement.Command.Position
         /// <summary>
         /// Set the position based on the supplied nodes, <see cref="SplineType"/>, <see cref="SplineMode"/> and speed.
         /// </summary>
-        public void SetPositionPath(List<Vector3> nodes, SplineType type, SplineMode mode, float speed)
+        public void SetPositionPath(List<Vector3> nodes, SplineType type, SplineMode mode, float speed, float offset)
         {
             Finalise();
 
             var command = factory.Resolve<PositionPathCommand>();
-            command.Initialise(nodes, type, mode, speed);
+            command.Initialise(nodes, type, mode, speed, offset);
             Command = command;
 
             IsDirty = true;
@@ -203,12 +203,12 @@ namespace NexusForever.Game.Entity.Movement.Command.Position
         /// <summary>
         /// Set the position based on the supplied spline, <see cref="SplineMode"/> and speed.
         /// </summary>
-        public void SetPositionSpline(ushort splineId, SplineMode mode, float speed)
+        public void SetPositionSpline(ushort splineId, SplineMode mode, float speed, float offset)
         {
             Finalise();
 
             var command = factory.Resolve<PositionSplineCommand>();
-            command.Initialise(splineId, mode, speed);
+            command.Initialise(splineId, mode, speed, offset);
             Command = command;
 
             IsDirty = true;

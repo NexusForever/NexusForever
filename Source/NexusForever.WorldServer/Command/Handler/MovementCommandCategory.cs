@@ -63,7 +63,7 @@ namespace NexusForever.WorldServer.Command.Handler
                     return;
                 }
 
-                entity.MovementManager.LaunchSpline(nodes, SplineType.Linear, mode.Value, speed.Value);
+                entity.MovementManager.LaunchSpline(nodes, SplineType.Linear, mode.Value, speed.Value, 0f);
                 entityNodes.Remove(entity.Guid);
 
                 context.SendMessage($"Launching spline for entity {entity.Guid} with {nodes.Count} nodes.");

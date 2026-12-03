@@ -39,7 +39,7 @@ namespace NexusForever.Game.Abstract.Entity.Movement.Spline
         /// <summary>
         /// Initialise the spline with the supplied <see cref="ISplineTemplate"/>, <see cref="SplineMode"/> and speed.
         /// </summary>
-        void Initialise(ISplineTemplate template, SplineMode mode, float speed);
+        void Initialise(ISplineTemplate template, SplineMode mode, float speed, float offset);
 
         /// <summary>
         /// Get current position on the spline.
