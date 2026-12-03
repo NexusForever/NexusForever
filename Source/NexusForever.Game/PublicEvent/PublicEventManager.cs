@@ -1,11 +1,12 @@
 ﻿using Microsoft.Extensions.Logging;
+using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Entity;
-using NexusForever.Game.Abstract.PublicEvent;
 using NexusForever.Game.Abstract.Map;
+using NexusForever.Game.Abstract.PublicEvent;
+using NexusForever.Game.Entity;
 using NexusForever.Game.Static.PublicEvent;
 using NexusForever.Script.Template;
 using NexusForever.Shared;
-using NexusForever.Game.Abstract;
 
 namespace NexusForever.Game.PublicEvent
 {
@@ -189,6 +190,20 @@ namespace NexusForever.Game.PublicEvent
             characters.Remove(player.Identity);
 
             log.LogTrace($"Public event information for character {player.Identity} removed from map {map.Entry.Id} store.");
+        }
+
+        /// <summary>
+        /// Invoked when a <see cref="IWorldEntity"/> changes zone on owner <see cref="IBaseMap"/>.
+        /// </summary>
+        public void OnZoneChangeOnMap(IWorldEntity worldEntity)
+        {
+            if (worldEntity is not IPlayer player)
+                return;
+
+            if (!characters.TryGetValue(player.Identity, out IPublicEventCharacter character))
+                return;
+
+            InvokeScriptCollection<IPublicEventScript>(s => s.OnMemberChangeZone(player));
         }
 
         /// <summary>

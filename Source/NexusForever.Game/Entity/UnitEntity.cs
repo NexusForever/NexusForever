@@ -291,6 +291,14 @@ namespace NexusForever.Game.Entity
         /// <summary>
         /// Return <see cref="ISpell"/> with the supplied spell id.
         /// </summary>
+        public ISpell GetSpellBySpellId<T>(T spellId) where T : Enum
+        {
+            return GetSpellBySpellId(spellId.As<T, uint>());
+        }
+
+        /// <summary>
+        /// Return <see cref="ISpell"/> with the supplied spell id.
+        /// </summary>
         public ISpell GetSpellBySpellId(uint spellId)
         {
             return spells.Values.SingleOrDefault(s => s.Spell4Id == spellId);

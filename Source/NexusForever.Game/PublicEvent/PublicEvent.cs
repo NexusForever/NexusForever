@@ -232,6 +232,8 @@ namespace NexusForever.Game.PublicEvent
             if (Type == PublicEventType.LiveEvent)
                 SendServerPublicEventTriggerUiUpdates(player, true);
 
+            InvokeScriptCollection<IPublicEventScript>(s => s.OnMemberJoin(player));
+
             log.LogTrace($"Character {player.CharacterId} has joined public event {Guid} on team {team}.");
         }
 
@@ -270,6 +272,8 @@ namespace NexusForever.Game.PublicEvent
         {
             if (!memberTeams.TryGetValue(player.Identity, out IPublicEventTeam publicEventTeam))
                 return;
+
+            InvokeScriptCollection<IPublicEventScript>(s => s.OnMemberLeave(player));
 
             publicEventTeam.LeaveTeam(player.Identity);
             memberTeams.Remove(player.Identity);

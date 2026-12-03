@@ -56,6 +56,11 @@ namespace NexusForever.Game.Abstract.Entity
         /// <summary>
         /// Return <see cref="ISpell"/> with the supplied spell id.
         /// </summary>
+        ISpell GetSpellBySpellId<T>(T spellId) where T : Enum;
+
+        /// <summary>
+        /// Return <see cref="ISpell"/> with the supplied spell id.
+        /// </summary>
         ISpell GetSpellBySpellId(uint spellId);
 
         /// <summary>

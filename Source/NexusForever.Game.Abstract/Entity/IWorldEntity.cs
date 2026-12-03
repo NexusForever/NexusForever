@@ -310,5 +310,23 @@ namespace NexusForever.Game.Abstract.Entity
         /// <param name="standState">The stand state id to set.</param>
         /// <param name="emoteId">The emote id to use if <paramref name="standState"/> is <see cref="StandState.Emote"/>.</param>
         void SetStandState(StandState standState, uint emoteId = 0u);
+
+        /// <summary>
+        /// Determines whether the entity is currently located in the specified zone.
+        /// </summary>
+        /// <remarks>
+        /// This will walk up the zone hierarchy to determine if the entity is in the specified zone or any of its parent zones.
+        /// </remarks>
+        /// <param name="zoneId">The zone id.</param>
+        bool IsInZone<T>(T zoneId) where T : Enum;
+
+        /// <summary>
+        /// Determines whether the entity is currently located in the specified zone.
+        /// </summary>
+        /// <remarks>
+        /// This will walk up the zone hierarchy to determine if the entity is in the specified zone or any of its parent zones.
+        /// </remarks>
+        /// <param name="zoneId">The zone id.</param>
+        bool IsInZone(uint zoneId);
     }
 }

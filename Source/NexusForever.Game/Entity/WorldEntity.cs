@@ -28,6 +28,7 @@ using NexusForever.Network.World.Message.Model.Shared;
 using NexusForever.Script;
 using NexusForever.Script.Template;
 using NexusForever.Script.Template.Collection;
+using NexusForever.Shared;
 
 namespace NexusForever.Game.Entity
 {
@@ -458,7 +459,9 @@ namespace NexusForever.Game.Entity
                 if (Zone != null)
                 {
                     OnZoneUpdate();
+
                     scriptCollection?.Invoke<IWorldEntityScript>(s => s.OnEnterZone(this, Zone.Id));
+                    Map.PublicEventManager.OnZoneChangeOnMap(this);
                 }
             }
         }
@@ -1357,6 +1360,45 @@ namespace NexusForever.Game.Entity
                 StandState = standState,
                 EmoteId    = emoteId
             });
+        }
+
+        /// <summary>
+        /// Determines whether the entity is currently located in the specified zone.
+        /// </summary>
+        /// <remarks>
+        /// This will walk up the zone hierarchy to determine if the entity is in the specified zone or any of its parent zones.
+        /// </remarks>
+        /// <param name="zoneId">The zone id.</param>
+        public bool IsInZone<T>(T zoneId) where T : Enum
+        {
+            return IsInZone(zoneId.As<T, uint>());
+        }
+
+        /// <summary>
+        /// Determines whether the entity is currently located in the specified zone.
+        /// </summary>
+        /// <remarks>
+        /// This will walk up the zone hierarchy to determine if the entity is in the specified zone or any of its parent zones.
+        /// </remarks>
+        /// <param name="zoneId">The zone id.</param>
+        public bool IsInZone(uint zoneId)
+        {
+            if (Zone == null)
+                return false;
+
+            WorldZoneEntry currentZone = Zone;
+            while (currentZone != null)
+            {
+                if (currentZone.Id == zoneId)
+                    return true;
+
+                if (currentZone.ParentZoneId == 0)
+                    break;
+
+                currentZone = GameTableManager.Instance.WorldZone.GetEntry(currentZone.ParentZoneId);
+            }
+
+            return false;
         }
     }
 }

@@ -16,6 +16,27 @@ namespace NexusForever.Script.Template
         }
 
         /// <summary>
+        /// Invoked when <see cref="IPlayer"/> joins the public event.
+        /// </summary>
+        void OnMemberJoin(IPlayer player)
+        {
+        }
+
+        /// <summary>
+        /// Invoked when <see cref="IPlayer"/> leaves the public event.
+        /// </summary>
+        void OnMemberLeave(IPlayer player)
+        {
+        }
+
+        /// <summary>
+        /// Invoked when <see cref="IPlayer"/> who is participating in the public event changes zone.
+        /// </summary>
+        void OnMemberChangeZone(IPlayer player)
+        {
+        }
+
+        /// <summary>
         /// Invoked when the public event <see cref="PublicEventStatus"/> changes.
         /// </summary>
         void OnPublicEventStatus(PublicEventStatus status)
