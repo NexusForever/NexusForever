@@ -104,6 +104,7 @@ namespace NexusForever.Game.Entity
             Stat     = stat;
             Type     = StatType.Data;
             Value    = value;
+            Data     = data;
             saveMask = StatSaveMask.Create;
         }
 
