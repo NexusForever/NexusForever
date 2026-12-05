@@ -131,11 +131,6 @@ namespace NexusForever.Game.Abstract.Entity
         void UnlockInlaidEldanAugmentation(ushort eldanAugmentationId);
 
         /// <summary>
-        /// Send the complete unlocked inlaid augmentation set to the client.
-        /// </summary>
-        void SendUnlockedInlaidEldanAugmentations();
-
-        /// <summary>
         /// Set the supplied spell as the spell to Continuously Cast when GCD expires. Should only be called by a <see cref="ICharacterSpell"/>.
         /// </summary>
         void SetAsContinuousCast(ICharacterSpell spell);

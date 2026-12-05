@@ -493,13 +493,13 @@ namespace NexusForever.Game.Spell
         /// <summary>
         /// Build a network representation of the <see cref="IActionSetShortcut"/>'s in the <see cref="IActionSet"/>.
         /// </summary>
-        public ServerActionSet BuildServerActionSet()
+        public ServerActionSet BuildServerActionSet(LimitedActionSetResult result = LimitedActionSetResult.Ok)
         {
             var serverActionSet = new ServerActionSet
             {
                 SpecIndex   = Index,
                 Unlocked    = 1,
-                Result      = LimitedActionSetResult.Ok
+                Result      = result
             };
 
             for (UILocation i = 0; i < (UILocation)MaxActionCount; i++)
@@ -511,8 +511,17 @@ namespace NexusForever.Game.Spell
                     ObjectId     = action?.ObjectId ?? 0,
                     Location     = new ItemLocation
                     {
-                        // TODO: this might not be correct, what about shortcuts that aren't spells?
-                        Location = action != null ? InventoryLocation.Ability : (InventoryLocation)300, // no idea why 300, this is what retail did
+                        // a SpellbookItem shortcut is backed by an InventoryLocation.Ability item.
+                        // A Spell shortcut has no inventory backing at all - the Spell4BaseId in
+                        // ObjectId is all of it - so it carries the sentinel an empty slot carries.
+                        // TODO: a BagItem, Macro or GameCommand shortcut has no ability item behind
+                        // it either, and all three still get Ability here.
+                        Location = action?.ShortcutType switch
+                        {
+                            null               => (InventoryLocation)300, // empty slot, no idea why 300, this is what retail did
+                            ShortcutType.Spell => (InventoryLocation)300,
+                            _                  => InventoryLocation.Ability
+                        },
                         BagIndex = (uint)(action?.Location ?? i)
                     }
                 });

@@ -735,18 +735,10 @@ namespace NexusForever.Game.Entity
             unlockedInlaidEldanAugmentations.Add(eldanAugmentationId);
             unlockedInlaidEldanAugmentationsToSave.Add(eldanAugmentationId);
 
-            SendUnlockedInlaidEldanAugmentations();
-        }
-
-        /// <summary>
-        /// Send the complete unlocked inlaid augmentation set; the client replaces its own wholesale.
-        /// </summary>
-        public void SendUnlockedInlaidEldanAugmentations()
-        {
-            player.Session.EnqueueMessageEncrypted(new ServerUnlockedInlaidEldanAugmentations
-            {
-                EldanAugmentations = unlockedInlaidEldanAugmentations.ToList()
-            });
+            // the set is server state only and is deliberately not sent to the client. The one client
+            // path that reads it is the AMP validator's Item2IdUnlock gate, and no augmentation the
+            // shipped data routes through this effect can reach that gate: every row carrying an
+            // Item2IdUnlock is classId 0 or 16, which the class check rejects first.
         }
 
         /// <summary>
@@ -941,7 +933,6 @@ namespace NexusForever.Game.Entity
             SendServerPlayerInnate();
             // TODO: Cast Innate Spells
             CastClassPassives();
-            SendUnlockedInlaidEldanAugmentations();
             GetActionSet(ActiveActionSet).CastAmps();
 
             player.Session.EnqueueMessageEncrypted(new ServerCooldownList
