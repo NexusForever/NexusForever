@@ -190,8 +190,11 @@ namespace NexusForever.Game.Entity
 
             player.Level = newLevel;
 
-            // Grant Rewards for level up
-            player.SpellManager.GrantSpells();
+            // Grant Rewards for level up. RefreshGatedSpells grants as well, and then sends the
+            // per action set lock state of anything it granted; every AMP gated SpellLevel row is at
+            // character level 16, so reaching that level with the gating AMP already selected is the
+            // one case where the grant happens without an AMP change to carry the lock state out.
+            player.SpellManager.RefreshGatedSpells();
             // Unlock LAS slots
             // Unlock AMPs
             // Add feature access
