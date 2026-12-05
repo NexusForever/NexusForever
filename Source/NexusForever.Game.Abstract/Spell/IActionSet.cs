@@ -3,6 +3,7 @@ using NexusForever.Database.Character.Model;
 using NexusForever.Game.Static.Abilities;
 using NexusForever.Game.Static.Spell;
 using NexusForever.Network.World.Message.Model.Abilities;
+using NexusForever.Network.World.Message.Static;
 
 namespace NexusForever.Game.Abstract.Spell
 {
@@ -11,6 +12,15 @@ namespace NexusForever.Game.Abstract.Spell
         ulong Owner { get; }
         byte Index { get; }
         byte TierPoints { get; }
+
+        /// <summary>
+        /// Total AMP points the <see cref="IActionSet"/> owner may spend.
+        /// </summary>
+        byte AmpPointLimit { get; }
+
+        /// <summary>
+        /// AMP points the <see cref="IActionSet"/> owner has left to spend.
+        /// </summary>
         byte AmpPoints { get; }
 
         /// <summary>
@@ -74,9 +84,23 @@ namespace NexusForever.Game.Abstract.Spell
         void RemoveAmp(AmpRespecType type, uint value);
 
         /// <summary>
+        /// Cast the spell of every <see cref="IActionSetAmp"/> in the <see cref="IActionSet"/>.
+        /// </summary>
+        void CastAmps();
+
+        /// <summary>
+        /// Finish the spell of every <see cref="IActionSetAmp"/> in the <see cref="IActionSet"/>.
+        /// </summary>
+        void FinishAmps();
+
+        /// <summary>
         /// Build a network representation of the <see cref="IActionSetShortcut"/>'s in the <see cref="IActionSet"/>.
         /// </summary>
-        ServerActionSet BuildServerActionSet();
+        /// <param name="result">
+        /// Result the client is told about. A refusal still carries the full slot list, so the
+        /// client's view of the action set stays correct either way.
+        /// </param>
+        ServerActionSet BuildServerActionSet(LimitedActionSetResult result = LimitedActionSetResult.Ok);
 
         /// <summary>
         /// Build a network representation of the <see cref="IActionSetAmp"/>'s in the <see cref="IActionSet"/>.
