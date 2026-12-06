@@ -3,7 +3,7 @@ using NexusForever.Game.Abstract.Cinematic.Cinematics;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Script.Template.Filter;
 
-namespace NexusForever.Script.Instance.LiveEvent
+namespace NexusForever.Script.Instance.LiveEvent.ProtostarSuperMall
 {
     [ScriptFilterOwnerId(3094)]
     public class ProtostarSuperMallMapScript : EventBaseContentMapScript

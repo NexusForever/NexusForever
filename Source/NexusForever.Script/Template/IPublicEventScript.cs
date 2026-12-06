@@ -1,20 +1,12 @@
 ﻿using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.PublicEvent;
-using NexusForever.Game.Static.PublicEvent;
 using NexusForever.Game.Static.Matching;
-using NexusForever.Shared;
+using NexusForever.Game.Static.PublicEvent;
 
 namespace NexusForever.Script.Template
 {
-    public interface IPublicEventScript : IUpdate
+    public interface IPublicEventScript
     {
-        /// <summary>
-        /// Invoked each world tick with the delta since the previous tick occurred.
-        /// </summary>
-        void IUpdate.Update(double lastTick)
-        {
-        }
-
         /// <summary>
         /// Invoked when <see cref="IPlayer"/> joins the public event.
         /// </summary>

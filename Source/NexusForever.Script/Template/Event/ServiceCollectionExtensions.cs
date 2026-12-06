@@ -13,6 +13,8 @@ namespace NexusForever.Script.Template.Event
             sc.AddTransient<IEntityRandomMovementEvent, EntityRandomMovementEvent>();
             sc.AddTransient<IEntityCastEvent, EntityCastEvent>();
             sc.AddTransient<IEntitySummonEvent, EntitySummonEvent>();
+
+            sc.AddTransient(typeof(PublicEventPhaseEvent<>));
         }
     }
 }

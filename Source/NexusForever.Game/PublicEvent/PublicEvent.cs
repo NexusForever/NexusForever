@@ -93,6 +93,8 @@ namespace NexusForever.Game.PublicEvent
             foreach (IPublicEventTeam publicEventTeam in teams.Values)
                 publicEventTeam.Update(lastTick);
 
+            InvokeScriptCollection<IUpdate>(s => s.Update(lastTick));
+
             if (finishTimer != null)
             {
                 finishTimer.Update(lastTick);
@@ -512,14 +514,11 @@ namespace NexusForever.Game.PublicEvent
             {
                 foreach (IPublicEventTeamMember publicEventTeamMember in publicEventTeam.GetMembers())
                 {
-                    publicEventTeam.LeaveTeam(publicEventTeamMember.Identity);
-                    memberTeams.Remove(publicEventTeamMember.Identity);
-
-                    publicEventManager.RemoveEvent(publicEventTeamMember.Identity, this);
-
                     IPlayer player = Map.PlayerManager.GetPlayer(publicEventTeamMember.Identity);
                     if (player != null)
                     {
+                        InvokeScriptCollection<IPublicEventScript>(s => s.OnMemberLeave(player));
+
                         player.Session.EnqueueMessageEncrypted(new ServerPublicEventEnd
                         {
                             PublicEventId    = Id,
@@ -533,6 +532,11 @@ namespace NexusForever.Game.PublicEvent
                         if (Type == PublicEventType.LiveEvent)
                             SendServerPublicEventTriggerUiUpdates(player, false);
                     }
+
+                    publicEventTeam.LeaveTeam(publicEventTeamMember.Identity);
+                    memberTeams.Remove(publicEventTeamMember.Identity);
+
+                    publicEventManager.RemoveEvent(publicEventTeamMember.Identity, this);
                 }
             }
 

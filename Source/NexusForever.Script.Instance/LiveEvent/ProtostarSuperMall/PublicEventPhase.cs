@@ -1,0 +1,31 @@
+﻿namespace NexusForever.Script.Instance.LiveEvent.ProtostarSuperMall
+{
+    public enum PublicEventPhase
+    {
+        GatherMarkerMallGreeter,
+        GatherFireSale,
+        GatherBatteriesNotIncluded,
+        GatherChainStore,
+        GatherDoorbuster,
+        GatherShopTillYouDrop,
+        GatherGiftTowerCentre,
+        GatherBuyOneGetOne,
+        GatherAutoMaina,
+        GatherFerrisWheel,
+        GatherBargainBasement,
+        GatherSlashingPrices,
+        GatherMainEvent,
+        FireSale,
+        BatteriesNotIncluded,
+        ChainStore,
+        Doorbuster,
+        ShopTillYouDrop,
+        GiftTowerCentre,
+        BuyOneGetOne,
+        AutoMaina,
+        FerrisWheel,
+        BargainBasement,
+        SlashingPrices,
+        MainEvent
+    }
+}
