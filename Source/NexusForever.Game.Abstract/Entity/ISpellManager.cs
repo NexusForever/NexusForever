@@ -1,6 +1,7 @@
 ﻿using NexusForever.Database.Character;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Info;
+using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Static;
 using NexusForever.Shared;
 
@@ -104,6 +105,15 @@ namespace NexusForever.Game.Abstract.Entity
         /// Validate the supplied AMP ids against the <see cref="IActionSet"/> at supplied index.
         /// </summary>
         LimitedActionSetResult ValidateAmps(byte specIndex, IEnumerable<ushort> newAmps);
+
+        /// <summary>
+        /// Validate the series and tier rules over a whole AMP selection.
+        /// </summary>
+        /// <remarks>
+        /// Selecting an AMP checks the set that would be held afterwards, giving one up checks the
+        /// set that would remain.
+        /// </remarks>
+        LimitedActionSetResult ValidateAmpSelection(IEnumerable<EldanAugmentationEntry> amps);
 
         /// <summary>
         /// AMP points granted to this character by <c>AMP Power Upgrade</c> items, 0..10.

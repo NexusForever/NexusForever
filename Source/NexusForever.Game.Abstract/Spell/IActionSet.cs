@@ -79,6 +79,17 @@ namespace NexusForever.Game.Abstract.Spell
         void AddAmp(CharacterActionSetAmpModel model);
 
         /// <summary>
+        /// Return every <see cref="IActionSetAmp"/> a respec of supplied <see cref="AmpRespecType"/>
+        /// and value would remove.
+        /// </summary>
+        /// <remarks>
+        /// <see cref="AmpRespecType.Single"/> frees the named AMP together with every selected AMP
+        /// that requires it, directly or through a chain of requirements. A request that frees
+        /// nothing gives an empty set.
+        /// </remarks>
+        List<IActionSetAmp> GetAmpRemovalSet(AmpRespecType type, uint value);
+
+        /// <summary>
         /// Remove one or more AMP's from <see cref="IActionSet"/> depending on supplied <see cref="AmpRespecType"/>.
         /// </summary>
         void RemoveAmp(AmpRespecType type, uint value);
