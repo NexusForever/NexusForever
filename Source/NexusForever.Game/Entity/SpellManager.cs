@@ -827,10 +827,24 @@ namespace NexusForever.Game.Entity
                 added.Add(entry);
             }
 
-            List<EldanAugmentationEntry> selection = actionSet.Amps
+            return ValidateAmpSelection(actionSet.Amps
                 .Select(a => a.Entry)
-                .Concat(added)
-                .ToList();
+                .Concat(added));
+        }
+
+        /// <summary>
+        /// Validate the series and tier rules over a whole AMP selection.
+        /// </summary>
+        /// <remarks>
+        /// Both rules are statements about a finished selection rather than about the AMPs being
+        /// added to it, so they are checked over the set that would result either way: selecting an
+        /// AMP checks the set that would be held afterwards, giving one up checks the set that would
+        /// remain. On the augmentations a class can actually select neither rule reaches across a
+        /// category, so only a respec that takes one AMP out of a category can break either.
+        /// </remarks>
+        public LimitedActionSetResult ValidateAmpSelection(IEnumerable<EldanAugmentationEntry> amps)
+        {
+            List<EldanAugmentationEntry> selection = amps.ToList();
 
             // every augmentation a selected augmentation requires must itself be selected.
             foreach (EldanAugmentationEntry entry in selection)

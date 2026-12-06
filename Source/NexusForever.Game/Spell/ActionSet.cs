@@ -389,35 +389,75 @@ namespace NexusForever.Game.Spell
         }
 
         /// <summary>
-        /// Remove one or more AMP's from <see cref="IActionSet"/> depending on supplied <see cref="AmpRespecType"/>.
+        /// Return every <see cref="IActionSetAmp"/> a respec of supplied <see cref="AmpRespecType"/>
+        /// and value would remove.
         /// </summary>
-        public void RemoveAmp(AmpRespecType type, uint value)
+        /// <remarks>
+        /// The message that asks for a respec names one AMP, one category or nothing at all, so the
+        /// set it frees is worked out here rather than taken from the client.
+        /// <see cref="AmpRespecType.Single"/> frees the named AMP together with every selected AMP
+        /// that requires it, directly or through a chain of requirements, because an AMP whose
+        /// requirement has gone could not stay selected. A request that frees nothing: an AMP that
+        /// is not selected, a category that holds none, an empty action set, a type that does not
+        /// exist, gives an empty set rather than an error, so client input alone cannot fail here.
+        /// </remarks>
+        public List<IActionSetAmp> GetAmpRemovalSet(AmpRespecType type, uint value)
         {
             switch (type)
             {
                 case AmpRespecType.Full:
-                {
-                    foreach (IActionSetAmp amp in Amps.ToList())
-                        RemoveAmp(amp);
-                    break;
-                }
+                    return Amps.ToList();
                 case AmpRespecType.Section:
-                {
-                    foreach (IActionSetAmp amp in Amps
-                        .ToList()
-                        .Where(a => a.Entry.EldanAugmentationCategoryId == value))
-                        RemoveAmp(amp);
-                    break;
-                }
+                    return Amps
+                        .Where(a => a.Entry.EldanAugmentationCategoryId == value)
+                        .ToList();
                 case AmpRespecType.Single:
                 {
+                    if (value > ushort.MaxValue)
+                        return [];
+
                     IActionSetAmp amp = GetAmp((ushort)value);
-                    RemoveAmp(amp);
-                    break;
+                    if (amp == null)
+                        return [];
+
+                    var removal = new List<IActionSetAmp> { amp };
+
+                    // every selected AMP requiring one already in the set joins it, and is then
+                    // itself examined, so a chain of any length is followed to its end
+                    for (int i = 0; i < removal.Count; i++)
+                    {
+                        uint required = removal[i].Entry.Id;
+
+                        foreach (IActionSetAmp dependent in Amps)
+                        {
+                            if (dependent.Entry.EldanAugmentationIdRequired != required)
+                                continue;
+
+                            if (removal.Any(a => a.Entry.Id == dependent.Entry.Id))
+                                continue;
+
+                            removal.Add(dependent);
+                        }
+                    }
+
+                    return removal;
                 }
                 default:
-                    throw new ArgumentException();
+                    return [];
             }
+        }
+
+        /// <summary>
+        /// Remove one or more AMP's from <see cref="IActionSet"/> depending on supplied <see cref="AmpRespecType"/>.
+        /// </summary>
+        /// <remarks>
+        /// Removes exactly what <see cref="GetAmpRemovalSet"/> names, so the AMPs a respec was
+        /// priced against are the AMPs it takes.
+        /// </remarks>
+        public void RemoveAmp(AmpRespecType type, uint value)
+        {
+            foreach (IActionSetAmp amp in GetAmpRemovalSet(type, value))
+                RemoveAmp(amp);
         }
 
         private void RemoveAmp(IActionSetAmp amp)
