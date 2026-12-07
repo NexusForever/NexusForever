@@ -293,6 +293,44 @@ namespace NexusForever.Game.Entity
             return GetAchievedTier(spell4BaseId, specIndex, spell);
         }
 
+        /// <summary>
+        /// Whether supplied spell's prerequisite gate is met in supplied action set.
+        /// </summary>
+        /// <remarks>
+        /// A spell no gate is tracked for is unlocked everywhere, as it is for the spend.
+        /// </remarks>
+        public bool IsAbilityUnlocked(uint spell4BaseId, byte specIndex)
+        {
+            if (specIndex >= ActionSet.MaxActionSets)
+                return false;
+
+            return IsUnlockedInActionSet(spell4BaseId, specIndex);
+        }
+
+        /// <summary>
+        /// The prerequisite gated spells, as base spell id against the prerequisite that gates it.
+        /// </summary>
+        /// <remarks>
+        /// Filled by <see cref="GrantSpells"/> from the <see cref="SpellLevelEntry"/> rows that
+        /// carry a prerequisite this side can evaluate, so a row whose gate has no check is absent.
+        /// </remarks>
+        public IReadOnlyDictionary<uint, uint> GatedSpells => gatedSpells;
+
+        /// <summary>
+        /// Whether the last lock state sent to the client for supplied spell in supplied action set
+        /// had it unlocked, or null if no lock state for that spell has been sent.
+        /// </summary>
+        public bool? GetSentGateState(uint spell4BaseId, byte specIndex)
+        {
+            if (specIndex >= ActionSet.MaxActionSets)
+                return null;
+
+            if (!sentGateStates.TryGetValue(spell4BaseId, out bool[] sent))
+                return null;
+
+            return sent[specIndex];
+        }
+
         private void RecordGateState(uint spell4BaseId)
         {
             if (!gatedSpells.ContainsKey(spell4BaseId))
@@ -1071,6 +1109,18 @@ namespace NexusForever.Game.Entity
                 TotalAbilityPoints = (uint)sentTotalAbilityPoints
             });
         }
+
+        /// <summary>
+        /// Ability points the last <see cref="ServerAbilityPoints"/> told the client were left, or
+        /// -1 before the first one is sent.
+        /// </summary>
+        public int SentAbilityPoints => sentAbilityPoints;
+
+        /// <summary>
+        /// Total ability points the last <see cref="ServerAbilityPoints"/> told the client about, or
+        /// -1 before the first one is sent.
+        /// </summary>
+        public int SentTotalAbilityPoints => sentTotalAbilityPoints;
 
         /// <summary>
         /// Send the ability point counts of the active action set if either has moved since they

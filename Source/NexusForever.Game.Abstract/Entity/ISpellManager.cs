@@ -29,6 +29,28 @@ namespace NexusForever.Game.Abstract.Entity
         void RefreshGatedSpells();
 
         /// <summary>
+        /// Whether supplied spell's prerequisite gate is met in supplied action set.
+        /// </summary>
+        /// <remarks>
+        /// A spell no gate is tracked for is unlocked everywhere.
+        /// </remarks>
+        bool IsAbilityUnlocked(uint spell4BaseId, byte specIndex);
+
+        /// <summary>
+        /// The prerequisite gated spells, as base spell id against the prerequisite that gates it.
+        /// </summary>
+        /// <remarks>
+        /// A gated row whose prerequisite this side cannot evaluate is absent.
+        /// </remarks>
+        IReadOnlyDictionary<uint, uint> GatedSpells { get; }
+
+        /// <summary>
+        /// Whether the last lock state sent to the client for supplied spell in supplied action set
+        /// had it unlocked, or null if no lock state for that spell has been sent.
+        /// </summary>
+        bool? GetSentGateState(uint spell4BaseId, byte specIndex);
+
+        /// <summary>
         /// Returns <see cref="ICharacterSpell"/> for an existing spell.
         /// </summary>
         ICharacterSpell GetSpell(uint spell4BaseId);
@@ -168,6 +190,16 @@ namespace NexusForever.Game.Abstract.Entity
         /// Ability points the character has left to spend in the active action set.
         /// </summary>
         int AbilityPoints { get; }
+
+        /// <summary>
+        /// Ability points the last count sent to the client had left, or -1 before the first is sent.
+        /// </summary>
+        int SentAbilityPoints { get; }
+
+        /// <summary>
+        /// Total ability points the last count sent to the client carried, or -1 before the first is sent.
+        /// </summary>
+        int SentTotalAbilityPoints { get; }
 
         void SendInitialPackets();
         void SendServerAbilityPoints();
