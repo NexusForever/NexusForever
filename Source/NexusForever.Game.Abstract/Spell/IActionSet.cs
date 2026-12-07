@@ -11,7 +11,21 @@ namespace NexusForever.Game.Abstract.Spell
     {
         ulong Owner { get; }
         byte Index { get; }
-        byte TierPoints { get; }
+
+        /// <summary>
+        /// Total ability points the <see cref="IActionSet"/> owner may spend on ability tiers.
+        /// </summary>
+        int TotalAbilityPoints { get; }
+
+        /// <summary>
+        /// Ability points the <see cref="IActionSet"/> owner has left to spend in this action set.
+        /// </summary>
+        int AbilityPoints { get; }
+
+        /// <summary>
+        /// Ability points the tiers of the <see cref="IActionSet"/>'s abilities account for.
+        /// </summary>
+        int SpentAbilityPoints { get; }
 
         /// <summary>
         /// Total AMP points the <see cref="IActionSet"/> owner may spend.
@@ -59,9 +73,14 @@ namespace NexusForever.Game.Abstract.Spell
         void AddShortcut(CharacterActionSetShortcutModel model);
 
         /// <summary>
-        /// Update a <see cref="ShortcutType.SpellbookItem"/> shortcut with supplied tier.
+        /// Update a <see cref="ShortcutType.SpellbookItem"/> shortcut with supplied tier, returning
+        /// whether the action set holds a shortcut the tier could be written to.
         /// </summary>
-        void UpdateSpellShortcut(uint spell4BaseId, byte tier);
+        /// <remarks>
+        /// An ability occupying none of the action set's slots has nowhere to keep a tier, and the
+        /// change is ignored rather than refused.
+        /// </remarks>
+        bool UpdateSpellShortcut(uint spell4BaseId, byte tier);
 
         /// <summary>
         /// Remove shortcut from <see cref="IActionSet"/> at supplied <see cref="UILocation"/>.

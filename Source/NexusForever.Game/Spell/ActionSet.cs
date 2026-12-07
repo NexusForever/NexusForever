@@ -1,7 +1,9 @@
+using Microsoft.Extensions.DependencyInjection;
 using NexusForever.Database.Character;
 using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Abstract.Spell.Info;
 using NexusForever.Game.Static.Abilities;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Spell;
@@ -12,6 +14,7 @@ using NexusForever.Network.World.Message.Model;
 using NexusForever.Network.World.Message.Model.Item;
 using NexusForever.Network.World.Message.Model.Shared;
 using NexusForever.Network.World.Message.Static;
+using NexusForever.Shared;
 using NLog;
 
 namespace NexusForever.Game.Spell
@@ -28,7 +31,6 @@ namespace NexusForever.Game.Spell
 
         private static readonly ILogger log = LogManager.GetCurrentClassLogger();
 
-        public const byte MaxTierPoints  = 42;
         public const byte MaxActionSets  = 4;
         public const byte MaxActionCount = 48;
         public const byte MaxTier        = 9;
@@ -63,7 +65,81 @@ namespace NexusForever.Game.Spell
 
         public ulong Owner { get; }
         public byte Index { get; }
-        public byte TierPoints { get; private set; }
+
+        /// <summary>
+        /// Total ability points the <see cref="IActionSet"/> owner may spend on ability tiers.
+        /// </summary>
+        /// <remarks>
+        /// One pool for the whole character: the per level grant summed over every level reached,
+        /// plus the item granted bonus and the Primal Matrix contribution. The client stores only
+        /// what it is told and never works this out itself, so it has to be sent.
+        /// </remarks>
+        public int TotalAbilityPoints => CalculateAbilityPointTotal(
+            player.Level, BonusAbilityPoints, MatrixAbilityPoints);
+
+        /// <summary>
+        /// Ability points the <see cref="IActionSet"/> owner has left to spend in this action set.
+        /// </summary>
+        /// <remarks>
+        /// Derived from the tiers the action set's abilities stand at, never stored, so a tier that
+        /// goes down, lowered, unslotted, or locked by a lost prerequisite, gives its points back
+        /// without a refund step of its own.
+        /// </remarks>
+        public int AbilityPoints
+        {
+            get
+            {
+                int remaining = TotalAbilityPoints - SpentAbilityPoints;
+                return remaining <= 0 ? 0 : remaining;
+            }
+        }
+
+        /// <summary>
+        /// Ability points the tiers of the <see cref="IActionSet"/>'s abilities account for.
+        /// </summary>
+        /// <remarks>
+        /// The tier an ability reads as in this action set, which is 0 while its prerequisite gate
+        /// is not met however high a tier it carries, so a locked ability costs nothing. Only an
+        /// ability occupying one of the action set's slots can be counted: a tier bought in a spec
+        /// and then unslotted has nowhere to be kept.
+        /// </remarks>
+        public int SpentAbilityPoints
+        {
+            get
+            {
+                int spent = 0;
+
+                foreach (IActionSetShortcut shortcut in Actions)
+                {
+                    if (shortcut.ShortcutType != ShortcutType.SpellbookItem)
+                        continue;
+
+                    spent += CalculateTierCost(shortcut.ObjectId,
+                        spellManager.GetEffectiveTier(shortcut.ObjectId, Index));
+                }
+
+                return spent;
+            }
+        }
+
+        /// <summary>
+        /// Ability points granted by <c>Ability Tier Point Unlock</c> items.
+        /// </summary>
+        /// <remarks>
+        /// The client keeps this in an accumulator of its own, written only by the update the
+        /// server sends for it and by the character create message. Neither is sent here yet, so
+        /// the contribution is 0; on shipped data its maximum is 7.
+        /// </remarks>
+        public static uint BonusAbilityPoints => 0u;
+
+        /// <summary>
+        /// Ability points granted by the Primal Matrix.
+        /// </summary>
+        /// <remarks>
+        /// That feature does not exist yet, so the contribution is 0. On shipped data its maximum
+        /// is 9. The client expects it folded into the total rather than kept beside it.
+        /// </remarks>
+        public static uint MatrixAbilityPoints => 0u;
 
         /// <summary>
         /// Total AMP points the <see cref="IActionSet"/> owner may spend.
@@ -119,6 +195,10 @@ namespace NexusForever.Game.Spell
 
         private ushort spentAmpPoints;
 
+        // one line per base spell, not per request, so a gap in the tier rows is reported without
+        // repeating on every point count
+        private static readonly HashSet<uint> missingTierCostsLogged = new();
+
         private ActionSetSaveMask saveMask;
 
         /// <summary>
@@ -128,7 +208,6 @@ namespace NexusForever.Game.Spell
         {
             Owner             = player.CharacterId;
             Index             = index;
-            TierPoints        = MaxTierPoints;
             this.player       = player;
             this.spellManager = spellManager;
         }
@@ -232,14 +311,6 @@ namespace NexusForever.Game.Spell
             if (actions.TryGetValue(location, out IActionSetShortcut shortcut) && !shortcut.PendingDelete)
                 throw new InvalidOperationException($"Failed to add shortcut {type} {objectId} to {location}, location is occupied!");
 
-            if (type == ShortcutType.SpellbookItem)
-            {
-                checked
-                {
-                    TierPoints -= CalculateTierCost(tier);
-                }
-            }
-
             if (shortcut != null)
             {
                 shortcut.EnqueueDelete(false);
@@ -262,34 +333,28 @@ namespace NexusForever.Game.Spell
         {
             var shortcut = new ActionSetShortcut(this, model);
 
-            if (shortcut.ShortcutType == ShortcutType.SpellbookItem)
-            {
-                checked
-                {
-                    TierPoints -= CalculateTierCost(model.Tier);
-                }
-            }
-
             actions.Add(shortcut.Location, shortcut);
         }
 
         /// <summary>
-        /// Update a <see cref="ShortcutType.SpellbookItem"/> shortcut with supplied tier.
+        /// Update a <see cref="ShortcutType.SpellbookItem"/> shortcut with supplied tier, returning
+        /// whether the action set holds a shortcut the tier could be written to.
         /// </summary>
-        public void UpdateSpellShortcut(uint spell4BaseId, byte tier)
+        /// <remarks>
+        /// A tier change may legitimately name an ability that occupies none of the action set's
+        /// slots, because the request that carries it is not restricted to the slotted ones. Such a
+        /// tier has nowhere to be kept here, so it is ignored rather than refused and the ability
+        /// stays at the tier it had.
+        /// </remarks>
+        public bool UpdateSpellShortcut(uint spell4BaseId, byte tier)
         {
             IActionSetShortcut shortcut = GetShortcut(ShortcutType.SpellbookItem, spell4BaseId);
             if (shortcut == null)
-                throw new ArgumentException();
-
-            checked
-            {
-                TierPoints += CalculateTierCost(shortcut.Tier);
-                TierPoints -= CalculateTierCost(tier);
-            }
+                return false;
 
             shortcut.Tier = tier;
             saveMask |= ActionSetSaveMask.ActionSetActions;
+            return true;
         }
 
         /// <summary>
@@ -300,14 +365,6 @@ namespace NexusForever.Game.Spell
             IActionSetShortcut shortcut = GetShortcut(location);
             if (shortcut == null)
                 throw new ArgumentException($"Failed to remove shortcut from {location}, location isn't occupied!");
-
-            if (shortcut.ShortcutType == ShortcutType.SpellbookItem)
-            {
-                checked
-                {
-                    TierPoints += CalculateTierCost(shortcut.Tier);
-                }
-            }
 
             if (shortcut.PendingCreate)
                 actions.Remove(location);
@@ -320,14 +377,67 @@ namespace NexusForever.Game.Spell
             log.Trace($"Removed shortcut {shortcut.ShortcutType} {shortcut.ObjectId} at {location} from action set {Index}.");
         }
 
-        private byte CalculateTierCost(byte tier)
+        /// <summary>
+        /// Calculate the total spendable ability points for the supplied level and bonuses.
+        /// </summary>
+        /// <remarks>
+        /// The per level grant is a <see cref="XpPerLevelEntry"/> column rather than a formula, so
+        /// the total is that column summed over levels 1 to the supplied level, plus the two
+        /// additive sources. Levels below the first that grants any contribute nothing, and on
+        /// shipped data the sum reaches 41 at level 50.
+        /// </remarks>
+        public static int CalculateAbilityPointTotal(uint level, uint bonusPoints, uint matrixPoints)
         {
-            if (tier > MaxTier)
-                throw new ArgumentOutOfRangeException();
-                
-            byte cost = 0;
+            long total = (long)bonusPoints + matrixPoints;
+
+            for (uint i = 1; i <= level; i++)
+                total += GameTableManager.Instance.XpPerLevel.GetEntry(i)?.AbilityPointsPerLevel ?? 0u;
+
+            if (total <= 0L)
+                return 0;
+
+            return total > int.MaxValue ? int.MaxValue : (int)total;
+        }
+
+        /// <summary>
+        /// Calculate the ability points needed to reach supplied tier of supplied base spell.
+        /// </summary>
+        /// <remarks>
+        /// The sum of the per tier cost of tiers 2 to the supplied tier: tier 0 is the ability
+        /// locked and tier 1 is the ability as it is unlocked, and neither costs anything. The cost
+        /// of a tier is the <see cref="Spell4Entry"/> column of that tier's own row, which is not a
+        /// flat amount per tier and is 0 for every tier of some abilities. A tier the table carries
+        /// no row for costs nothing.
+        /// </remarks>
+        public static int CalculateTierCost(uint spell4BaseId, byte tier)
+        {
+            if (tier < 2)
+                return 0;
+
+            ISpellBaseInfo baseInfo = LegacyServiceProvider.Provider
+                .GetService<ISpellInfoManager>()
+                .GetSpellBaseInfo(spell4BaseId);
+
+            if (baseInfo == null)
+                return 0;
+
+            int cost = 0;
+            bool missing = false;
+
             for (byte i = 2; i <= tier; i++)
-                cost += (byte)(i == 5 || i == 9 ? 5 : 1);
+            {
+                ISpellInfo tierInfo = i <= baseInfo.TierCount ? baseInfo.GetSpellInfo(i) : null;
+                if (tierInfo == null)
+                {
+                    missing = true;
+                    continue;
+                }
+
+                cost += (int)tierInfo.Entry.AbilityPointCost;
+            }
+
+            if (missing && missingTierCostsLogged.Add(spell4BaseId))
+                log.Debug($"Base spell {spell4BaseId} has no row for one or more tiers up to {tier}; those tiers cost nothing.");
 
             return cost;
         }

@@ -16,6 +16,10 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
 
             IActionSet actionSet = session.Player.SpellManager.GetActionSet(requestActionSetChanges.ActionSetIndex);
 
+            // what the client was last told it had left. The counts belong to the active action
+            // set, so a change made to another one leaves them where they are.
+            int abilityPointsBefore = session.Player.SpellManager.AbilityPoints;
+
             List<IActionSetShortcut> shortcuts = actionSet.Actions.ToList();
             for (UILocation i = 0; i < (UILocation)requestActionSetChanges.Actions.Count; i++)
             {
@@ -56,7 +60,11 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
             }
 
             session.EnqueueMessageEncrypted(actionSet.BuildServerActionSet(result));
-            if (requestActionSetChanges.ActionTiers.Count > 0)
+
+            // the counts only go out when the commit moved them: the client keeps the balance it
+            // staged until it is given another, and a commit that changes no tier changes neither
+            // count. A tier raised and another lowered to the same total is the same case.
+            if (session.Player.SpellManager.AbilityPoints != abilityPointsBefore)
                 session.Player.SpellManager.SendServerAbilityPoints();
 
             if (ampsAccepted)

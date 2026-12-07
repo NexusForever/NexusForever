@@ -188,6 +188,8 @@ namespace NexusForever.Game.Entity
             if (newLevel == oldLevel)
                 return;
 
+            int totalAbilityPoints = player.SpellManager.TotalAbilityPoints;
+
             player.Level = newLevel;
 
             // Grant Rewards for level up. RefreshGatedSpells grants as well, and then sends the
@@ -195,6 +197,13 @@ namespace NexusForever.Game.Entity
             // character level 16, so reaching that level with the gating AMP already selected is the
             // one case where the grant happens without an AMP change to carry the lock state out.
             player.SpellManager.RefreshGatedSpells();
+
+            // the ability point total is a per level grant, so a level that carries one raises it
+            // and the client has to be told: it stores the total it was last sent and works out no
+            // part of it itself. A level that grants none leaves both counts alone.
+            if (player.SpellManager.TotalAbilityPoints != totalAbilityPoints)
+                player.SpellManager.SendServerAbilityPointsIfChanged();
+
             // Unlock LAS slots
             // Unlock AMPs
             // Add feature access

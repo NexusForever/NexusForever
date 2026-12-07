@@ -22,6 +22,16 @@ namespace NexusForever.Game.Abstract.Spell.Info
         bool IsDispellable { get; }
 
         /// <summary>
+        /// Number of tiers the base spell carries rows for.
+        /// </summary>
+        /// <remarks>
+        /// The highest tier with a row, so a base spell with no rows at all gives 0 and a base
+        /// spell whose tiers are not contiguous still gives its highest; a tier inside the range
+        /// that has no row of its own reads as no spell.
+        /// </remarks>
+        byte TierCount { get; }
+
+        /// <summary>
         /// Initialise the <see cref="ISpellBaseInfo"/> with the supplied <see cref="Spell4BaseEntry"/> and <see cref="ISpellInfoCache"/>.
         /// </summary>
         void Initialise(Spell4BaseEntry spell4BaseEntry, ISpellInfoCache spellInfoCache);

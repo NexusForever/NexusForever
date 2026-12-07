@@ -150,7 +150,32 @@ namespace NexusForever.Game.Abstract.Entity
         /// </summary>
         void SetInnate(byte index);
 
+        /// <summary>
+        /// Return the tier the supplied spell stands at in supplied action set, as the client is told.
+        /// </summary>
+        /// <remarks>
+        /// An ability whose per action set prerequisite gate is not met reads as tier 0 and is
+        /// locked, whatever tier it carries.
+        /// </remarks>
+        byte GetEffectiveTier(uint spell4BaseId, byte specIndex);
+
+        /// <summary>
+        /// Total ability points available to the character.
+        /// </summary>
+        int TotalAbilityPoints { get; }
+
+        /// <summary>
+        /// Ability points the character has left to spend in the active action set.
+        /// </summary>
+        int AbilityPoints { get; }
+
         void SendInitialPackets();
         void SendServerAbilityPoints();
+
+        /// <summary>
+        /// Send the ability point counts of the active action set if either has moved since they
+        /// were last sent.
+        /// </summary>
+        void SendServerAbilityPointsIfChanged();
     }
 }

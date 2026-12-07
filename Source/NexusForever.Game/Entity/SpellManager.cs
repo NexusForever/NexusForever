@@ -118,6 +118,11 @@ namespace NexusForever.Game.Entity
 
         private SpellManagerSaveMask saveMask;
 
+        // what the last ServerAbilityPoints carried, so a count that has not moved is not resent.
+        // Nothing has been sent yet, and both counts are at least 0, so -1 is never a match.
+        private int sentAbilityPoints      = -1;
+        private int sentTotalAbilityPoints = -1;
+
         private readonly Dictionary<Class, List<uint> /* spell4Id*/> classPassives = new Dictionary<Class, List<uint>>
         {
             { Class.Warrior, new List<uint> { 46707 } },
@@ -268,6 +273,26 @@ namespace NexusForever.Game.Entity
             return actionSets[specIndex].GetShortcut(ShortcutType.SpellbookItem, spell4BaseId)?.Tier ?? spell.Tier;
         }
 
+        /// <summary>
+        /// Return the tier the supplied spell stands at in supplied action set, as the client is told.
+        /// </summary>
+        /// <remarks>
+        /// An ability whose per action set prerequisite gate is not met reads as tier 0 and is
+        /// locked, whatever tier it carries, so this is both the tier the client shows and the tier
+        /// the ability point spend is counted against.
+        /// </remarks>
+        public byte GetEffectiveTier(uint spell4BaseId, byte specIndex)
+        {
+            ICharacterSpell spell = GetSpell(spell4BaseId);
+            if (spell == null)
+                return 0;
+
+            if (!IsUnlockedInActionSet(spell4BaseId, specIndex))
+                return 0;
+
+            return GetAchievedTier(spell4BaseId, specIndex, spell);
+        }
+
         private void RecordGateState(uint spell4BaseId)
         {
             if (!gatedSpells.ContainsKey(spell4BaseId))
@@ -326,6 +351,11 @@ namespace NexusForever.Game.Entity
 
             if (serverAbilities.Spells.Count > 0)
                 player.Session.EnqueueMessageEncrypted(serverAbilities);
+
+            // a gate that locks an ability takes its tier to 0 and with it the points that tier
+            // accounted for, and a gate that unlocks one puts them back, so the counts can move
+            // here without any ability point request having been made
+            SendServerAbilityPointsIfChanged();
         }
 
         public void Update(double lastTick)
@@ -479,7 +509,11 @@ namespace NexusForever.Game.Entity
             else
             {
                 IActionSet actionSet = GetActionSet(actionSetIndex.Value);
-                actionSet.UpdateSpellShortcut(spell4BaseId, tier);
+
+                // an ability occupying none of that action set's slots has nowhere to keep a tier,
+                // so the change is dropped and the client is not told of a tier that was not kept
+                if (!actionSet.UpdateSpellShortcut(spell4BaseId, tier))
+                    return;
             }
 
             if (!player.IsLoading)
@@ -1008,13 +1042,51 @@ namespace NexusForever.Game.Entity
             player.Session.EnqueueMessageEncrypted(serverAbilities);
         }
 
+        /// <summary>
+        /// Total ability points available to the character.
+        /// </summary>
+        public int TotalAbilityPoints => actionSets[ActiveActionSet].TotalAbilityPoints;
+
+        /// <summary>
+        /// Ability points the character has left to spend in the active action set.
+        /// </summary>
+        public int AbilityPoints => actionSets[ActiveActionSet].AbilityPoints;
+
+        /// <summary>
+        /// Send the ability point counts of the active action set.
+        /// </summary>
+        /// <remarks>
+        /// The only message carrying either count, so it is required at login: without it the
+        /// client starts with a total of 0 and refuses every tier up. The available count is the
+        /// active action set's, which is why it is required again on every spec change.
+        /// </remarks>
         public void SendServerAbilityPoints()
         {
+            sentAbilityPoints      = AbilityPoints;
+            sentTotalAbilityPoints = TotalAbilityPoints;
+
             player.Session.EnqueueMessageEncrypted(new ServerAbilityPoints
             {
-                AbilityPoints      = actionSets[ActiveActionSet].TierPoints,
-                TotalAbilityPoints = ActionSet.MaxTierPoints
+                AbilityPoints      = (uint)sentAbilityPoints,
+                TotalAbilityPoints = (uint)sentTotalAbilityPoints
             });
+        }
+
+        /// <summary>
+        /// Send the ability point counts of the active action set if either has moved since they
+        /// were last sent.
+        /// </summary>
+        /// <remarks>
+        /// The client keeps the counts it was given until it is given new ones, so repeating
+        /// unchanged counts tells it nothing. One operation that moves them more than once still
+        /// sends once per move it makes.
+        /// </remarks>
+        public void SendServerAbilityPointsIfChanged()
+        {
+            if (AbilityPoints == sentAbilityPoints && TotalAbilityPoints == sentTotalAbilityPoints)
+                return;
+
+            SendServerAbilityPoints();
         }
 
         private void SendServerActionSets()
