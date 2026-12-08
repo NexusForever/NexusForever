@@ -21,7 +21,7 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Item
                 // An honest client reaches this: a double click, or a use of an item that another path
                 // moved or consumed between the click and this message. InvalidPacketValueException
                 // force-disconnects the session, which is the wrong answer to a race.
-                session.Player.SendSpellCastResult(itemUse.CastingId, 0, CastResult.ItemUnknown);
+                session.Player.SendSpellCastResult(itemUse.ClientSpellCastUniqueId, 0, CastResult.ItemUnknown);
                 return;
             }
 
@@ -29,13 +29,13 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Item
             {
                 // Also honest-client reachable: any item whose ItemSpecialId00 is 0 or names a row this
                 // server's tables do not have. The client cannot tell a usable item from an unusable one.
-                session.Player.SendSpellCastResult(itemUse.CastingId, 0, CastResult.ItemBad);
+                session.Player.SendSpellCastResult(itemUse.ClientSpellCastUniqueId, 0, CastResult.ItemBad);
                 return;
             }
 
             if (item.Info.SpecialEntry.Spell4IdOnActivate == 0)
             {
-                session.Player.SendSpellCastResult(itemUse.CastingId, 0, CastResult.ItemNoSpellId);
+                session.Player.SendSpellCastResult(itemUse.ClientSpellCastUniqueId, 0, CastResult.ItemNoSpellId);
                 return;
             }
 
@@ -43,7 +43,7 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Item
             {
                 PrimaryTargetId         = itemUse.TargetUnitId,
                 TargetPosition          = itemUse.Position,
-                ClientSpellCastUniqueId = itemUse.CastingId,
+                ClientSpellCastUniqueId = itemUse.ClientSpellCastUniqueId,
                 ConsumeItemGuid         = item.Guid
             });
         }
