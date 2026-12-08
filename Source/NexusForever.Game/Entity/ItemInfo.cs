@@ -19,6 +19,7 @@ namespace NexusForever.Game.Entity
         public ItemBudgetEntry BudgetEntry { get; }
         public ItemStatEntry StatEntry { get; }
         public ItemQualityEntry QualityEntry { get; }
+        public ItemSpecialEntry SpecialEntry { get; }
         public SecondaryItemFlags SecondaryItemFlags { get; }
 
         public Quality Quality => (Quality)Entry.ItemQualityId;
@@ -45,6 +46,7 @@ namespace NexusForever.Game.Entity
             BudgetEntry   = GameTableManager.Instance.ItemBudget.GetEntry(Entry.ItemBudgetId);
             StatEntry     = GameTableManager.Instance.ItemStat.GetEntry(Entry.ItemStatId);
             QualityEntry  = GameTableManager.Instance.ItemQuality.GetEntry(Entry.ItemQualityId);
+            SpecialEntry  = GameTableManager.Instance.ItemSpecial.GetEntry(Entry.ItemSpecialId00);
 
             // the client combines the flags from the family, category and type entries into a single value
             SecondaryItemFlags = FamilyEntry.Flags | CategoryEntry.Flags | TypeEntry.Flags;

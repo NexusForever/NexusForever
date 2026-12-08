@@ -13,7 +13,7 @@ namespace NexusForever.Network.World.Message.Model.Spell
     {
         public uint ClientSpellCastUniqueId { get; set; }
         public uint CastingId { get; set; }
-        public uint CasterId { get; set; }
+        public uint PrimaryTargetId { get; set; }
         public Position Position { get; set; } = new Position();
         public float Yaw { get; set; }
 
@@ -24,7 +24,7 @@ namespace NexusForever.Network.World.Message.Model.Spell
         {
             writer.Write(ClientSpellCastUniqueId);
             writer.Write(CastingId);
-            writer.Write(CasterId);
+            writer.Write(PrimaryTargetId);
             Position.Write(writer);
             writer.Write(Yaw);
 

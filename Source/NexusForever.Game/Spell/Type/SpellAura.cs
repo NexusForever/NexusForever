@@ -105,8 +105,11 @@ namespace NexusForever.Game.Spell.Type
                 SpellStatus previousStatus = status;
                 if ((currentPhase == 0 || currentPhase == 255) && previousStatus != SpellStatus.Executing)
                 {
-                    CostSpell();
-                    SetCooldown();
+                    if (!ConsumeResources())
+                    {
+                        Finish();
+                        return;
+                    }
                 }
                 Execute(false);
             })); // enqueue spell to be executed after cast time

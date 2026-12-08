@@ -16,7 +16,7 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Entity
             if (entity == null)
                 throw new InvalidPacketValueException();
 
-            entity.OnActivateCast(session.Player, activateUnitInteraction.UnitId);
+            entity.OnActivateCast(session.Player, activateUnitInteraction.ClientSpellCastUniqueId);
         }
     }
 }

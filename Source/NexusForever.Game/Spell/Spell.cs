@@ -40,7 +40,7 @@ namespace NexusForever.Game.Spell
         public uint Spell4Id => Parameters.SpellInfo.Entry.Id;
 
         public bool IsCasting => _IsCasting();
-        public bool IsFinished => status == SpellStatus.Finished || status == SpellStatus.Failed;
+        public bool IsFinished => status == SpellStatus.Finished || IsFailed;
         public bool IsFailed => status == SpellStatus.Failed;
         public bool IsWaiting => status == SpellStatus.Waiting;
 
@@ -240,6 +240,11 @@ namespace NexusForever.Game.Spell
                 InitialiseTelegraphs();
 
             // TODO: Fire Script's OnCast
+
+            if (Parameters.ClientSpellCastUniqueId != 0)
+                SendSpellConfirmCast();
+            else
+                SendSpellStart();
 
             return true;
         }
@@ -446,8 +451,11 @@ namespace NexusForever.Game.Spell
             {
                 if ((currentPhase == 0 || currentPhase == 255))
                 {
-                    CostSpell();
-                    SetCooldown();
+                    if (!ConsumeResources())
+                    {
+                        Finish();
+                        return;
+                    }
                 }
             }
 
@@ -493,6 +501,41 @@ namespace NexusForever.Game.Spell
                 proxy.Cast(Caster, events);
         }
 
+        protected bool ConsumeResources()
+        {
+            CostSpell();
+            if (!ConsumeItem())
+                return false;
+
+            SetCooldown();
+
+            return true;
+        }
+
+        /// <summary>
+        /// Consume the item this cast was requested with, returning whether the cast may continue.
+        /// </summary>
+        private bool ConsumeItem()
+        {
+            if (Parameters.ConsumeItemGuid == null || Caster is not IPlayer player)
+                return true;
+
+            IItem item = player.Inventory.GetItem(Parameters.ConsumeItemGuid.Value);
+            if (item == null)
+            {
+                log.LogTrace($"Transactional spell {Parameters.SpellInfo.Entry.Id} aborted: item {Parameters.ConsumeItemGuid} is no longer in the slot it was used from.");
+                return false;
+            }
+
+            if (!player.Inventory.ItemUse(item))
+            {
+                log.LogTrace($"Transactional spell {Parameters.SpellInfo.Entry.Id} aborted: item {item.Guid} had nothing left to consume.");
+                return false;
+            }
+
+            return true;
+        }
+
         protected void SetCooldown()
         {
             if (Caster is not IPlayer player)
@@ -502,7 +545,7 @@ namespace NexusForever.Game.Spell
                 player.SpellManager.SetSpellCooldown(Parameters.SpellInfo, Parameters.SpellInfo.Entry.SpellCoolDown / 1000d, true);
         }
 
-        protected void CostSpell()
+        private void CostSpell()
         {
             if (Parameters.CharacterSpell?.MaxAbilityCharges > 0)
                 Parameters.CharacterSpell.UseCharge();
@@ -700,8 +743,11 @@ namespace NexusForever.Game.Spell
             {
                 player.Session.EnqueueMessageEncrypted(new ServerSpellCastResult
                 {
-                    Spell4Id   = Parameters.SpellInfo.Entry.Id,
-                    CastResult = castResult
+                    // without the client's own cast id the client shows the failure text but keeps the
+                    // cast pending for the rest of the session
+                    ClientSpellCastUniqueId = Parameters.ClientSpellCastUniqueId,
+                    Spell4Id                = Parameters.SpellInfo.Entry.Id,
+                    CastResult              = castResult
                 });
             }
         }
@@ -717,7 +763,60 @@ namespace NexusForever.Game.Spell
             return Caster.Guid;
         }
 
-        protected void SendSpellStart()
+        /// <summary>
+        /// Tell the client that the cast it requested was accepted, and which casting id it was given.
+        /// </summary>
+        /// <remarks>
+        /// Only sent for a cast that came from a client message and therefore carries the client's own
+        /// cast id. The client looks its pending cast up by that id and raises an exception if it does
+        /// not hold it, so every guard below is load-bearing: the message goes out only for an id the
+        /// client itself supplied.
+        ///
+        /// <see cref="SpellClientSideInteraction"/> sends this same opcode from its own status change,
+        /// with the id that arrived on the interaction message rather than on a cast message. That path
+        /// never sets <see cref="ISpellParameters.ClientSpellCastUniqueId"/>, and the explicit
+        /// <see cref="ISpellParameters.ClientSideInteraction"/> guard keeps it that way, so a cast is
+        /// never confirmed twice.
+        /// </remarks>
+        private void SendSpellConfirmCast()
+        {
+            if (Parameters.ClientSpellCastUniqueId == 0 || Parameters.IsProxy)
+                return;
+
+            if (Caster is not IPlayer player || player.IsLoading)
+                return;
+
+            var confirm = new ServerSpellConfirmCast
+            {
+                ClientSpellCastUniqueId = Parameters.ClientSpellCastUniqueId,
+                CastingId               = CastingId,
+                PrimaryTargetId         = GetPrimaryTargetId(),
+                Position                = new Position(Caster.Position),
+                Yaw                     = Caster.Rotation.X
+            };
+
+            // InitialPositionData is left empty on purpose: SendSpellStart only fills it for non-player
+            // units, and this message is only ever sent for a player's own cast.
+            //
+            // A player's telegraphs are built later, in SelectTargets, so this list is still empty for
+            // every cast that reaches here today. The loop is here so that a future reordering fills it
+            // instead of silently dropping it.
+            foreach (ITelegraph telegraph in telegraphs)
+            {
+                confirm.TelegraphPositionData.Add(new TelegraphPosition
+                {
+                    TelegraphId    = (ushort)telegraph.TelegraphDamage.Id,
+                    AttachedUnitId = Caster.Guid,
+                    TargetFlags    = 3,
+                    Position       = new Position(telegraph.Position),
+                    Yaw            = telegraph.Rotation.X
+                });
+            }
+
+            player.Session.EnqueueMessageEncrypted(confirm);
+        }
+
+        private void SendSpellStart()
         {
             var spellStart = new ServerSpellStart
             {
@@ -771,7 +870,7 @@ namespace NexusForever.Game.Spell
                 }
             }
 
-            Caster.EnqueueToVisible(spellStart, true);
+            Caster.EnqueueToVisible(spellStart, Parameters.ClientSpellCastUniqueId == 0);
         }
 
         private void SendSpellFinish()
@@ -908,8 +1007,6 @@ namespace NexusForever.Game.Spell
         /// </summary>
         protected virtual void OnStatusChange(SpellStatus previousStatus, SpellStatus status)
         {
-            if (status == SpellStatus.Casting)
-                SendSpellStart();
         }
 
         protected virtual bool CanFinish()
