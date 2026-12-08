@@ -182,6 +182,26 @@ namespace NexusForever.Game.Abstract.Entity
         byte GetEffectiveTier(uint spell4BaseId, byte specIndex);
 
         /// <summary>
+        /// Give up the tier supplied spell stands at in supplied action set, returning whether
+        /// anything changed.
+        /// </summary>
+        /// <param name="tier">
+        /// Tier being given up, or null to take the tier the spell stands at now. It is supplied
+        /// where that tier has already gone, as it has for an ability taken off the action bar.
+        /// </param>
+        /// <param name="notify">
+        /// Whether the client is told of the tier on its own. Set false where the same reply
+        /// already carries the ability's new state, as the lock state of a gated ability does.
+        /// </param>
+        /// <remarks>
+        /// A tier that cost ability points is not kept once it is given up: the action set's tier
+        /// goes back to 1, the points come back through the spend the tiers are derived from, and
+        /// the client is told. An ability whose every tier is free keeps the tier it stands at
+        /// instead, and nothing is sent for it.
+        /// </remarks>
+        bool ResetTier(uint spell4BaseId, byte specIndex, byte? tier = null, bool notify = true);
+
+        /// <summary>
         /// Total ability points available to the character.
         /// </summary>
         int TotalAbilityPoints { get; }

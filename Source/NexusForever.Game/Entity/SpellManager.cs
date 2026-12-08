@@ -376,7 +376,16 @@ namespace NexusForever.Game.Entity
                     if (known && unlocked == sent[i])
                         continue;
 
+                    bool wasUnlocked = known && sent[i];
                     sent[i] = unlocked;
+
+                    // the tier is given up before the entry below reads it and before the counts
+                    // are worked out, so the client is told one tier for the ability and the points
+                    // it accounted for come back exactly once
+                    if (!unlocked)
+                        GiveUpGatedTier(spell4BaseId, i, spell);
+                    else if (!wasUnlocked)
+                        ResetTier(spell4BaseId, i, notify: false);
 
                     serverAbilities.Spells.Add(new ServerAbilities.Spell
                     {
@@ -394,6 +403,78 @@ namespace NexusForever.Game.Entity
             // accounted for, and a gate that unlocks one puts them back, so the counts can move
             // here without any ability point request having been made
             SendServerAbilityPointsIfChanged();
+
+            CheckGatedTiers();
+        }
+
+        /// <summary>
+        /// Give up what a gated ability held in supplied action set, its slot included, because its
+        /// gate is no longer met there.
+        /// </summary>
+        /// <remarks>
+        /// The client takes a locked ability off the action bar by itself, so the slot goes here as
+        /// well and the two views of the bar stay the same; nothing is sent for the slot, as the
+        /// client has already made the change. The tier goes with it: the points it accounted for
+        /// are back the moment the ability reads as locked, because the spend is derived from the
+        /// tiers, and a tier left behind would be handed back for nothing when the ability is
+        /// unlocked again. A tier that costs nothing is kept, there being nothing to hand back.
+        /// The lock state the client is sent for the ability carries its tier, so no tier message
+        /// of its own is needed.
+        /// </remarks>
+        private void GiveUpGatedTier(uint spell4BaseId, byte specIndex, ICharacterSpell spell)
+        {
+            IActionSet actionSet = actionSets[specIndex];
+
+            IActionSetShortcut shortcut = actionSet.GetShortcut(ShortcutType.SpellbookItem, spell4BaseId);
+            byte tier = shortcut?.Tier ?? spell.Tier;
+
+            if (shortcut != null)
+                actionSet.RemoveShortcut(shortcut.Location);
+
+            ResetTier(spell4BaseId, specIndex, tier, notify: false);
+        }
+
+        /// <summary>
+        /// Warn where an action set's ability point counts or the tier of a gated ability cannot be
+        /// right.
+        /// </summary>
+        /// <remarks>
+        /// Two things have to hold after any change to a gate: the available count of an action set
+        /// is its total less what its tiers account for, and no ability that cannot be used stands
+        /// above the tier it is unlocked at. The first fails where a count was worked out from
+        /// something other than the tiers; the second leaves a tier nobody paid for, which would
+        /// come back free. Neither is visible from the client, where a stale window and a correct
+        /// one look alike, so they are checked here rather than waited for.
+        /// </remarks>
+        private void CheckGatedTiers()
+        {
+            for (byte i = 0; i < ActionSet.MaxActionSets; i++)
+            {
+                IActionSet actionSet = actionSets[i];
+
+                int remaining = actionSet.TotalAbilityPoints - actionSet.SpentAbilityPoints;
+                if (remaining >= 0 && actionSet.AbilityPoints != remaining)
+                {
+                    log.Warn($"Action set {i} of character {player.CharacterId} has " +
+                        $"{actionSet.AbilityPoints} ability points available against " +
+                        $"{remaining} its tiers leave of {actionSet.TotalAbilityPoints}.");
+                }
+
+                foreach ((uint spell4BaseId, uint _) in gatedSpells)
+                {
+                    if (IsUnlockedInActionSet(spell4BaseId, i))
+                        continue;
+
+                    IActionSetShortcut shortcut = actionSet.GetShortcut(ShortcutType.SpellbookItem, spell4BaseId);
+                    byte tier = shortcut?.Tier ?? GetSpell(spell4BaseId)?.Tier ?? 1;
+
+                    if (tier > 1)
+                    {
+                        log.Warn($"Base spell {spell4BaseId} stands at tier {tier} in action set " +
+                            $"{i} of character {player.CharacterId} while it is locked there.");
+                    }
+                }
+            }
         }
 
         public void Update(double lastTick)
@@ -542,6 +623,8 @@ namespace NexusForever.Game.Entity
             if (spell == null)
                 throw new ArgumentOutOfRangeException();
 
+            byte answered = tier;
+
             if (actionSetIndex == null)
                 spell.Tier = tier;
             else
@@ -549,9 +632,13 @@ namespace NexusForever.Game.Entity
                 IActionSet actionSet = GetActionSet(actionSetIndex.Value);
 
                 // an ability occupying none of that action set's slots has nowhere to keep a tier,
-                // so the change is dropped and the client is not told of a tier that was not kept
-                if (!actionSet.UpdateSpellShortcut(spell4BaseId, tier))
-                    return;
+                // and one whose gate is not met there cannot stand above tier 1 while it cannot be
+                // used, so neither change is kept. The client is still answered, with the tier the
+                // action set does hold for the ability, so it is never left showing one that was
+                // not kept
+                if (!IsUnlockedInActionSet(spell4BaseId, actionSetIndex.Value)
+                    || !actionSet.UpdateSpellShortcut(spell4BaseId, tier))
+                    answered = GetEffectiveTier(spell4BaseId, actionSetIndex.Value);
             }
 
             if (!player.IsLoading)
@@ -559,11 +646,77 @@ namespace NexusForever.Game.Entity
                 player.Session.EnqueueMessageEncrypted(new ServerSpellUpdate
                 {
                     Spell4BaseId = spell4BaseId,
-                    TierIndex    = tier,
+                    TierIndex    = answered,
                     SpecIndex    = actionSetIndex ?? 0,
-                    Activated    = tier > 0
+                    Activated    = answered > 0
                 });
             }
+        }
+
+        /// <summary>
+        /// Give up the tier supplied spell stands at in supplied action set, returning whether
+        /// anything changed.
+        /// </summary>
+        /// <param name="tier">
+        /// Tier being given up, or null to take the tier the spell stands at now. It is supplied
+        /// where that tier has already gone, as it has for an ability taken off the action bar.
+        /// </param>
+        /// <remarks>
+        /// A tier that cost ability points is not kept once it is given up: the action set's tier
+        /// goes back to 1 and the client is told, in the shape a tier change is told to it in. The
+        /// points come back through the spend the tiers are derived from rather than through a
+        /// refund of their own, so nothing is added up here.
+        /// An ability whose every tier is free is the other case: nothing was paid for its tier, so
+        /// it keeps the one it stands at and nothing is sent. Where it no longer occupies a slot the
+        /// character wide tier is the only place that tier can be kept, so every action set holding
+        /// no slot for the ability reads the same tier for it until one of them slots it again.
+        /// </remarks>
+        public bool ResetTier(uint spell4BaseId, byte specIndex, byte? tier = null, bool notify = true)
+        {
+            if (specIndex >= ActionSet.MaxActionSets)
+                return false;
+
+            ICharacterSpell spell = GetSpell(spell4BaseId);
+            if (spell == null)
+                return false;
+
+            IActionSet actionSet = actionSets[specIndex];
+
+            byte given = tier
+                ?? actionSet.GetShortcut(ShortcutType.SpellbookItem, spell4BaseId)?.Tier
+                ?? spell.Tier;
+
+            if (given < 2)
+                return false;
+
+            bool slotted = actionSet.GetShortcut(ShortcutType.SpellbookItem, spell4BaseId) != null;
+
+            if (ActionSet.CalculateTierCost(spell4BaseId, given) == 0)
+            {
+                if (!slotted && spell.Tier != given)
+                    spell.Tier = given;
+
+                return false;
+            }
+
+            if (slotted)
+                actionSet.UpdateSpellShortcut(spell4BaseId, 1);
+
+            if (spell.Tier > 1)
+                spell.Tier = 1;
+
+            if (notify && !player.IsLoading)
+            {
+                player.Session.EnqueueMessageEncrypted(new ServerSpellUpdate
+                {
+                    Spell4BaseId = spell4BaseId,
+                    TierIndex    = 1,
+                    SpecIndex    = specIndex,
+                    Activated    = true
+                });
+            }
+
+            return true;
         }
 
         /// <summary>
