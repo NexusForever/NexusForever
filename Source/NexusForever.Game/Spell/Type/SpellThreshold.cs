@@ -100,11 +100,13 @@ namespace NexusForever.Game.Spell.Type
 
         protected virtual void Execute()
         {
-
             if ((currentPhase == 0 || currentPhase == 255) && !HasThresholdToCast && CastMethod != CastMethod.ChargeRelease)
             {
-                CostSpell();
-                SetCooldown();
+                if (!ConsumeResources())
+                {
+                    Finish();
+                    return;
+                }
             }
 
             base.Execute(false);

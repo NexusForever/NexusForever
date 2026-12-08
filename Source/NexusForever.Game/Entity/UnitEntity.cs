@@ -408,40 +408,13 @@ namespace NexusForever.Game.Entity
             if (parameters == null)
                 throw new ArgumentNullException();
 
-            // Each refusal below happens before any ISpell exists to report it, so it has to answer the
-            // client itself. Without an answer the cast the client is waiting on stays pending on it for
-            // the rest of the session, and the ability stays visually unavailable.
-            if (!IsAlive)
-            {
-                SendSpellCastResult(parameters, CastResult.CasterCannotBeDead);
-                return;
-            }
-
-            if (DisableManager.Instance.IsDisabled(DisableType.BaseSpell, parameters.SpellInfo.BaseInfo.Entry.Id))
-            {
-                if (this is IPlayer player)
-                    player.SendSystemMessage($"Unable to cast base spell {parameters.SpellInfo.BaseInfo.Entry.Id} because it is disabled.");
-
-                SendSpellCastResult(parameters, CastResult.SpellBad);
-                return;
-            }
-
-            if (DisableManager.Instance.IsDisabled(DisableType.Spell, parameters.SpellInfo.Entry.Id))
-            {
-                if (this is IPlayer player)
-                    player.SendSystemMessage($"Unable to cast spell {parameters.SpellInfo.Entry.Id} because it is disabled.");
-
-                SendSpellCastResult(parameters, CastResult.SpellBad);
-                return;
-            }
-
             if (parameters.UserInitiatedSpellCast)
             {
                 if (this is IPlayer player)
                     player.Dismount();
             }
 
-            CastMethod castMethod = (CastMethod)parameters.SpellInfo.BaseInfo.Entry.CastMethod;
+            CastMethod castMethod = parameters.SpellInfo.BaseInfo.Entry.CastMethod;
             if (parameters.ClientSideInteraction != null)
                 castMethod = CastMethod.ClientSideInteraction;
 

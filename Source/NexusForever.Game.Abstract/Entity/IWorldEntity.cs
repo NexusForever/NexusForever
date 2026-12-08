@@ -118,7 +118,7 @@ namespace NexusForever.Game.Abstract.Entity
         /// <summary>
         /// Invoked when <see cref="IWorldEntity"/> is cast activated.
         /// </summary>
-        void OnActivateCast(IPlayer activator, uint interactionId);
+        void OnActivateCast(IPlayer activator, uint clientSpellCastUniqueId);
 
         /// <summary>
         /// Invoked when <see cref="IWorldEntity"/>'s activate succeeds.

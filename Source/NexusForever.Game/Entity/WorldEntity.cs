@@ -554,7 +554,7 @@ namespace NexusForever.Game.Entity
         /// <summary>
         /// Invoked when <see cref="WorldEntity"/> is cast activated.
         /// </summary>
-        public virtual void OnActivateCast(IPlayer activator, uint interactionId)
+        public virtual void OnActivateCast(IPlayer activator, uint clientSpellCastUniqueId)
         {
             // Handle CSI
             uint spell4Id = 0;
@@ -575,10 +575,11 @@ namespace NexusForever.Game.Entity
 
             SpellParameters parameters = new SpellParameters
             {
-                PrimaryTargetId        = Guid,
-                ClientSideInteraction  = new ClientSideInteraction(activator, this, interactionId),
-                CastTimeOverride       = (int)CreatureInfo.Entry.ActivateSpellCastTime,
-                UserInitiatedSpellCast = true
+                PrimaryTargetId         = Guid,
+                ClientSideInteraction   = new ClientSideInteraction(activator, this),
+                ClientSpellCastUniqueId = clientSpellCastUniqueId,
+                CastTimeOverride        = (int)CreatureInfo.Entry.ActivateSpellCastTime,
+                UserInitiatedSpellCast  = true
             };
             activator.CastSpell(spell4Id, parameters);
         }
