@@ -2,6 +2,8 @@
 using System.Linq;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Abstract.Spell.Info;
+using NexusForever.Game.Spell;
 using NexusForever.Game.Static.Spell;
 using NexusForever.Network.Message;
 using NexusForever.Network.World.Message.Model.Abilities;
@@ -11,20 +13,69 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
 {
     public class ClientRequestActionSetChangesHandler : IMessageHandler<IWorldSession, ClientRequestActionSetChanges>
     {
+        #region Dependency Injection
+
+        private readonly ISpellInfoManager spellInfoManager;
+
+        public ClientRequestActionSetChangesHandler(
+            ISpellInfoManager spellInfoManager)
+        {
+            this.spellInfoManager = spellInfoManager;
+        }
+
+        #endregion
+
         public void HandleMessage(IWorldSession session, ClientRequestActionSetChanges requestActionSetChanges)
         {
-            // TODO: check for client validity, e.g. Level & Spell4TierRequirements
+            // Atomic handling of this message is necessary to leave the action set in a consistent state,
+            // so the whole request is worked out and judged against the state as it stands.
 
-            IActionSet actionSet = session.Player.SpellManager.GetActionSet(requestActionSetChanges.ActionSetIndex);
+            // There is a refusal for a commit (Code 18) that arrives while an earlier one from the same
+            // client is still being answered, and nothing here can meet it: a commit is handled to
+            // completion before the next message of that session is read, so a commit of this
+            // session is never in flight while this runs and the case cannot arise.
 
-            // what the client was last told it had left. The counts belong to the active action
-            // set, so a change made to another one leaves them where they are.
-            int abilityPointsBefore = session.Player.SpellManager.AbilityPoints;
+            ISpellManager spellManager = session.Player.SpellManager;
+
+            byte specIndex = requestActionSetChanges.ActionSetIndex;
+
+            // the commit edits the spec the character is in rather than whichever one it names, so
+            // an index that is not the active one is refused; that covers an index outside the
+            // action sets, which is why nothing below has to range check it
+            if (specIndex != spellManager.ActiveActionSet)
+            {
+                ActionSetRefusal.Send(session, LimitedActionSetResult.InvalidSpecIndex);
+                return;
+            }
+
+            IActionSet actionSet = spellManager.GetActionSet(specIndex);
 
             // the tier every ability of the action set stands at before any slot is touched, taken
             // by value: a shortcut emptied by one slot of the walk below is reused by the next one
             // to fill it, so a tier read off a shortcut afterwards may belong to another ability
             Dictionary<uint, byte> tiers = SlottedTiers(actionSet);
+
+            // only new AMP can be added with this packet, filter out existing ones
+            List<ushort> newAmps = requestActionSetChanges.Amps
+                .Except(actionSet.Amps.Select(a => (ushort)a.Entry.Id))
+                .ToList();
+
+            // the whole request is worked out and judged against the state as it stands, before
+            // anything is touched, so a refused commit leaves every slot, tier, AMP and count
+            // exactly where it was and the client's own view of the spec is what the refusal puts
+            // back. Everything below this point changes something
+            LimitedActionSetResult result = Plan(session.Player, actionSet, requestActionSetChanges,
+                tiers, newAmps);
+
+            if (result != LimitedActionSetResult.Ok)
+            {
+                ActionSetRefusal.Send(session, result);
+                return;
+            }
+
+            // what the client was last told it had left. The counts belong to the active action
+            // set, so a change made to another one leaves them where they are.
+            int abilityPointsBefore = spellManager.AbilityPoints;
 
             for (UILocation i = 0; i < (UILocation)requestActionSetChanges.Actions.Count; i++)
             {
@@ -35,44 +86,31 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
                 uint spell4BaseId = requestActionSetChanges.Actions[(int)i];
                 if (spell4BaseId != 0u)
                 {
-                    byte tier = SlottedTier(session.Player.SpellManager, tiers, spell4BaseId);
+                    byte tier = SlottedTier(spellManager, tiers, spell4BaseId);
                     actionSet.AddShortcut(i, ShortcutType.SpellbookItem, spell4BaseId, tier);
                 }
             }
 
-            GiveUpTiersOfRemoved(session.Player.SpellManager, actionSet, tiers,
+            GiveUpTiersOfRemoved(spellManager, actionSet, tiers,
                 requestActionSetChanges.ActionTiers.Select(t => t.Action).ToHashSet());
 
             foreach (ClientRequestActionSetChanges.ActionTier actionTier in requestActionSetChanges.ActionTiers)
-                session.Player.SpellManager.UpdateSpell(actionTier.Action, actionTier.Tier, requestActionSetChanges.ActionSetIndex);
+                spellManager.UpdateSpell(actionTier.Action, actionTier.Tier, requestActionSetChanges.ActionSetIndex);
 
-            // only new AMP can be added with this packet, filter out existing ones
-            List<ushort> newAmps = requestActionSetChanges.Amps
-                .Except(actionSet.Amps
-                    .Select(a => (ushort)a.Entry.Id))
-                .ToList();
-
-            // the AMP selection is validated before anything goes out, so a refused one is never
-            // answered with Result Ok. The reply below is the same ServerActionSet either way,
-            // carrying the spec's full slot list, and only its Result differs.
-            LimitedActionSetResult result = LimitedActionSetResult.Ok;
-            if (newAmps.Count > 0)
-                result = session.Player.SpellManager.ValidateAmps(requestActionSetChanges.ActionSetIndex, newAmps);
-
-            bool ampsAccepted = newAmps.Count > 0 && result == LimitedActionSetResult.Ok;
+            bool ampsAccepted = newAmps.Count > 0;
             if (ampsAccepted)
             {
                 foreach (ushort id in newAmps)
                     actionSet.AddAmp(id);
             }
 
-            session.EnqueueMessageEncrypted(actionSet.BuildServerActionSet(result));
+            session.EnqueueMessageEncrypted(actionSet.BuildServerActionSet(LimitedActionSetResult.Ok));
 
             // the counts only go out when the commit moved them: the client keeps the balance it
             // staged until it is given another, and a commit that changes no tier changes neither
             // count. A tier raised and another lowered to the same total is the same case.
-            if (session.Player.SpellManager.AbilityPoints != abilityPointsBefore)
-                session.Player.SpellManager.SendServerAbilityPoints();
+            if (spellManager.AbilityPoints != abilityPointsBefore)
+                spellManager.SendServerAbilityPoints();
 
             if (ampsAccepted)
             {
@@ -80,8 +118,124 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
 
                 // after the whole new selection is in place, so a SpellLevel row gated behind one
                 // of these AMPs sees it, and after the AMP list rather than before it
-                session.Player.SpellManager.RefreshGatedSpells();
+                spellManager.RefreshGatedSpells();
             }
+        }
+
+        /// <summary>
+        /// Return the <see cref="LimitedActionSetResult"/> supplied request earns against supplied
+        /// <see cref="IActionSet"/>, changing nothing.
+        /// </summary>
+        /// <remarks>
+        /// Every check a commit can fail is made here, over the slots, tiers and AMP selection the
+        /// request would leave behind rather than over the ones it names, so a request is judged as
+        /// a whole and either applied as a whole or refused without having touched anything. The
+        /// slots and the tiers an accepted request results in are worked out again as it is
+        /// applied; what is computed here beyond the result code is only what no part of applying
+        /// it produces, which is the resulting ability point spend.
+        /// </remarks>
+        private LimitedActionSetResult Plan(IPlayer player, IActionSet actionSet,
+            ClientRequestActionSetChanges request, Dictionary<uint, byte> tiers, List<ushort> newAmps)
+        {
+            // TODO: the content of a slot is still unchecked - whether the character owns the
+            // ability, whether it is unlocked in that spec, its level and Spell4TierRequirements,
+            // its tag, and the PvP and dead cases all have result codes of their own
+
+            // the action bar is fixed in combat, its slots and its tiers alike
+            if (player.InCombat)
+                return LimitedActionSetResult.InCombat;
+
+            ISpellManager spellManager = player.SpellManager;
+            byte specIndex = actionSet.Index;
+
+            // the ability of each of the action set's slots afterwards: the walk empties every slot
+            // the request names and fills the ones it names an ability for, leaving the rest alone
+            var slots = new Dictionary<UILocation, uint>();
+            foreach (IActionSetShortcut shortcut in actionSet.Actions)
+            {
+                if (shortcut.ShortcutType == ShortcutType.SpellbookItem)
+                    slots[shortcut.Location] = shortcut.ObjectId;
+            }
+
+            for (UILocation i = 0; i < (UILocation)request.Actions.Count; i++)
+            {
+                slots.Remove(i);
+
+                uint spell4BaseId = request.Actions[(int)i];
+                if (spell4BaseId != 0u)
+                    slots[i] = spell4BaseId;
+            }
+
+            // an ability in two slots is not something the action set can hold: it is read by
+            // ability as well as by slot, and a second slot for one makes the tier it stands at and
+            // the points it accounts for questions with two answers
+            if (slots.Values.Distinct().Count() != slots.Count)
+                return LimitedActionSetResult.DuplicateSpell;
+
+            // the tier each ability is asked for, the last of two entries naming one ability
+            // winning as it does when the entries are applied in order
+            var requested = new Dictionary<uint, byte>();
+            foreach (ClientRequestActionSetChanges.ActionTier actionTier in request.ActionTiers)
+                requested[actionTier.Action] = actionTier.Tier;
+
+            // a tier entry is not restricted to the abilities the action set has a slot for, so
+            // every one of them is checked whether or not its tier can be kept
+            foreach ((uint spell4BaseId, byte tier) in requested)
+            {
+                ISpellBaseInfo baseInfo = spellInfoManager.GetSpellBaseInfo(spell4BaseId);
+                if (baseInfo == null || spellManager.GetSpell(spell4BaseId) == null)
+                    return LimitedActionSetResult.UnknownSpellId;
+
+                // the wire carries the tier in eight bits where the ability has at most nine of
+                // them, and a base spell can carry fewer rows than that or be missing the row of a
+                // tier inside its own count
+                if (tier < 1 || tier > ActionSet.MaxTier || tier > baseInfo.TierCount
+                    || baseInfo.GetSpellInfo(tier) == null)
+                {
+                    return LimitedActionSetResult.InvalidSpellTier;
+                }
+            }
+
+            // the AMP selection is judged over the whole set the action set would hold afterwards,
+            // which is what the method does, so a refused one is never answered with Result Ok
+            if (newAmps.Count > 0)
+            {
+                LimitedActionSetResult amps = spellManager.ValidateAmps(specIndex, newAmps);
+                if (amps != LimitedActionSetResult.Ok)
+                    return amps;
+            }
+
+            // the spend last, its being derived from the tiers above. The AMP selection cannot move
+            // it: an AMP only ever unlocks an ability, and one unlocked by this commit comes back
+            // at the tier it is unlocked at, which costs nothing
+            int spend = 0;
+            foreach ((UILocation _, uint spell4BaseId) in slots)
+            {
+                spend += ActionSet.CalculateTierCost(spell4BaseId, PlannedTier(spellManager, specIndex, tiers, requested, spell4BaseId));
+            }
+
+            if (spend > actionSet.TotalAbilityPoints)
+                return LimitedActionSetResult.InsufficientAbilityPoints;
+
+            return LimitedActionSetResult.Ok;
+        }
+
+        /// <summary>
+        /// The tier an ability would stand at in supplied action set once the request has been
+        /// applied.
+        /// </summary>
+        private static byte PlannedTier(ISpellManager spellManager, byte specIndex,
+            Dictionary<uint, byte> tiers, Dictionary<uint, byte> requested, uint spell4BaseId)
+        {
+            if (spellManager.GetSpell(spell4BaseId) == null || !spellManager.IsAbilityUnlocked(spell4BaseId, specIndex))
+            {
+                return 0;
+            }
+
+            if (requested.TryGetValue(spell4BaseId, out byte tier))
+                return tier;
+
+            return SlottedTier(spellManager, tiers, spell4BaseId);
         }
 
         /// <summary>

@@ -43,10 +43,10 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
                 LimitedActionSetResult result = session.Player.SpellManager.ValidateAmps(specIndex, newAmps);
                 if (result != LimitedActionSetResult.Ok)
                 {
-                    // the refusal ClientRequestActionSetChanges answers with: the action set carrying
-                    // the result code, which leaves the client's view of the spec correct and does not
-                    // let a rejected selection look committed.
-                    session.EnqueueMessageEncrypted(actionSet.BuildServerActionSet(result));
+                    // the refusal ClientRequestActionSetChanges answers with, built in one place for
+                    // both: it leaves the client's view of every spec correct and does not let a
+                    // rejected selection look committed.
+                    ActionSetRefusal.Send(session, result);
                     return;
                 }
 
