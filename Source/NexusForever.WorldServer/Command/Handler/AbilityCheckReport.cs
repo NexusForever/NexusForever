@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Info;
+using NexusForever.Game.Entity;
 using NexusForever.Game.Spell;
 using NexusForever.Game.Static.Abilities;
 using NexusForever.Game.Static.Prerequisite;
@@ -98,13 +99,13 @@ namespace NexusForever.WorldServer.Command.Handler
             byte active = spellManager.ActiveActionSet;
 
             int total = spellManager.TotalAbilityPoints;
-            uint bonus = ActionSet.BonusAbilityPoints;
+            uint bonus = spellManager.BonusAbilityPoints;
             uint matrix = ActionSet.MatrixAbilityPoints;
             int curve = ActionSet.CalculateAbilityPointTotal(player.Level, 0u, 0u);
 
             lines.Add($"level {player.Level}");
             lines.Add($"ability points total {total} = level curve {curve} "
-                + $"+ bonus {bonus} (stub) + matrix {matrix} (stub)");
+                + $"+ bonus {bonus}/{SpellManager.MaxBonusAbilityPoints} + matrix {matrix} (stub)");
 
             for (byte i = 0; i < ActionSet.MaxActionSets; i++)
             {

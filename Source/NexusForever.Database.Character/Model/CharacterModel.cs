@@ -31,6 +31,7 @@ namespace NexusForever.Database.Character.Model
         public byte ActiveSpec { get; set; }
         public byte InnateIndex { get; set; }
         public short BonusAmpPower { get; set; }
+        public byte BonusAbilityPoints { get; set; }
         public uint TimePlayedTotal { get; set; }
         public uint TimePlayedLevel { get; set; }
         public DateTime? DeleteTime { get; set; }

@@ -1042,6 +1042,12 @@ namespace NexusForever.Database.Character.Migrations
                         .HasDefaultValue((byte)0)
                         .HasColumnName("activeSpec");
 
+                    b.Property<byte>("BonusAbilityPoints")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasDefaultValue((byte)0)
+                        .HasColumnName("bonusAbilityPoints");
+
                     b.Property<short>("BonusAmpPower")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("smallint(6)")

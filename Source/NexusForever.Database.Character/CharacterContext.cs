@@ -109,6 +109,14 @@ namespace NexusForever.Database.Character
                     .HasColumnType("smallint(6)")
                     .HasDefaultValue(0);
 
+                // the item granted ability tier point accumulator, 0..7. The client holds it in a
+                // signed field but the <7 gate of Prerequisite 28559 compares it unsigned, so a
+                // negative value would lock further grants out; an unsigned column cannot hold one.
+                entity.Property(e => e.BonusAbilityPoints)
+                    .HasColumnName("bonusAbilityPoints")
+                    .HasColumnType("tinyint(3) unsigned")
+                    .HasDefaultValue((byte)0);
+
                 entity.Property(e => e.Class)
                     .HasColumnName("class")
                     .HasColumnType("tinyint(3) unsigned")

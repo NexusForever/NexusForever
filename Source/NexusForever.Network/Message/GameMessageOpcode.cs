@@ -166,6 +166,7 @@ namespace NexusForever.Network.Message
         ServerAbilityPoints             = 0x0169,
         ClientNonSpellActionSetChanges  = 0x016A,
         ServerShowActionBar             = 0x016C,
+        ServerBonusAbilityPoints        = 0x016E,
         ClientSetStance                 = 0x016F,
         ClientSetIgnoreDuelRequests     = 0x0170,
         ServerPhaseVisibilityWorldLocation = 0x0171,

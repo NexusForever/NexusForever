@@ -126,11 +126,11 @@ namespace NexusForever.Game.Spell
         /// Ability points granted by <c>Ability Tier Point Unlock</c> items.
         /// </summary>
         /// <remarks>
-        /// The client keeps this in an accumulator of its own, written only by the update the
-        /// server sends for it and by the character create message. Neither is sent here yet, so
-        /// the contribution is 0; on shipped data its maximum is 7.
+        /// One accumulator for the whole character, so every action set reads the same value; the
+        /// client keeps one of its own, written only by the update the server sends for it and by
+        /// the character create message. On shipped data its maximum is 7.
         /// </remarks>
-        public static uint BonusAbilityPoints => 0u;
+        public uint BonusAbilityPoints => spellManager.BonusAbilityPoints;
 
         /// <summary>
         /// Ability points granted by the Primal Matrix.
@@ -139,6 +139,8 @@ namespace NexusForever.Game.Spell
         /// That feature does not exist yet, so the contribution is 0. On shipped data its maximum
         /// is 9. The client expects it folded into the total rather than kept beside it.
         /// </remarks>
+        // the Primal Matrix grants no ability point here, and nothing changes this: the feature
+        // does not exist, so the term stays a constant 0 rather than a stored value.
         public static uint MatrixAbilityPoints => 0u;
 
         /// <summary>

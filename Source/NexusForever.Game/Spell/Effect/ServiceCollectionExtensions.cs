@@ -20,6 +20,7 @@ namespace NexusForever.Game.Spell.Effect
             sc.AddTransient<ISpellEffectDisguiseData, SpellEffectDisguiseData>();
             sc.AddTransient<ISpellEffectFactionSetData, SpellEffectFactionSetData>();
             sc.AddTransient<ISpellEffectForcedMoveData, SpellEffectForcedMoveData>();
+            sc.AddTransient<ISpellEffectGiveAbilityPointsToPlayerData, SpellEffectGiveAbilityPointsToPlayerData>();
             sc.AddTransient<ISpellEffectGiveAugmentPowerToPlayerData, SpellEffectGiveAugmentPowerToPlayerData>();
             sc.AddTransient<ISpellEffectLearnDyeColourData, SpellEffectLearnDyeColourData>();
             sc.AddTransient<ISpellEffectModifyInterruptArmourData, SpellEffectModifyInterruptArmourData>();

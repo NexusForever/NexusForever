@@ -30,10 +30,11 @@ namespace NexusForever.Game.Entity
         [Flags]
         public enum SpellManagerSaveMask
         {
-            None            = 0x0000,
-            ActiveActionSet = 0x0001,
-            Innate          = 0x0002,
-            BonusAmpPower   = 0x0004
+            None               = 0x0000,
+            ActiveActionSet    = 0x0001,
+            Innate             = 0x0002,
+            BonusAmpPower      = 0x0004,
+            BonusAbilityPoints = 0x0008
         }
 
         private static readonly ILogger log = LogManager.GetCurrentClassLogger();
@@ -84,6 +85,26 @@ namespace NexusForever.Game.Entity
         private short bonusAmpPower;
 
         /// <summary>
+        /// Ability tier points granted to this character by <c>Ability Tier Point Unlock</c> items.
+        /// </summary>
+        /// <remarks>
+        /// The client's own accumulator, fed only by <see cref="ServerBonusAbilityPoints"/> and by
+        /// the same field of <see cref="ServerPlayerCreate"/>. The client does not fold it into the
+        /// ability point total it was told, so the total has to be sent again whenever this moves.
+        /// It is held unsigned here because the cap gate compares it unsigned.
+        /// </remarks>
+        public byte BonusAbilityPoints
+        {
+            get => bonusAbilityPoints;
+            private set
+            {
+                bonusAbilityPoints = value;
+                saveMask |= SpellManagerSaveMask.BonusAbilityPoints;
+            }
+        }
+        private byte bonusAbilityPoints;
+
+        /// <summary>
         /// The size of the client's own unlocked inlaid augmentation array.
         /// </summary>
         public const byte MaxUnlockedInlaidEldanAugmentations = 54;
@@ -98,6 +119,18 @@ namespace NexusForever.Game.Entity
         /// and the accumulator stops at 10.
         /// </remarks>
         public const short MaxBonusAmpPower = 10;
+
+        /// <summary>
+        /// Highest bonus ability tier point total an <c>Ability Tier Point Unlock</c> item may
+        /// grant a character.
+        /// </summary>
+        /// <remarks>
+        /// <c>Prerequisite</c> 28559, the cast gate of the only spell that grants one, is a type 235
+        /// (<c>BonusAbilityTierPoints</c>) check with comparison id 5, which the client evaluates as
+        /// a strict <c>&lt;</c> against its value of 7. So the 8th grant is refused and the
+        /// accumulator stops at 7.
+        /// </remarks>
+        public const byte MaxBonusAbilityPoints = 7;
 
         private readonly IPlayer player;
         private ICharacterSpell continuousSpell;
@@ -154,8 +187,9 @@ namespace NexusForever.Game.Entity
             // SendInitialPackets does that once the player is built
             GrantSpells(evaluatePrerequisites: false);
 
-            // before the action sets are built: their point budget reads it.
-            bonusAmpPower = model.BonusAmpPower;
+            // before the action sets are built: their point budgets read them.
+            bonusAmpPower      = model.BonusAmpPower;
+            bonusAbilityPoints = model.BonusAbilityPoints;
 
             for (byte i = 0; i < ActionSet.MaxActionSets; i++)
             {
@@ -543,6 +577,12 @@ namespace NexusForever.Game.Entity
                 {
                     character.BonusAmpPower = BonusAmpPower;
                     entity.Property(p => p.BonusAmpPower).IsModified = true;
+                }
+
+                if ((saveMask & SpellManagerSaveMask.BonusAbilityPoints) != 0)
+                {
+                    character.BonusAbilityPoints = BonusAbilityPoints;
+                    entity.Property(p => p.BonusAbilityPoints).IsModified = true;
                 }
 
                 saveMask = SpellManagerSaveMask.None;
@@ -995,6 +1035,53 @@ namespace NexusForever.Game.Entity
         }
 
         /// <summary>
+        /// Grant supplied amount of bonus ability tier points, clamped to
+        /// 0..<see cref="MaxBonusAbilityPoints"/>.
+        /// </summary>
+        /// <remarks>
+        /// The cap itself is enforced before the cast, by <c>Prerequisite</c> 28559 on the granting
+        /// spell, so nothing is taken from the player for a grant that would exceed it; this clamp
+        /// only makes sure no route can push the accumulator past the range the client's gate
+        /// relies on. A grant moves the ability point total, which the client does not work out for
+        /// itself, so both the accumulator and the counts go out.
+        /// </remarks>
+        public void GrantBonusAbilityPoints(int amount)
+        {
+            int granted = BonusAbilityPoints + amount;
+
+            if (granted < 0)
+                granted = 0;
+            else if (granted > MaxBonusAbilityPoints)
+                granted = MaxBonusAbilityPoints;
+
+            if (granted == BonusAbilityPoints)
+                return;
+
+            BonusAbilityPoints = (byte)granted;
+
+            SendBonusAbilityPoints();
+            SendServerAbilityPointsIfChanged();
+
+            log.Trace($"Character {player.CharacterId} bonus ability points are now {BonusAbilityPoints}.");
+        }
+
+        /// <summary>
+        /// Send the item granted bonus ability tier points.
+        /// </summary>
+        /// <remarks>
+        /// The client keeps this beside the counts and never adds it into them, so this message says
+        /// nothing about the total on its own and always travels with a
+        /// <see cref="ServerAbilityPoints"/> that already counts it.
+        /// </remarks>
+        public void SendBonusAbilityPoints()
+        {
+            player.Session.EnqueueMessageEncrypted(new ServerBonusAbilityPoints
+            {
+                BonusAbilityPoints = BonusAbilityPoints
+            });
+        }
+
+        /// <summary>
         /// Send the item granted bonus AMP power; the client recomputes its point total from it.
         /// </summary>
         public void SendAmpPowerUpdate()
@@ -1168,6 +1255,9 @@ namespace NexusForever.Game.Entity
             SendServerAbilities();
             SendServerAbilityList();
             SendServerAbilityPoints();
+            // beside the counts, because the client holds the accumulator separately and the total
+            // it was just given already counts it
+            SendBonusAbilityPoints();
             SendServerActionSets();
             SendServerAmpLists();
             SendServerPlayerInnate();

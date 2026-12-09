@@ -202,6 +202,23 @@ namespace NexusForever.Game.Abstract.Entity
         bool ResetTier(uint spell4BaseId, byte specIndex, byte? tier = null, bool notify = true);
 
         /// <summary>
+        /// Ability tier points granted to this character by <c>Ability Tier Point Unlock</c>
+        /// items, 0..7.
+        /// </summary>
+        byte BonusAbilityPoints { get; }
+
+        /// <summary>
+        /// Grant supplied amount of bonus ability tier points, clamped to the range the client's
+        /// cap gate accepts, then send the accumulator and the counts it moved.
+        /// </summary>
+        void GrantBonusAbilityPoints(int amount);
+
+        /// <summary>
+        /// Send the item granted bonus ability tier points to the client.
+        /// </summary>
+        void SendBonusAbilityPoints();
+
+        /// <summary>
         /// Total ability points available to the character.
         /// </summary>
         int TotalAbilityPoints { get; }
