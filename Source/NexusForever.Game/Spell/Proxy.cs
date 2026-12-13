@@ -17,7 +17,7 @@ namespace NexusForever.Game.Spell
 
         private ISpellParameters proxyParameters;
 
-        public Proxy(IUnitEntity target, ISpellEffectProxyData data, ISpell parentSpell, ISpellParameters parameters)
+        public Proxy(IUnitEntity target, ISpellEffectProxyData data, ISpell parentSpell)
         {
             Target = target;
             Data = data;
@@ -25,10 +25,10 @@ namespace NexusForever.Game.Spell
 
             proxyParameters = new SpellParameters
             {
-                ParentSpellInfo = parameters.SpellInfo,
-                RootSpellInfo = parameters.RootSpellInfo,
+                ParentSpellInfo = parentSpell.Parameters.SpellInfo,
+                RootSpellInfo = parentSpell.Parameters.RootSpellInfo,
                 PrimaryTargetId = Target.Guid,
-                UserInitiatedSpellCast = parameters.UserInitiatedSpellCast,
+                UserInitiatedSpellCast = parentSpell.Parameters.UserInitiatedSpellCast,
                 IsProxy = true
             };
         }
@@ -48,7 +48,7 @@ namespace NexusForever.Game.Spell
                 CanCast = true;
         }
 
-        public void Cast(IUnitEntity caster, ISpellEventManager events)
+        public void Cast(IUnitEntity caster, ISpellEventCollection events)
         {
             if (!CanCast)
                 return;

@@ -1,5 +1,5 @@
 ﻿using NexusForever.Game.Abstract.Entity;
-using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
 
 namespace NexusForever.Game.Abstract.Combat
@@ -12,6 +12,6 @@ namespace NexusForever.Game.Abstract.Combat
         /// <remarks>
         /// TODO: This should probably return an instance of a Class which describes all the damage done to both entities. Attackers can have reflected damage from this, etc.
         /// </remarks>
-        void CalculateDamage(ISpellExecutionContext executionContext, IUnitEntity victim, ISpellTargetEffectInfo info);
+        void CalculateDamage(ISpellEffectExecutorContext executorContext, IUnitEntity victim);
     }
 }

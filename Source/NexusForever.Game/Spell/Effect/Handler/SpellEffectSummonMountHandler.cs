@@ -3,6 +3,7 @@ using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Effect;
 using NexusForever.Game.Abstract.Spell.Effect.Data;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Spell;
@@ -31,7 +32,7 @@ namespace NexusForever.Game.Spell.Effect.Handler
         /// <summary>
         /// Handle <see cref="ISpell"/> effect apply on <see cref="IUnitEntity"/> target.
         /// </summary>
-        public SpellEffectExecutionResult Apply(ISpellExecutionContext executionContext, IUnitEntity target, ISpellTargetEffectInfo info, ISpellEffectSummonMountData data)
+        public SpellEffectExecutionResult Apply(ISpellEffectExecutorContext executorContext, IUnitEntity target, ISpellEffectSummonMountData data)
         {
             // TODO: handle NPC mounting?
             if (target is not IPlayer player)
@@ -45,7 +46,7 @@ namespace NexusForever.Game.Spell.Effect.Handler
                 return SpellEffectExecutionResult.PreventEffect;
 
             var mount = entityFactory.CreateEntity<IMountEntity>();
-            mount.Initialise(player, executionContext.Spell.Parameters.SpellInfo.Entry.Id, creatureInfo, data.VehicleId, data.ItemDisplayId);
+            mount.Initialise(player, executorContext.SpellExecutorContext.Spell.Parameters.SpellInfo.Entry.Id, creatureInfo, data.VehicleId, data.ItemDisplayId);
             mount.EnqueuePassengerAdd(player, VehicleSeatType.Pilot, 0);
 
             // usually for hover boards

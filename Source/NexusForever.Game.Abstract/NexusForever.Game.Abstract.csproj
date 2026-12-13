@@ -18,4 +18,8 @@
     <ProjectReference Include="..\NexusForever.Network\NexusForever.Network.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Spell\Execute\" />
+  </ItemGroup>
+
 </Project>

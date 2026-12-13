@@ -2,7 +2,7 @@
 
 namespace NexusForever.Game.Abstract.Spell.Event
 {
-    public interface ISpellEventManager : IUpdate
+    public interface ISpellEventCollection : IUpdate
     {
         bool HasPendingEvent { get; }
 

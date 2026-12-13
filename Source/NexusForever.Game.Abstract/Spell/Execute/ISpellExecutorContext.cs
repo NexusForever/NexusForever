@@ -1,29 +1,16 @@
-﻿using NexusForever.Game.Abstract.Spell.Target;
-using NexusForever.GameTable.Model;
+﻿using NexusForever.Game.Abstract.Spell.Event;
+using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Network.World.Combat;
 
-namespace NexusForever.Game.Abstract.Spell
+namespace NexusForever.Game.Abstract.Spell.Execute
 {
-    public interface ISpellExecutionContext
+    public interface ISpellExecutorContext
     {
         ISpell Spell { get; }
-        ISpellTargetCollection TargetCollection { get; }
-        bool IsDelayed { get; }
+        ISpellEventCollection Events { get; }
+        ISpellTargetInfoCollection SpellTargets { get; }
 
-        /// <summary>
-        /// Initialise the spell execution context with the supplied <see cref="ISpell"/>.
-        /// </summary>
-        void Initialise(ISpell spell, bool isDelayed = false);
-
-        /// <summary>
-        /// Add <see cref="Spell4EffectsEntry"/> to the spell execution.
-        /// </summary>
-        void AddSpellEffect(Spell4EffectsEntry entry);
-
-        /// <summary>
-        /// Get all <see cref="Spell4EffectsEntry"/> for spell execution.
-        /// </summary>
-        IEnumerable<Spell4EffectsEntry> GetSpellEffects();
+        void Initialise(ISpell spell, ISpellEventCollection events, ISpellTargetInfoCollection spellTargets);
 
         /// <summary>
         ///  Add <see cref="IProxy"/> to the spell execution.

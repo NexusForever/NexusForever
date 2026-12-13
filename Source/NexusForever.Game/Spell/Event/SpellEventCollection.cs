@@ -2,7 +2,7 @@
 
 namespace NexusForever.Game.Spell.Event
 {
-    public class SpellEventManager : ISpellEventManager
+    public class SpellEventCollection : ISpellEventCollection
     {
         public bool HasPendingEvent => events.Count != 0;
 

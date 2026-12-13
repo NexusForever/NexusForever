@@ -1,8 +1,6 @@
-﻿using NexusForever.Shared;
-
-namespace NexusForever.Game.Abstract.Spell.Target
+﻿namespace NexusForever.Game.Abstract.Spell.Target
 {
-    public interface ISpellTargetInfoCollection : IUpdate, IEnumerable<ISpellTargetInfo>
+    public interface ISpellTargetInfoCollection
     {
         /// <summary>
         /// Returns whether the <see cref="ISpellTargetInfoCollection"/> has been finalised.
@@ -20,9 +18,17 @@ namespace NexusForever.Game.Abstract.Spell.Target
         void Initialise(ISpell spell);
 
         /// <summary>
+        /// Invoked each world tick with the delta since the previous tick occurred.
+        /// </summary>
+        /// <remarks>
+        /// Return information about the update in the supplied <see cref="ISpellTargetUpdateContext"/>.
+        /// </remarks>
+        void Update(ISpellTargetUpdateContext context);
+
+        /// <summary>
         /// Cancel any pending <see cref="ISpellTargetInfo"/>'s in the collection and finalise.
         /// </summary>
-        void Cancel();
+        void Finish();
 
         /// <summary>
         /// Create a new <see cref="ISpellTargetInfo"/> for the supplied <see cref="ISpellTarget"/>.
@@ -33,5 +39,12 @@ namespace NexusForever.Game.Abstract.Spell.Target
         /// Return an existing <see cref="ISpellTargetInfo"/> for the supplied <see cref="ISpellTarget"/>.
         /// </summary>
         ISpellTargetInfo GetSpellTargetInfo(ISpellTarget spellTarget);
+
+        /// <summary>
+        /// Return an existing <see cref="ISpellTargetInfo"/> for the supplied guid.
+        /// </summary>
+        ISpellTargetInfo GetSpellTargetInfo(uint guid);
+
+        IEnumerable<ISpellTargetInfo> GetSpellTargetInfo();
     }
 }

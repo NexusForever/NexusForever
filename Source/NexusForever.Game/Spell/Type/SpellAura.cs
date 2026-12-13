@@ -1,16 +1,19 @@
-﻿using System.Numerics;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Entity.Creature;
-using NexusForever.Game.Abstract.Map;
 using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Abstract.Spell.Event;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Abstract.Spell.Validator;
 using NexusForever.Game.Spell.Event;
 using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Model.Spell;
+using NexusForever.Script;
+using NexusForever.Shared;
 using NexusForever.Shared.Game;
 
 namespace NexusForever.Game.Spell.Type
@@ -26,19 +29,27 @@ namespace NexusForever.Game.Spell.Type
 
         private readonly ILogger<SpellAura> log;
         private readonly ISpellTargetInfoCollection spellTargetInfoCollection;
+        private readonly ISpellExecutorFactory spellExecutorFactory;
         private readonly ICreatureInfoManager creatureInfoManager;
 
         public SpellAura(
             ILogger<SpellAura> log,
+            ISpellEventCollection spellEventCollection,
+            IInitialPositionCollection initialPositionCollection,
             ISpellTargetInfoCollection spellTargetInfoCollection,
+            ISpellExecutorFactory spellExecutorFactory,
+            ISpellTargetUpdateContext spellTargetUpdateContext,
             ICreatureInfoManager creatureInfoManager,
             IGlobalSpellManager globalSpellManager,
             ICastResultValidatorManager castResultValidatorManager,
-            IDisableManager disableManager)
-            : base(log, spellTargetInfoCollection, globalSpellManager, castResultValidatorManager, disableManager)
+            IDisableManager disableManager,
+            IScriptManager scriptManager)
+            : base(log, spellEventCollection, initialPositionCollection, spellTargetInfoCollection, spellExecutorFactory,
+                spellTargetUpdateContext, globalSpellManager, castResultValidatorManager, disableManager, scriptManager)
         {
             this.log                       = log;
             this.spellTargetInfoCollection = spellTargetInfoCollection;
+            this.spellExecutorFactory      = spellExecutorFactory;
             this.creatureInfoManager       = creatureInfoManager;
         }
 
@@ -64,14 +75,15 @@ namespace NexusForever.Game.Spell.Type
             if (!auraExecute.HasElapsed)
                 return;
 
-            var executionContext = new SpellExecutionContext();
-            executionContext.Initialise(this);
+            var selectorContext = LegacyServiceProvider.Provider.GetService<ISpellTargetSelectorContext>();
+            selectorContext.Initialise(this, telegraphs);
 
-            SelectTargets(executionContext);
+            var targetSelector = LegacyServiceProvider.Provider.GetService<ISpellTargetSelector>();
+            targetSelector.SelectTargets(selectorContext);
 
-            foreach (ISpellTargetInfo targetInfo in spellTargetInfoCollection)
+            foreach (ISpellTargetInfo targetInfo in spellTargetInfoCollection.GetSpellTargetInfo())
             {
-                ISpellTarget target = executionContext.TargetCollection.GetTarget(targetInfo.Guid, SpellEffectTargetFlags.ImplicitTarget);
+                ISpellTarget target = selectorContext.SpellTargets.GetTarget(targetInfo.Guid, SpellEffectTargetFlags.ImplicitTarget);
                 if (target == null)
                     targetInfo.Finish();
             }
@@ -81,17 +93,21 @@ namespace NexusForever.Game.Spell.Type
 
         private void HandleEffectTicks(double lastTick)
         {
-            var executionContext = new SpellExecutionContext();
-            executionContext.Initialise(this);
+            var executorContext = spellExecutorFactory.GetSpellExecutorContext<IStandardSpellExecutorContext>();
+            executorContext.Initialise(this, events, spellTargets);
+            executorContext.Initialise(initialPositions);
 
             foreach ((Spell4EffectsEntry effect, UpdateTimer updateTimer) in effectRetriggerTimers)
             {
                 updateTimer.Update(lastTick);
                 if (updateTimer.HasElapsed)
-                    executionContext.AddSpellEffect(effect);
+                {
+                    updateTimer.Reset();
+                    executorContext.AddSpellEffect(effect);
+                }
             }
 
-            Execute(executionContext);
+            Execute(executorContext);
         }
 
         public override bool Cast()
@@ -103,7 +119,7 @@ namespace NexusForever.Game.Spell.Type
             events.EnqueueEvent(new SpellEvent(castTime / 1000d, () =>
             {
                 SpellStatus previousStatus = status;
-                if ((currentPhase == 0 || currentPhase == 255) && previousStatus != SpellStatus.Executing)
+                if ((Phase == 0 || Phase == 255) && previousStatus != SpellStatus.Executing)
                 {
                     if (!ConsumeResources())
                     {
@@ -155,14 +171,6 @@ namespace NexusForever.Game.Spell.Type
                 return false;
 
             return base.CanExecuteEffect(spell4EffectsEntry);
-        }
-
-        protected override void ExecuteEffect(Spell4EffectsEntry spell4EffectsEntry, ISpellExecutionContext executionContext)
-        {
-            base.ExecuteEffect(spell4EffectsEntry, executionContext);
-
-            if (effectRetriggerTimers.TryGetValue(spell4EffectsEntry, out UpdateTimer updateTimer))
-                updateTimer.Reset();
         }
 
         // TODO: research more, when should this be sent?

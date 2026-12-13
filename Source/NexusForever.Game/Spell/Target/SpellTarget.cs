@@ -6,13 +6,15 @@ namespace NexusForever.Game.Spell.Target
 {
     public class SpellTarget : ISpellTarget
     {
-        public IUnitEntity Entity { get; }
+        public IUnitEntity Entity { get; private set; }
         public SpellEffectTargetFlags Flags { get; set; }
 
-        public SpellTarget(IUnitEntity entity, SpellEffectTargetFlags flags)
+        public void Initialise(IUnitEntity entity)
         {
+            if (Entity != null)
+                throw new InvalidOperationException("SpellTarget is already initialised!");
+
             Entity = entity;
-            Flags  = flags;
         }
     }
 }

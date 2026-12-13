@@ -4,7 +4,6 @@
     {
         Ok,
         NoHandler,
-        PreventEffect,
-        Pending
+        PreventEffect
     }
 }

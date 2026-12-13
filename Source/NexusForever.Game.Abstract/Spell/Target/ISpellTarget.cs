@@ -7,5 +7,7 @@ namespace NexusForever.Game.Abstract.Spell.Target
     {
         IUnitEntity Entity { get; }
         SpellEffectTargetFlags Flags { get; set; }
+
+        void Initialise(IUnitEntity entity);
     }
 }

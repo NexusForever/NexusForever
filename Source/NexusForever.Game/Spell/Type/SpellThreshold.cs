@@ -2,12 +2,15 @@
 using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Abstract.Spell.Event;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Info;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Abstract.Spell.Validator;
 using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Model.Spell;
+using NexusForever.Script;
 
 namespace NexusForever.Game.Spell.Type
 {
@@ -28,12 +31,18 @@ namespace NexusForever.Game.Spell.Type
 
         public SpellThreshold(
             ILogger log,
+            ISpellEventCollection spellEventCollection,
+            IInitialPositionCollection initialPositionCollection,
             ISpellTargetInfoCollection spellTargetInfoCollection,
+            ISpellExecutorFactory spellExecutorFactory,
+            ISpellTargetUpdateContext spellTargetUpdateContext,
             IGlobalSpellManager globalSpellManager,
             ICastResultValidatorManager castResultValidatorManager,
             IDisableManager disableManager,
+            IScriptManager scriptManager,
             ISpellFactory spellFactory)
-            : base(log, spellTargetInfoCollection, globalSpellManager, castResultValidatorManager, disableManager)
+            : base(log, spellEventCollection, initialPositionCollection, spellTargetInfoCollection, spellExecutorFactory,
+                spellTargetUpdateContext, globalSpellManager, castResultValidatorManager, disableManager, scriptManager)
         {
             this.log          = log;
             this.spellFactory = spellFactory;
@@ -100,7 +109,7 @@ namespace NexusForever.Game.Spell.Type
 
         protected virtual void Execute()
         {
-            if ((currentPhase == 0 || currentPhase == 255) && !HasThresholdToCast && CastMethod != CastMethod.ChargeRelease)
+            if ((Phase == 0 || Phase == 255) && !HasThresholdToCast && CastMethod != CastMethod.ChargeRelease)
             {
                 if (!ConsumeResources())
                 {

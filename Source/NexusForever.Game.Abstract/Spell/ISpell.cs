@@ -14,6 +14,7 @@ namespace NexusForever.Game.Abstract.Spell
         IUnitEntity Caster { get; }
         uint CastingId { get; }
         uint Spell4Id { get; }
+        byte Phase { get; }
 
         bool IsCasting { get; }
         bool IsFinished { get; }

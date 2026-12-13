@@ -1,4 +1,5 @@
 ﻿using NexusForever.Game.Abstract.Entity;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Static.Spell;
 using NexusForever.Game.Static.Spell.Effect;
 using NexusForever.GameTable.Model;
@@ -8,7 +9,7 @@ using NexusForever.Shared;
 
 namespace NexusForever.Game.Abstract.Spell.Target
 {
-    public interface ISpellTargetInfo : IUpdate, INetworkBuildable<TargetInfo>
+    public interface ISpellTargetInfo : INetworkBuildable<TargetInfo>
     {
         /// <summary>
         /// Return whether the <see cref="ISpellTargetInfo"/> has been finalised.
@@ -28,14 +29,27 @@ namespace NexusForever.Game.Abstract.Spell.Target
         void Initialise(ISpellTargetInfoCollection collection, byte index, ISpellTarget target);
 
         /// <summary>
+        /// Invoked each world tick with the delta since the previous tick occurred.
+        /// </summary>
+        /// <remarks>
+        /// Return information about the update in the supplied <see cref="ISpellTargetUpdateContext"/>.
+        /// </remarks>
+        void Update(ISpellTargetUpdateContext context);
+
+        /// <summary>
+        /// Return the <see cref="ISpellTargetEffectInfo"/> for the target which is for supplied <see cref="Spell4EffectsEntry"/>.
+        /// </summary>
+        ISpellTargetEffectInfo GetSpellTargetEffectInfo(Spell4EffectsEntry entry);
+
+        /// <summary>
         /// Return any <see cref="ISpellTargetEffectInfo"/> for the target of the supplied <see cref="SpellEffectType"/>.
         /// </summary>
         IEnumerable<ISpellTargetEffectInfo> GetEffectsByType(SpellEffectType type);
 
         /// <summary>
-        /// Create and execute the supplied <see cref="Spell4EffectsEntry"/>.
+        /// Add <see cref="ISpellTargetEffectInfo"/> to <see cref="ISpellTargetInfo"/>.
         /// </summary>
-        public SpellEffectExecutionResult Execute(Spell4EffectsEntry entry, ISpellExecutionContext executionContext);
+        void AddSpellTargetEffectInfo(ISpellTargetEffectInfo info);
 
         /// <summary>
         /// Finish all effects for the target.

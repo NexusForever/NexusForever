@@ -15,6 +15,8 @@ namespace NexusForever.Game.Abstract.Spell.Target
         /// </summary>
         ISpellTarget GetTarget(uint guid, SpellEffectTargetFlags flags);
 
+        IEnumerable<ISpellTarget> GetTargets();
+
         /// <summary>
         /// Return all <see cref="IUnitEntity"/> targets with the specified <see cref="SpellEffectTargetFlags"/>.
         /// </summary>

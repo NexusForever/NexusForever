@@ -2,12 +2,12 @@
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Effect;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.Spell;
 using NexusForever.Game.Static.Spell.Effect;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Model.Shared;
-using NexusForever.Network.World.Message.Model.Spell;
 using NexusForever.Shared.Game;
 
 namespace NexusForever.Game.Spell.Target
@@ -22,20 +22,15 @@ namespace NexusForever.Game.Spell.Target
         /// </remarks>
         public bool IsFinalised { get; private set; }
 
-        /// <summary>
-        /// Return whether the <see cref="ISpellTargetEffectInfo"/> is pending execution.
-        /// </summary>
-        /// <remarks>
-        /// A pending effect has been sent to the client but has not yet been executed.
-        /// </remarks>
-        public bool IsPending { get; private set; }
-
         public ISpellTargetInfo Target { get; private set; }
         public uint EffectId { get; private set; }
         public Spell4EffectsEntry Entry { get; private set; }
         public IDamageDescription Damage { get; private set; }
+        public TimeSpan? Delay => delayTimer != null ? TimeSpan.FromSeconds(delayTimer.Time) : null;
+        public TimeSpan? Duration => durationTimer != null ? TimeSpan.FromSeconds(durationTimer.Time) : null;
 
-        private UpdateTimer duration;
+        private UpdateTimer delayTimer;
+        private UpdateTimer durationTimer;
 
         #region Dependency Injection
 
@@ -58,7 +53,7 @@ namespace NexusForever.Game.Spell.Target
         /// <summary>
         /// Initialise <see cref="ISpellTargetEffectInfo"/> with supplied <see cref="ISpellTargetInfo"/> and <see cref="Spell4EffectsEntry"/>.
         /// </summary>
-        public void Initialise(ISpellTargetInfo target, Spell4EffectsEntry entry)
+        public void Initialise(ISpellTargetInfo target, Spell4EffectsEntry entry, TimeSpan? delay)
         {
             if (EffectId != 0)
                 throw new InvalidOperationException("SpellTargetEffectInfo has already been initialised!");
@@ -66,10 +61,18 @@ namespace NexusForever.Game.Spell.Target
             EffectId  = globalSpellEffectManager.NextEffectId;
             Target    = target;
             Entry     = entry;
-            IsPending = entry.DelayTime > 0;
+
+            if (delay != null)
+                delayTimer = new UpdateTimer(delay.Value);
 
             if (!entry.Flags.HasFlag(SpellEffectFlags.CancelOnly))
-                duration = new UpdateTimer(TimeSpan.FromMilliseconds(entry.DurationTime + entry.DelayTime));
+            {
+                TimeSpan duration = TimeSpan.FromMilliseconds(entry.DurationTime);
+                if (delay != null)
+                    duration += delay.Value;
+
+                durationTimer = new UpdateTimer(duration);
+            }
 
             log.LogTrace($"Initalised effect {Entry.EffectType} for target {Target.Guid} for spell {Target.Collection.Spell.Spell4Id}");
         }
@@ -77,17 +80,30 @@ namespace NexusForever.Game.Spell.Target
         /// <summary>
         /// Invoked each world tick with the delta since the previous tick occurred.
         /// </summary>
-        public void Update(double lastTick)
+        public void Update(ISpellTargetUpdateContext context)
         {
             if (IsFinalised)
                 return;
 
-            if (IsPending)
-                return;
+            if (delayTimer != null)
+            {
+                delayTimer.Update(context.LastTick);
+                if (delayTimer.HasElapsed)
+                {
+                    context.AddExecution(this);
+                    delayTimer = null;
+                }
+            }
 
-            duration?.Update(lastTick);
-            if (duration != null && duration.HasElapsed)
-                Finish();
+            if (durationTimer != null)
+            {
+                durationTimer.Update(context.LastTick);
+                if (durationTimer.HasElapsed)
+                {
+                    context.AddRemoval(this);
+                    durationTimer = null;
+                }    
+            }
         }
 
         public EffectInfo Build()
@@ -96,8 +112,8 @@ namespace NexusForever.Game.Spell.Target
             {
                 Spell4EffectId = Entry.Id,
                 EffectUniqueId = EffectId,
-                DelayTime      = Entry.DelayTime,
-                TimeRemaining  = duration != null ? (int)TimeSpan.FromSeconds(duration.Duration).TotalMilliseconds : -1
+                DelayTime      = (uint)(Delay?.TotalMilliseconds ?? 0u),
+                TimeRemaining  = Duration != null ? (int)Duration.Value.TotalMilliseconds : -1
             };
 
             if (Damage != null)
@@ -115,29 +131,20 @@ namespace NexusForever.Game.Spell.Target
         /// <remarks>
         /// This will also invoke the <see cref="ISpellEffectApplyHandler"/> for the effect type if it exists.
         /// </remarks>
-        public SpellEffectExecutionResult Execute(ISpellExecutionContext executionContext)
+        public SpellEffectExecutionResult Execute(ISpellEffectExecutorContext executorContext)
         {
-            if (IsPending && !executionContext.IsDelayed)
-                return SpellEffectExecutionResult.Pending;
-
             try
             {
                 IUnitEntity target = Target.GetTarget();
-
-                SpellEffectExecutionResult result = spellEffectHandlerInvoker.InvokeApplyHandler(executionContext, target, this);
+                if (target == null)
+                    return SpellEffectExecutionResult.PreventEffect;
+                
+                SpellEffectExecutionResult result = spellEffectHandlerInvoker.InvokeApplyHandler(executorContext, target);
                 if (result == SpellEffectExecutionResult.Ok)
                 {
-                    if (executionContext.IsDelayed)
-                    {
-                        IsPending = false;
-
-                        target.EnqueueToVisible(new ServerSpellEffectExecute()
-                        {
-                            CastingId           = executionContext.Spell.CastingId,
-                            CasterUnitId        = target.Guid,
-                            SpellEffectUniqueId = EffectId
-                        }, true);
-                    }
+                    // Track the number of times this effect has fired.
+                    // Some spell effects have a limited trigger count per spell cast.
+                    executorContext.SpellExecutorContext.IncrementEffectTriggerCount(Entry.Id);
                 }
 
                 log.LogTrace($"Applied effect {Entry.EffectType} for target {Target.Guid} for spell {Target.Collection.Spell.Spell4Id}");
@@ -171,7 +178,7 @@ namespace NexusForever.Game.Spell.Target
         private void HandleSpellEffectRemove()
         {
             // don't execute remove effect if apply effect was not executed
-            if (IsPending)
+            if (delayTimer != null)
                 return;
 
             try
@@ -192,15 +199,6 @@ namespace NexusForever.Game.Spell.Target
         public void AddDamage(IDamageDescription damage)
         {
             Damage = damage;
-            // TODO: what about delayed effects, is there a message we should send?
-        }
-
-        /// <summary>
-        /// Return the effect duration.
-        /// </summary>
-        public TimeSpan? GetDuration()
-        {
-            return duration != null ? TimeSpan.FromSeconds(duration.Duration) : null;
         }
 
         /// <summary>
@@ -212,25 +210,9 @@ namespace NexusForever.Game.Spell.Target
         public void SetDuration(TimeSpan? timeSpan)
         {
             if (timeSpan != null)
-                duration = new UpdateTimer(timeSpan.Value);
+                durationTimer = new UpdateTimer(timeSpan.Value);
             else
-                duration = null;
-
-            // non delayed effects will send the updated duration in ServerSpellGo
-            if (IsPending)
-            {
-                IUnitEntity target = Target.GetTarget();
-                if (target == null)
-                    return;
-
-                target.EnqueueToVisible(new ServerSpellUpdateEffectDuration
-                {
-                    ServerUniqueId      = Target.Collection.Spell.CastingId,
-                    TargetUnitId        = target.Guid,
-                    SpellEffectUniqueId = EffectId,
-                    TimeRemaining       = duration != null ? (int)TimeSpan.FromSeconds(duration.Duration).TotalMilliseconds : -1
-                }, true);
-            }
+                durationTimer = null;
         }
     }
 }

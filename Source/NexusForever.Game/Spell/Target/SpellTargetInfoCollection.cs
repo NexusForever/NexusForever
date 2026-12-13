@@ -1,8 +1,6 @@
-﻿using System.Collections;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Target;
-using NexusForever.Network.World.Message.Model.Shared;
 using NexusForever.Shared;
 
 namespace NexusForever.Game.Spell.Target
@@ -39,23 +37,22 @@ namespace NexusForever.Game.Spell.Target
         /// <summary>
         /// Invoked each world tick with the delta since the previous tick occurred.
         /// </summary>
-        public void Update(double lastTick)
+        /// <remarks>
+        /// Return information about the update in the supplied <see cref="ISpellTargetUpdateContext"/>.
+        /// </remarks>
+        public void Update(ISpellTargetUpdateContext context)
         {
             if (IsFinalised)
                 return;
 
-            var toRemove = new List<ISpellTargetInfo>();
-            foreach (ISpellTargetInfo target in spellTargetInfo.Values)
+            foreach (ISpellTargetInfo targetInfo in spellTargetInfo.Values)
             {
-                target.Update(lastTick);
-                if (target.IsFinalised)
-                    toRemove.Add(target);
-            }
-
-            foreach (ISpellTargetInfo target in toRemove)
-            {
-                spellTargetInfo.Remove(target.Guid);
-                log.LogTrace($"Removed SpellTargetInfo for target {target.Guid} for spell {Spell.Spell4Id}.");
+                targetInfo.Update(context);
+                if (targetInfo.IsFinalised)
+                {
+                    spellTargetInfo.Remove(targetInfo.Guid);
+                    log.LogTrace($"Removed SpellTargetInfo for target {targetInfo.Guid} for spell {Spell.Spell4Id}.");
+                }
             }
         }
 
@@ -73,17 +70,17 @@ namespace NexusForever.Game.Spell.Target
         }
 
         /// <summary>
-        /// Cancel any pending <see cref="ISpellTargetInfo"/>'s in the collection and finalise.
+        /// Finish any pending <see cref="ISpellTargetInfo"/>'s in the collection and finalise.
         /// </summary>
-        public void Cancel()
+        public void Finish()
         {
             if (IsFinalised)
                 return;
 
-            foreach (ISpellTargetInfo item in spellTargetInfo.Values)
-                item.Finish();
+            foreach (ISpellTargetInfo targetInfo in spellTargetInfo.Values)
+                targetInfo.Finish();
 
-            log.LogTrace($"Cancelled pending SpellTargetInfo's for spell {Spell.Spell4Id}.");
+            log.LogTrace($"Finished all SpellTargetInfo for spell {Spell.Spell4Id}.");
         }
 
         /// <summary>
@@ -105,17 +102,20 @@ namespace NexusForever.Game.Spell.Target
         /// </summary>
         public ISpellTargetInfo GetSpellTargetInfo(ISpellTarget spellTarget)
         {
-            return spellTargetInfo.TryGetValue(spellTarget.Entity.Guid, out ISpellTargetInfo targetInfo) ? targetInfo : null;
+            return GetSpellTargetInfo(spellTarget.Entity.Guid);
         }
 
-        public IEnumerator<ISpellTargetInfo> GetEnumerator()
+        /// <summary>
+        /// Return an existing <see cref="ISpellTargetInfo"/> for the supplied guid.
+        /// </summary>
+        public ISpellTargetInfo GetSpellTargetInfo(uint guid)
         {
-            return spellTargetInfo.Values.GetEnumerator();
+            return spellTargetInfo.TryGetValue(guid, out ISpellTargetInfo targetInfo) ? targetInfo : null;
         }
 
-        IEnumerator IEnumerable.GetEnumerator()
+        public IEnumerable<ISpellTargetInfo> GetSpellTargetInfo()
         {
-            return GetEnumerator();
+            return spellTargetInfo.Values;
         }
     }
 }

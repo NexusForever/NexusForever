@@ -2,7 +2,7 @@
 
 namespace NexusForever.Game.Abstract.Spell.Target.Implicit
 {
-    public interface ISpellTargetImplicitSelector
+    public interface ISpellTargetImplicitSearcher
     {
         void Initialise(IUnitEntity caster, ISpellParameters parameters);
 

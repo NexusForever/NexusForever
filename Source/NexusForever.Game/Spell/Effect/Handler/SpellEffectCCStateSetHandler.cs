@@ -3,6 +3,7 @@ using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Effect;
 using NexusForever.Game.Abstract.Spell.Effect.Data;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.Combat.CrowdControl;
 using NexusForever.Game.Static.Spell;
@@ -32,55 +33,55 @@ namespace NexusForever.Game.Spell.Effect.Handler
         /// <summary>
         /// Handle <see cref="ISpell"/> effect apply on <see cref="IUnitEntity"/> target.
         /// </summary>
-        public SpellEffectExecutionResult Apply(ISpellExecutionContext executionContext, IUnitEntity target, ISpellTargetEffectInfo info, ISpellEffectCCStateSetData data)
+        public SpellEffectExecutionResult Apply(ISpellEffectExecutorContext executorContext, IUnitEntity target, ISpellEffectCCStateSetData data)
         {
-            CombatLogCCState combatLog = ApplyInternal(executionContext, target, info, data);
-            executionContext.AddCombatLog(combatLog);
+            CombatLogCCState combatLog = ApplyInternal(executorContext, target, data);
+            executorContext.SpellExecutorContext.AddCombatLog(combatLog);
             return combatLog.Result == CCStateApplyRulesResult.Ok ? SpellEffectExecutionResult.Ok : SpellEffectExecutionResult.PreventEffect;
         }
 
-        private CombatLogCCState ApplyInternal(ISpellExecutionContext executionContext, IUnitEntity target, ISpellTargetEffectInfo info, ISpellEffectCCStateSetData data)
+        private CombatLogCCState ApplyInternal(ISpellEffectExecutorContext executorContext, IUnitEntity target, ISpellEffectCCStateSetData data)
         {
             if (target.CreatureInfo != null)
             {
                 int flag = 1 << (int)data.CCState.Id;
                 if ((target.CreatureInfo.Entry.CcStateImmunitiesFlags & flag) != 0)
-                    return BuildCombatLog(data.CCState, CCStateApplyRulesResult.TargetImmune, executionContext.Spell, target);
+                    return BuildCombatLog(data.CCState, CCStateApplyRulesResult.TargetImmune, executorContext.SpellExecutorContext.Spell, target);
             }
 
             if (target.MaxInterruptArmour == -1)
-                return BuildCombatLog(data.CCState, CCStateApplyRulesResult.TargetInfiniteInterruptArmor, executionContext.Spell, target);
+                return BuildCombatLog(data.CCState, CCStateApplyRulesResult.TargetInfiniteInterruptArmor, executorContext.SpellExecutorContext.Spell, target);
 
             ICrowdControlApplyResult result = target.CrowdControlManager.CanApplyCCEffect(data.CCState.Id);
             if (result.Result != CCStateApplyRulesResult.Ok)
-                return BuildCombatLog(data.CCState, result.Result, executionContext.Spell, target);
+                return BuildCombatLog(data.CCState, result.Result, executorContext.SpellExecutorContext.Spell, target);
 
             if (result.NewDuration != null)
-                info.SetDuration(result.NewDuration.Value);
+                executorContext.SetDuration(result.NewDuration.Value);
 
             uint reduction = data.InterruptArmourReduction != 0u ? data.InterruptArmourReduction : 1u;
             uint remainder = reduction;
             target.CrowdControlManager.RemoveInterruptArmour(ref remainder);
 
             if (remainder == 0)
-                return BuildCombatLog(data.CCState, CCStateApplyRulesResult.TargetInterruptArmorReduced, executionContext.Spell, target, reduction - remainder);
+                return BuildCombatLog(data.CCState, CCStateApplyRulesResult.TargetInterruptArmorReduced, executorContext.SpellExecutorContext.Spell, target, reduction - remainder);
 
-            if (target.HasSpell(s => s.IsCasting, out ISpell spell))
-                spell.CancelCast(CastResult.CCInterrupt);
+            if (target.HasSpell(s => s.IsCasting, out ISpell castedSpell))
+                castedSpell.CancelCast(CastResult.CCInterrupt);
 
             ICrowdControlApplyHandler handler = crowdControlFactory.GetApplyHandler(data.CCState.Id);
-            handler?.Apply(target, info, data);
+            handler?.Apply(target, executorContext.SpellTargetEffectInfo, data);
 
-            target.CrowdControlManager.AddCCEffect(data.CCState.Id, info);
+            target.CrowdControlManager.AddCCEffect(data.CCState.Id, executorContext.SpellTargetEffectInfo);
 
             target.EnqueueToVisible(new ServerEntityCCStateSet
             {
                 UnitId              = target.Guid,
                 CCType              = data.CCState.Id,
-                SpellEffectUniqueId = info.EffectId
+                SpellEffectUniqueId = executorContext.SpellTargetEffectInfo.EffectId
             }, true);
 
-            return BuildCombatLog(data.CCState, CCStateApplyRulesResult.Ok, executionContext.Spell, target, reduction - remainder);
+            return BuildCombatLog(data.CCState, CCStateApplyRulesResult.Ok, executorContext.SpellExecutorContext.Spell, target, reduction - remainder);
         }
 
         /// <summary>
