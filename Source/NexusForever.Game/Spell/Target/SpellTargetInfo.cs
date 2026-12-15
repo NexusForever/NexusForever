@@ -112,6 +112,11 @@ namespace NexusForever.Game.Spell.Target
             return effects.TryGetValue(entry.Id, out ISpellTargetEffectInfo info) ? info : null;
         }
 
+        public IEnumerable<ISpellTargetEffectInfo> GetSpellTargetEffectInfos()
+        {
+            return effects.Values;
+        }
+
         /// <summary>
         /// Return any <see cref="ISpellTargetEffectInfo"/> for the target of the supplied <see cref="SpellEffectType"/>.
         /// </summary>

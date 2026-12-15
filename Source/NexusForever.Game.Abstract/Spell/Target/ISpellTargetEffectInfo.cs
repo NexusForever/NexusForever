@@ -62,5 +62,8 @@ namespace NexusForever.Game.Abstract.Spell.Target
         /// This will overwrite the default duration.
         /// </remarks>
         void SetDuration(TimeSpan? timeSpan);
+
+
+        void ResetTick();
     }
 }

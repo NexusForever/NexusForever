@@ -10,11 +10,14 @@ namespace NexusForever.Game.Spell.Execute
         {
             sc.AddSingleton<ISpellExecutorFactory, SpellExecutorFactory>();
 
-            sc.AddTransient<IDelayedSpellExecutorContext, DelayedSpellExecutorContext>();
-            sc.AddTransient<IDelayedSpellExecutor, DelayedSpellExecutor>();
+            sc.AddTransient<IScheduledSpellExecutorContext, ScheduledSpellExecutorContext>();
+            sc.AddTransient<IScheduledSpellExecutor, ScheduledSpellExecutor>();
 
             sc.AddTransient<IStandardSpellExecutorContext, StandardSpellExecutorContext>();
             sc.AddTransient<IStandardSpellExecutor, StandardSpellExecutor>();
+
+            sc.AddTransient<IAuraSpellExecutorContext, AuraSpellExecutorContext>();
+            sc.AddTransient<IAuraSpellExecutor, AuraSpellExecutor>();
 
             sc.AddTransientFactory<ISpellEffectExecutorContext, SpellEffectExecutorContext>();
         }

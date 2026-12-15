@@ -18,6 +18,7 @@ namespace NexusForever.Game.Spell.Target
         public ISpell Spell { get; private set; }
 
         private readonly Dictionary<uint, ISpellTargetInfo> spellTargetInfo = [];
+        private byte index;
 
         #region Dependency Injection
 
@@ -89,7 +90,7 @@ namespace NexusForever.Game.Spell.Target
         public ISpellTargetInfo CreateSpellTargetInfo(ISpellTarget spellTarget)
         {
             ISpellTargetInfo targetInfo = spellTargetInfoFactory.Resolve();
-            targetInfo.Initialise(this, (byte)spellTargetInfo.Count, spellTarget);
+            targetInfo.Initialise(this, index++, spellTarget);
             spellTargetInfo.Add(spellTarget.Entity.Guid, targetInfo);
 
             log.LogTrace($"Added new SpellTargetInfo for target {spellTarget.Entity.Guid} for spell {Spell.Spell4Id}.");

@@ -27,7 +27,7 @@ namespace NexusForever.Game.Spell.Target
             sc.AddTransientFactory<ISpellTargetSelectorContext, SpellTargetSelectorContext>();
             sc.AddTransient<ISpellTargetSelector, SpellTargetExplicitSelector>();
             sc.AddTransient<ISpellTargetSelector, SpellTargetImplicitSelector>();
-            sc.AddTransient<SpellTargetImplicitSelector>();
+            sc.AddTransient<SpellTargetExplicitSelector>();
 
             sc.AddTransientFactory<ISpellTargetImplicitSearcher, SpellTargetImplicitSearcher>();
             sc.AddTransientFactory<ISpellTargetImplicitTelegraphFilter, SpellTargetImplicitTelegraphFilter>();

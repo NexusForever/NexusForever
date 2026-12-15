@@ -7,16 +7,17 @@ using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.Spell;
 using NexusForever.Game.Static.Spell.Effect;
 using NexusForever.GameTable.Model;
-using NexusForever.Network.World.Combat;
 using NexusForever.Network.World.Entity;
-using NexusForever.Network.World.Message.Model;
 using NexusForever.Network.World.Message.Model.Shared;
 using NexusForever.Network.World.Message.Model.Spell;
 using NexusForever.Shared;
 
 namespace NexusForever.Game.Spell.Execute
 {
-    public class StandardSpellExecutor : IStandardSpellExecutor
+    /// <summary>
+    /// Spell executor for initial spell execution for all spell types.
+    /// </summary>
+    public class StandardSpellExecutor : BaseSpellApplicationExecutor, IStandardSpellExecutor
     {
         private IStandardSpellExecutorContext executorContext;
 
@@ -26,8 +27,6 @@ namespace NexusForever.Game.Spell.Execute
         private readonly ISpellTargetSelectorContext spellTargetSelectorContext;
         private readonly IEnumerable<ISpellTargetSelector> spellTargetSelectors;
         private readonly IFactory<ISpellEffectExecutorContext> effectExecutorContextFactory;
-        private readonly IFactory<ISpellTargetEffectInfo> spellTargetEffectInfoFactory;
-        private readonly IPrerequisiteManager prerequisiteManager;
 
         public StandardSpellExecutor(
             ILogger<StandardSpellExecutor> log,
@@ -36,13 +35,12 @@ namespace NexusForever.Game.Spell.Execute
             IFactory<ISpellEffectExecutorContext> effectExecutorContextFactory,
             IFactory<ISpellTargetEffectInfo> spellTargetEffectInfoFactory,
             IPrerequisiteManager prerequisiteManager)
+            : base(prerequisiteManager, spellTargetEffectInfoFactory)
         {
             this.log                          = log;
             this.spellTargetSelectorContext   = spellTargetSelectorContext;
             this.spellTargetSelectors         = spellTargetSelectors;
             this.effectExecutorContextFactory = effectExecutorContextFactory;
-            this.spellTargetEffectInfoFactory = spellTargetEffectInfoFactory;
-            this.prerequisiteManager          = prerequisiteManager;
         }
 
         #endregion
@@ -50,18 +48,18 @@ namespace NexusForever.Game.Spell.Execute
         public void Initialise(IStandardSpellExecutorContext executorContext)
         {
             this.executorContext = executorContext;
+            base.Initialise(executorContext);
         }
 
-        public void Execute()
+        public override void Execute()
         {
             log.LogTrace($"Executing spell {executorContext.Spell.Spell4Id} for caster {executorContext.Spell.Caster.Guid}");
 
             SelectTargets();
             ExecuteEffects();
-            HandleProxies();
-
             SendSpellGo();
-            SendCombatLogs();
+
+            base.Execute();
 
             log.LogTrace($"Finished executing spell for spell {executorContext.Spell.Spell4Id}");
         }
@@ -104,21 +102,10 @@ namespace NexusForever.Game.Spell.Execute
             }
         }
 
-        private bool CheckEffectApplyPrerequisites(Spell4EffectsEntry spell4EffectsEntry, IUnitEntity unit, SpellEffectTargetFlags targetFlags)
-        {
-            // TODO: Possibly update PrerequisiteManager to handle other units
-            if (unit is not IPlayer player)
-                return true;
-
-            uint prerequisiteId = (targetFlags & SpellEffectTargetFlags.Caster) != 0
-                ? spell4EffectsEntry.PrerequisiteIdCasterApply
-                : spell4EffectsEntry.PrerequisiteIdTargetApply;
-
-            return prerequisiteId == 0 || prerequisiteManager.Meets(player, prerequisiteId);
-        }
-
         private void Execute(Spell4EffectsEntry spell4EffectsEntry, ISpellTargetInfo targetInfo)
         {
+            log.LogTrace($"Executing effect {spell4EffectsEntry.Id} for target {executorContext.Spell.Caster.Guid} for spell {executorContext.Spell.Spell4Id}");
+
             ISpellEffectExecutorContext effectExecutorContext = effectExecutorContextFactory.Resolve();
 
             ISpellTargetEffectInfo spellTargetEffectInfo = targetInfo.GetSpellTargetEffectInfo(spell4EffectsEntry);
@@ -136,7 +123,7 @@ namespace NexusForever.Game.Spell.Execute
                 effectExecutorContext.Initialise(executorContext, spellTargetEffectInfo);
 
                 SpellEffectExecutionResult result = spellTargetEffectInfo.Execute(effectExecutorContext);
-                if (result == SpellEffectExecutionResult.Ok)
+                if (result is SpellEffectExecutionResult.Ok or SpellEffectExecutionResult.NoHandler)
                     targetInfo.AddSpellTargetEffectInfo(spellTargetEffectInfo);
             }
             else
@@ -156,16 +143,6 @@ namespace NexusForever.Game.Spell.Execute
 
             if (effectExecutorContext.Duration != null)
                 spellTargetEffectInfo.SetDuration(effectExecutorContext.Duration);
-        }
-
-        private ISpellTargetEffectInfo CreateSpellEffectTargetInfo(Spell4EffectsEntry spell4EffectsEntry, ISpellTargetInfo targetInfo)
-        {
-            TimeSpan effectDelay = TimeSpan.FromMilliseconds(spell4EffectsEntry.DelayTime);
-
-            ISpellTargetEffectInfo spellTargetEffectInfo = spellTargetEffectInfoFactory.Resolve();
-            spellTargetEffectInfo.Initialise(targetInfo, spell4EffectsEntry, effectDelay.TotalMilliseconds > 0 ? effectDelay : null);
-
-            return spellTargetEffectInfo;
         }
 
         protected void HandleProxies()
@@ -217,17 +194,6 @@ namespace NexusForever.Game.Spell.Execute
             }
 
             executorContext.Spell.Caster.EnqueueToVisible(serverSpellGo, true);
-        }
-
-        private void SendCombatLogs()
-        {
-            foreach (ICombatLog combatLog in executorContext.GetCombatLogs())
-            {
-                executorContext.Spell.Caster.EnqueueToVisible(new ServerCombatLog
-                {
-                    CombatLog = combatLog
-                }, true);
-            }
         }
     }
 }

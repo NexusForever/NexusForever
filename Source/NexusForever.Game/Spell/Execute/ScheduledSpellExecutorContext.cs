@@ -3,7 +3,7 @@ using NexusForever.Game.Abstract.Spell.Target;
 
 namespace NexusForever.Game.Spell.Execute
 {
-    public class DelayedSpellExecutorContext : SpellExecutorContext, IDelayedSpellExecutorContext
+    public class ScheduledSpellExecutorContext : SpellExecutorContext, IScheduledSpellExecutorContext
     {
         private IEnumerable<ISpellTargetEffectInfo> spellEffects;
 

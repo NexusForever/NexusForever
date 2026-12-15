@@ -1,26 +1,26 @@
 ﻿using Microsoft.Extensions.Logging;
-using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.Spell.Effect;
-using NexusForever.Network.World.Combat;
-using NexusForever.Network.World.Message.Model;
 using NexusForever.Network.World.Message.Model.Spell;
 using NexusForever.Shared;
 
 namespace NexusForever.Game.Spell.Execute
 {
-    public class DelayedSpellExecutor : IDelayedSpellExecutor
+    /// <summary>
+    /// Spell executor for previously scheduled effects such as delayed or periodic.
+    /// </summary>
+    public class ScheduledSpellExecutor : BaseSpellExecutor, IScheduledSpellExecutor
     {
-        private IDelayedSpellExecutorContext executorContext;
+        private IScheduledSpellExecutorContext executorContext;
 
         #region Dependency Injection
 
-        private readonly ILogger<DelayedSpellExecutor> log;
+        private readonly ILogger<ScheduledSpellExecutor> log;
         private readonly IFactory<ISpellEffectExecutorContext> effectExecutorContextFactory;
 
-        public DelayedSpellExecutor(
-            ILogger<DelayedSpellExecutor> log,
+        public ScheduledSpellExecutor(
+            ILogger<ScheduledSpellExecutor> log,
             IFactory<ISpellEffectExecutorContext> effectExecutorContextFactory)
         {
             this.log                          = log;
@@ -29,22 +29,22 @@ namespace NexusForever.Game.Spell.Execute
 
         #endregion
 
-        public void Initialise(IDelayedSpellExecutorContext executorContext)
+        public void Initialise(IScheduledSpellExecutorContext executorContext)
         {
             this.executorContext = executorContext;
+            base.Initialise(executorContext);
         }
 
-        public void Execute()
+        public override void Execute()
         {
-            log.LogTrace($"Executing delayed spell {executorContext.Spell.Spell4Id} for caster {executorContext.Spell.Caster.Guid}");
+            log.LogTrace($"Executing scheduled spell {executorContext.Spell.Spell4Id} for caster {executorContext.Spell.Caster.Guid}");
 
             foreach (ISpellTargetEffectInfo spellTargetEffectInfo in executorContext.GetPendingExecutions())
                 Execute(spellTargetEffectInfo);
 
-            HandleProxies();
-            SendCombatLogs();
+            base.Execute();
 
-            log.LogTrace($"Finished executing delayed spell for spell {executorContext.Spell.Spell4Id}");
+            log.LogTrace($"Finished executing scheduled spell for spell {executorContext.Spell.Spell4Id}");
         }
 
         private void Execute(ISpellTargetEffectInfo spellTargetEffectInfo)
@@ -58,16 +58,11 @@ namespace NexusForever.Game.Spell.Execute
                 spellTargetEffectInfo.Finish();
                 return;
             }
-
-            effectExecutorContext.SpellExecutorContext.Spell.Caster.EnqueueToVisible(new ServerSpellEffectExecute()
-            {
-                CastingId           = effectExecutorContext.SpellExecutorContext.Spell.CastingId,
-                CasterUnitId        = spellTargetEffectInfo.Target.Guid,
-                SpellEffectUniqueId = spellTargetEffectInfo.EffectId
-            }, true);
             
             if (effectExecutorContext.DamageDescription != null)
             {
+                spellTargetEffectInfo.AddDamage(effectExecutorContext.DamageDescription);
+
                 effectExecutorContext.SpellExecutorContext.Spell.Caster.EnqueueToVisible(new ServerSpellEffectResultAnnounce
                 {
                     CastingId          = effectExecutorContext.SpellExecutorContext.Spell.CastingId,
@@ -75,12 +70,12 @@ namespace NexusForever.Game.Spell.Execute
                     TargetUnitId       = spellTargetEffectInfo.Target.Guid,
                     SpellEffectResults = [ effectExecutorContext.DamageDescription.Build() ]
                 }, true);
-
-                spellTargetEffectInfo.AddDamage(effectExecutorContext.DamageDescription);
             }
 
             if (effectExecutorContext.Duration != null)
             {
+                spellTargetEffectInfo.SetDuration(effectExecutorContext.Duration);
+
                 effectExecutorContext.SpellExecutorContext.Spell.Caster.EnqueueToVisible(new ServerSpellUpdateEffectDuration
                 {
                     ServerUniqueId      = effectExecutorContext.SpellExecutorContext.Spell.CastingId,
@@ -88,29 +83,19 @@ namespace NexusForever.Game.Spell.Execute
                     SpellEffectUniqueId = spellTargetEffectInfo.EffectId,
                     TimeRemaining       = spellTargetEffectInfo.Duration != null ? (int)spellTargetEffectInfo.Duration.Value.TotalMilliseconds : -1
                 }, true);
-
-                spellTargetEffectInfo.SetDuration(effectExecutorContext.Duration);
             }
-        }
 
-        private void HandleProxies()
-        {
-            foreach (IProxy proxy in executorContext.GetProxies())
-                proxy.Evaluate();
-
-            foreach (IProxy proxy in executorContext.GetProxies())
-                proxy.Cast(executorContext.Spell.Caster, executorContext.Events);
-        }
-
-        private void SendCombatLogs()
-        {
-            foreach (ICombatLog combatLog in executorContext.GetCombatLogs())
+            if (spellTargetEffectInfo.Entry.TickTime == 0)
             {
-                executorContext.Spell.Caster.EnqueueToVisible(new ServerCombatLog
+                effectExecutorContext.SpellExecutorContext.Spell.Caster.EnqueueToVisible(new ServerSpellEffectExecute()
                 {
-                    CombatLog = combatLog
+                    CastingId           = effectExecutorContext.SpellExecutorContext.Spell.CastingId,
+                    CasterUnitId        = spellTargetEffectInfo.Target.Guid,
+                    SpellEffectUniqueId = spellTargetEffectInfo.EffectId
                 }, true);
             }
+
+            spellTargetEffectInfo.ResetTick();
         }
     }
 }

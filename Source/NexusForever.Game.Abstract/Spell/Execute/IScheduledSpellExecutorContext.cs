@@ -2,7 +2,7 @@
 
 namespace NexusForever.Game.Abstract.Spell.Execute
 {
-    public interface IDelayedSpellExecutorContext : ISpellExecutorContext
+    public interface IScheduledSpellExecutorContext : ISpellExecutorContext
     {
         void Initialise(IEnumerable<ISpellTargetEffectInfo> spellEffects);
 

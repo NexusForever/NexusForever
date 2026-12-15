@@ -31,6 +31,7 @@ namespace NexusForever.Game.Spell.Target
 
         private UpdateTimer delayTimer;
         private UpdateTimer durationTimer;
+        private UpdateTimer periodicTimer;
 
         #region Dependency Injection
 
@@ -64,6 +65,8 @@ namespace NexusForever.Game.Spell.Target
 
             if (delay != null)
                 delayTimer = new UpdateTimer(delay.Value);
+            else
+                ResetTick();
 
             if (!entry.Flags.HasFlag(SpellEffectFlags.CancelOnly))
             {
@@ -85,25 +88,22 @@ namespace NexusForever.Game.Spell.Target
             if (IsFinalised)
                 return;
 
-            if (delayTimer != null)
-            {
-                delayTimer.Update(context.LastTick);
-                if (delayTimer.HasElapsed)
-                {
-                    context.AddExecution(this);
-                    delayTimer = null;
-                }
-            }
+            UpdateTimer(context, ref delayTimer, context.AddExecution);
+            UpdateTimer(context, ref periodicTimer, context.AddExecution);
+            UpdateTimer(context, ref durationTimer, context.AddRemoval);
+        }
 
-            if (durationTimer != null)
-            {
-                durationTimer.Update(context.LastTick);
-                if (durationTimer.HasElapsed)
-                {
-                    context.AddRemoval(this);
-                    durationTimer = null;
-                }    
-            }
+        private void UpdateTimer(ISpellTargetUpdateContext context, ref UpdateTimer timer, Action<ISpellTargetEffectInfo> callback)
+        {
+            if (timer == null)
+                return;
+
+            timer.Update(context.LastTick);
+            if (!timer.HasElapsed)
+                return;
+
+            callback.Invoke(this);
+            timer = null;
         }
 
         public EffectInfo Build()
@@ -213,6 +213,12 @@ namespace NexusForever.Game.Spell.Target
                 durationTimer = new UpdateTimer(timeSpan.Value);
             else
                 durationTimer = null;
+        }
+
+        public void ResetTick()
+        {
+            if (Entry.TickTime != 0)
+                periodicTimer = new UpdateTimer(TimeSpan.FromMilliseconds(Entry.TickTime));
         }
     }
 }

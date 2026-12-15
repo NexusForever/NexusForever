@@ -41,6 +41,8 @@ namespace NexusForever.Game.Abstract.Spell.Target
         /// </summary>
         ISpellTargetEffectInfo GetSpellTargetEffectInfo(Spell4EffectsEntry entry);
 
+        IEnumerable<ISpellTargetEffectInfo> GetSpellTargetEffectInfos();
+
         /// <summary>
         /// Return any <see cref="ISpellTargetEffectInfo"/> for the target of the supplied <see cref="SpellEffectType"/>.
         /// </summary>

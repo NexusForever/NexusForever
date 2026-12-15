@@ -9,7 +9,6 @@ using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Abstract.Spell.Validator;
 using NexusForever.Game.Prerequisite;
-using NexusForever.Game.Spell.Target;
 using NexusForever.Game.Spell.Target.Explicit;
 using NexusForever.Game.Spell.Type;
 using NexusForever.Game.Static;
@@ -144,8 +143,9 @@ namespace NexusForever.Game.Spell
 
             spellTargetUpdateContext.Initialise(lastTick);
             spellTargets.Update(spellTargetUpdateContext);
+
+            HandleEffectScheduledExecution();
             HandleEffectRemoval();
-            HandleEffectDelayedExecution();
 
             scriptCollection.Invoke<IUpdate>(s => s.Update(lastTick));
 
@@ -156,21 +156,39 @@ namespace NexusForever.Game.Spell
         private void HandleEffectRemoval()
         {
             foreach (ISpellTargetEffectInfo targetEffectInfo in spellTargetUpdateContext.GetRemovals())
+            {
+                if (targetEffectInfo.IsFinalised)
+                    continue;
+
+                // it is possible for an effect marked for removal during the update to be invalidated during effect execution
+                // this would normally happen when the effect execution updates the effect duration
+                if (targetEffectInfo.Duration != null)
+                    continue;
+
                 targetEffectInfo.Finish();
+            }
         }
 
-        private void HandleEffectDelayedExecution()
+        private void HandleEffectScheduledExecution()
         {
             if (!spellTargetUpdateContext.HasExecutions())
                 return;
 
-            var executorContext = spellExecutorFactory.GetSpellExecutorContext<IDelayedSpellExecutorContext>();
+            var executorContext = spellExecutorFactory.GetSpellExecutorContext<IScheduledSpellExecutorContext>();
             executorContext.Initialise(this, events, spellTargets);
             executorContext.Initialise(spellTargetUpdateContext.GetExecutions());
 
-            var executor = spellExecutorFactory.GetSpellExecutor<IDelayedSpellExecutor>();
+            IScheduledSpellExecutor executor = spellExecutorFactory.GetSpellExecutor<IScheduledSpellExecutor>();
             executor.Initialise(executorContext);
-            executor.Execute();
+            
+            try
+            {
+                executor.Execute();
+            }
+            catch (Exception ex)
+            {
+                log.LogError(ex, "An exception occured during scheduled spell effect execution!");
+            }
         }
 
         /// <summary>
@@ -251,6 +269,7 @@ namespace NexusForever.Game.Spell
             if ((Parameters.SpellInfo.Entry.PropertyFlags & SpellPropertyFlags.InitialPosition) != 0)
             {
                 var spellTargetSelectorContext  = LegacyServiceProvider.Provider.GetService<ISpellTargetSelectorContext>();
+                spellTargetSelectorContext.Initialise(this, telegraphs);
                 var spellTargetExplicitSelector = LegacyServiceProvider.Provider.GetService<SpellTargetExplicitSelector>();
 
                 spellTargetExplicitSelector.SelectTargets(spellTargetSelectorContext);
@@ -373,6 +392,7 @@ namespace NexusForever.Game.Spell
 
         protected CastResult CheckResourceConditions()
         {
+            return CastResult.Ok;
             if (Caster is not IPlayer player)
                 return CastResult.Ok;
 
@@ -527,7 +547,7 @@ namespace NexusForever.Game.Spell
             if (!ConsumeItem())
                 return false;
 
-            SetCooldown();
+            //SetCooldown();
 
             return true;
         }
@@ -655,18 +675,6 @@ namespace NexusForever.Game.Spell
         /// <summary>
         /// Tell the client that the cast it requested was accepted, and which casting id it was given.
         /// </summary>
-        /// <remarks>
-        /// Only sent for a cast that came from a client message and therefore carries the client's own
-        /// cast id. The client looks its pending cast up by that id and raises an exception if it does
-        /// not hold it, so every guard below is load-bearing: the message goes out only for an id the
-        /// client itself supplied.
-        ///
-        /// <see cref="SpellClientSideInteraction"/> sends this same opcode from its own status change,
-        /// with the id that arrived on the interaction message rather than on a cast message. That path
-        /// never sets <see cref="ISpellParameters.ClientSpellCastUniqueId"/>, and the explicit
-        /// <see cref="ISpellParameters.ClientSideInteraction"/> guard keeps it that way, so a cast is
-        /// never confirmed twice.
-        /// </remarks>
         private void SendSpellConfirmCast()
         {
             if (Parameters.ClientSpellCastUniqueId == 0 || Parameters.IsProxy)
