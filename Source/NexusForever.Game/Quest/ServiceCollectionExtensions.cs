@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using NexusForever.Game.Abstract.Quest;
+using NexusForever.Game.Quest.Periodic;
 using NexusForever.Shared;
 
 namespace NexusForever.Game.Quest
@@ -8,6 +9,8 @@ namespace NexusForever.Game.Quest
     {
         public static void AddGameQuest(this IServiceCollection sc)
         {
+            sc.AddGameQuestPeriodic();
+
             sc.AddSingletonLegacy<IGlobalQuestManager, GlobalQuestManager>();
         }
     }

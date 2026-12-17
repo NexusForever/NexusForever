@@ -268,7 +268,8 @@ namespace NexusForever.Game.Entity
             IMatchManager matchManager,
             ICurrencyManager currencyManager,
             IGuildManager guildManager,
-            IResidenceManager residenceManager)
+            IResidenceManager residenceManager,
+            IQuestManager questManager)
             : base(movementManager)
         {
             this.messagePublisher = messagePublisher;
@@ -280,6 +281,7 @@ namespace NexusForever.Game.Entity
             CurrencyManager  = currencyManager;
             GuildManager     = guildManager;
             ResidenceManager = residenceManager;
+            QuestManager     = questManager;
         }
 
         #endregion
@@ -344,7 +346,7 @@ namespace NexusForever.Game.Entity
             DatacubeManager         = new DatacubeManager(this, model);
             MailManager             = new MailManager(this, model);
             ZoneMapManager          = new ZoneMapManager(this, model);
-            QuestManager            = new QuestManager(this, model);
+            QuestManager.Initialise(this, model);
             AchievementManager      = new CharacterAchievementManager(this, model);
             SupplySatchelManager    = new SupplySatchelManager(this, model);
             XpManager               = new XpManager(this, model);

@@ -1,20 +1,9 @@
 ﻿using NexusForever.Game.Static.Quest;
-using NexusForever.Shared;
 
 namespace NexusForever.Game.Abstract.Quest
 {
-    public interface IGlobalQuestManager : IUpdate
+    public interface IGlobalQuestManager
     {
-        /// <summary>
-        /// <see cref="DateTime"/> representing the next daily reset.
-        /// </summary>
-        DateTime NextDailyReset { get; }
-
-        /// <summary>
-        /// <see cref="DateTime"/> representing the next weekly reset.
-        /// </summary>
-        DateTime NextWeeklyReset { get; }
-
         void Initialise();
 
         /// <summary>

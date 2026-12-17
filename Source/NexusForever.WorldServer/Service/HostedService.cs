@@ -10,6 +10,7 @@ using NexusForever.Game.Abstract.Chat.Format;
 using NexusForever.Game.Abstract.Matching.Match;
 using NexusForever.Game.Abstract.Matching.Queue;
 using NexusForever.Game.Abstract.PublicEvent;
+using NexusForever.Game.Abstract.Quest.Periodic;
 using NexusForever.Game.Achievement;
 using NexusForever.Game.Character;
 using NexusForever.Game.Cinematic;
@@ -19,6 +20,7 @@ using NexusForever.Game.Guild;
 using NexusForever.Game.Housing;
 using NexusForever.Game.Map;
 using NexusForever.Game.Quest;
+using NexusForever.Game.Quest.Periodic;
 using NexusForever.Game.RBAC;
 using NexusForever.Game.Reputation;
 using NexusForever.Game.Server;
@@ -53,6 +55,7 @@ namespace NexusForever.WorldServer.Service
         private readonly IMatchManager matchManager;
         private readonly IPublicEventTemplateManager publicEventManager;
         private readonly IChatFormatManager chatFormatManager;
+        private readonly IPeriodicQuestManager periodicQuestManager;
         private readonly IWorldManager worldManager;
 
         public HostedService(
@@ -66,21 +69,23 @@ namespace NexusForever.WorldServer.Service
             IMatchManager matchManager,
             IPublicEventTemplateManager publicEventManager,
             IChatFormatManager chatFormatManager,
+            IPeriodicQuestManager periodicQuestManager,
             IWorldManager worldManager)
         {
             this.log               = log;
 
             LegacyServiceProvider.Provider = serviceProvider;
 
-            this.scriptManager      = scriptManager;
-            this.loginQueueManager  = loginQueueManager;
-            this.networkManager     = networkManager;
-            this.messageManager     = messageManager;
-            this.matchingManager    = matchingManager;
-            this.matchManager       = matchManager;
-            this.publicEventManager = publicEventManager;
-            this.chatFormatManager  = chatFormatManager;
-            this.worldManager       = worldManager;
+            this.scriptManager        = scriptManager;
+            this.loginQueueManager    = loginQueueManager;
+            this.networkManager       = networkManager;
+            this.messageManager       = messageManager;
+            this.matchingManager      = matchingManager;
+            this.matchManager         = matchManager;
+            this.publicEventManager   = publicEventManager;
+            this.chatFormatManager    = chatFormatManager;
+            this.periodicQuestManager = periodicQuestManager;
+            this.worldManager         = worldManager;
         }
 
         #endregion
@@ -126,6 +131,7 @@ namespace NexusForever.WorldServer.Service
             ItemManager.Instance.Initialise();
             GlobalSpellManager.Instance.Initialise();
             GlobalQuestManager.Instance.Initialise();
+            periodicQuestManager.Initialise();
 
             GlobalStorefrontManager.Instance.Initialise();
             ServerManager.Instance.Initialise(RealmContext.Instance.RealmId);
@@ -150,7 +156,7 @@ namespace NexusForever.WorldServer.Service
                 MapManager.Instance.Update(lastTick);
 
                 BuybackManager.Instance.Update(lastTick);
-                GlobalQuestManager.Instance.Update(lastTick);
+                periodicQuestManager.Update(lastTick);
                 GlobalGuildManager.Instance.Update(lastTick);
                 GlobalResidenceManager.Instance.Update(lastTick); // must be after guild update
 
