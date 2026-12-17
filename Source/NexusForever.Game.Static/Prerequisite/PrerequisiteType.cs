@@ -125,7 +125,7 @@
         Vital114                    = 114, // Vital requirement not met
         Unit                        = 115, // Unit requirement not met
         Stealth                     = 116, // Stealth property requirement not met
-        PublicEvent117              = 117, // Public event requirement not met
+        PublicEventMember           = 117, // Public event requirement not met
         PublicEventObjective188     = 118, // Public event objective requirement not met 
         PublicEventObjectiveObject  = 119, // Public event objective object requirement not met
         PublicEvent120              = 120, // Public event requirement not met

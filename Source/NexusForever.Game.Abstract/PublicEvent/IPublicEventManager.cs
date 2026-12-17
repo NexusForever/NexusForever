@@ -31,6 +31,11 @@ namespace NexusForever.Game.Abstract.PublicEvent
         IPublicEvent GetEvent(uint id);
 
         /// <summary>
+        /// Return if character belongs to a public event with supplied id.
+        /// </summary>
+        bool HasEvent(Identity identity, uint id);
+
+        /// <summary>
         /// Return a collection of all <see cref="IPublicEvent"/>'s on the owner <see cref="IBaseMap"/>.
         /// </summary>
         IEnumerable<IPublicEvent> GetEvents();

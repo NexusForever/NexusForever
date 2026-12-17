@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Numerics;
+using Microsoft.Extensions.Logging;
 using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Map;
@@ -130,6 +131,17 @@ namespace NexusForever.Game.PublicEvent
         public IEnumerable<IPublicEvent> GetEvents()
         {
             return publicEvents.Values;
+        }
+
+        /// <summary>
+        /// Return if character belongs to a public event with supplied id.
+        /// </summary>
+        public bool HasEvent(Identity identity, uint id)
+        {
+            if (!characters.TryGetValue(identity, out IPublicEventCharacter character))
+                return false;
+
+            return character.HasEvent(id);
         }
 
         /// <summary>

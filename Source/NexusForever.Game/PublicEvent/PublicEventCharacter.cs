@@ -39,6 +39,14 @@ namespace NexusForever.Game.PublicEvent
         }
 
         /// <summary>
+        /// Return if character belongs to a public event with supplied id.
+        /// </summary>
+        public bool HasEvent(uint id)
+        {
+            return events.ContainsKey(id);
+        }
+
+        /// <summary>
         /// Start tracking a new <see cref="IPublicEvent"/> for character.
         /// </summary>
         public void AddEvent(IPublicEvent publicEvent)
