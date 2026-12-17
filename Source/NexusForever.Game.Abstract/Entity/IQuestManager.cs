@@ -1,4 +1,5 @@
 ﻿using NexusForever.Database.Character;
+using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract.Quest;
 using NexusForever.Game.Static.Quest;
 using NexusForever.Shared;
@@ -7,6 +8,11 @@ namespace NexusForever.Game.Abstract.Entity
 {
     public interface IQuestManager : IDisposable, IDatabaseCharacter, IUpdate
     {
+        /// <summary>
+        /// Create a new <see cref="IQuestManager"/> from existing <see cref="CharacterModel"/> database model.
+        /// </summary>
+        void Initialise(IPlayer owner, CharacterModel model);
+
         void SendInitialPackets();
 
         /// <summary>

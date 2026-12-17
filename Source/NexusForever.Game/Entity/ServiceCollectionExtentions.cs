@@ -58,6 +58,7 @@ namespace NexusForever.Game.Entity
 
             sc.AddTransient<ICurrencyManager, CurrencyManager>();
             sc.AddTransient<IGuildManager, GuildManager>();
+            sc.AddTransient<IQuestManager, QuestManager>();
         }
     }
 }
