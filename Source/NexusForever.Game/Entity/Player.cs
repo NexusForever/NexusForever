@@ -303,6 +303,7 @@ namespace NexusForever.Game.Entity
 
             // managers
             CurrencyManager     = currencyManager;
+            GuildManager        = guildManager;
             ResurrectionManager = resurrectionManager;
             QuestManager        = questManager;
             GuildManager        = guildManager;

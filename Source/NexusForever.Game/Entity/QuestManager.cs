@@ -1,9 +1,11 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using NexusForever.Database.Character;
 using NexusForever.Database.Character.Model;
+using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Entity;
+using NexusForever.Game.Abstract.Prerequisite;
 using NexusForever.Game.Abstract.Quest;
-using NexusForever.Game.Prerequisite;
+using NexusForever.Game.Abstract.Quest.Periodic;
 using NexusForever.Game.Quest;
 using NexusForever.Game.Static;
 using NexusForever.Game.Static.Entity;
@@ -14,7 +16,6 @@ using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Model;
 using NexusForever.Network.World.Message.Static;
 using NexusForever.Shared;
-using NLog;
 
 namespace NexusForever.Game.Entity
 {
@@ -38,14 +39,27 @@ namespace NexusForever.Game.Entity
         #region Dependency Injection
 
         private readonly ILogger<QuestManager> log;
+
+        private readonly IGlobalQuestManager globalQuestManager;
+        private readonly IPeriodicQuestManager periodicQuestManager;
+        private readonly IDisableManager disableManager;
+        private readonly IPrerequisiteManager prerequisiteManager;
         private readonly IFactory<IQuest> questFactory;
 
         public QuestManager(
             ILogger<QuestManager> log,
+            IGlobalQuestManager globalQuestManager,
+            IPeriodicQuestManager periodicQuestManager,
+            IDisableManager disableManager,
+            IPrerequisiteManager prerequisiteManager,
             IFactory<IQuest> questFactory)
         {
-            this.log          = log;
-            this.questFactory = questFactory;
+            this.log                  = log;
+            this.globalQuestManager   = globalQuestManager;
+            this.periodicQuestManager = periodicQuestManager;
+            this.disableManager       = disableManager;
+            this.prerequisiteManager  = prerequisiteManager;
+            this.questFactory         = questFactory;
         }
 
         #endregion
@@ -62,7 +76,7 @@ namespace NexusForever.Game.Entity
 
             foreach (CharacterQuestModel questModel in model.Quest)
             {
-                IQuestInfo info = GlobalQuestManager.Instance.GetQuestInfo(questModel.QuestId);
+                IQuestInfo info = globalQuestManager.GetQuestInfo(questModel.QuestId);
                 if (info == null)
                 {
                     log.LogError($"Player {player.CharacterId} has an invalid quest {questModel.QuestId}!");
@@ -147,6 +161,7 @@ namespace NexusForever.Game.Entity
             DateTime now = DateTime.UtcNow;
             player.Session.EnqueueMessageEncrypted(new ServerQuestInit
             {
+                DailyRandomSeed = periodicQuestManager.CurrentRotation.Seed,
                 Completed = completedQuests.Values
                     .Select(q => new ServerQuestInit.QuestComplete
                     {
@@ -237,11 +252,11 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public void QuestMention(ushort questId)
         {
-            IQuestInfo info = GlobalQuestManager.Instance.GetQuestInfo(questId);
+            IQuestInfo info = globalQuestManager.GetQuestInfo(questId);
             if (info == null)
                 throw new ArgumentException($"Invalid quest {questId}!");
 
-            if (DisableManager.Instance.IsDisabled(DisableType.Quest, questId))
+            if (disableManager.IsDisabled(DisableType.Quest, questId))
             {
                 player.SendSystemMessage($"Unable to add quest {questId} because it is disabled.");
                 return;
@@ -278,11 +293,11 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public void QuestAdd(ushort questId, IItem item)
         {
-            IQuestInfo info = GlobalQuestManager.Instance.GetQuestInfo(questId);
+            IQuestInfo info = globalQuestManager.GetQuestInfo(questId);
             if (info == null)
                 throw new ArgumentException($"Invalid quest {questId}!");
 
-            if (DisableManager.Instance.IsDisabled(DisableType.Quest, questId))
+            if (disableManager.IsDisabled(DisableType.Quest, questId))
             {
                 player.SendSystemMessage($"Unable to add quest {questId} because it is disabled.");
                 return;
@@ -300,13 +315,15 @@ namespace NexusForever.Game.Entity
             // if quest has already been completed make sure it's repeatable and the reset period has elapsed
             if (quest?.State == QuestState.Completed)
             {
-                if (info.Entry.QuestRepeatPeriodEnum == 0u)
+                if (info.Entry.QuestRepeatPeriodEnum == QuestRepeatPeriod.None)
                     throw new QuestException($"Player {player.CharacterId} tried to start quest {info.Entry.Id} which they have already completed!");
 
                 DateTime? resetTime = GetQuest((ushort)info.Entry.Id, GetQuestFlags.Completed).Reset;
                 if (DateTime.UtcNow < resetTime)
                     throw new QuestException($"Player {player.CharacterId} tried to start quest {info.Entry.Id} which hasn't reset yet!");
             }
+
+            ValidatePeriodicQuest(info);
 
             if (item != null)
             {
@@ -318,9 +335,9 @@ namespace NexusForever.Game.Entity
             else
             {
                 // make sure the player is in range of a quest giver or they are eligible for a communicator message that starts the quest
-                if (!GlobalQuestManager.Instance.GetQuestGivers((ushort)info.Entry.Id)
+                if (!globalQuestManager.GetQuestGivers((ushort)info.Entry.Id)
                         .Any(c => player.GetVisibleCreature<WorldEntity>(c).Any())
-                    && !GlobalQuestManager.Instance.GetQuestCommunicatorMessages((ushort)info.Entry.Id)
+                    && !globalQuestManager.GetQuestCommunicatorMessages((ushort)info.Entry.Id)
                         .Any(m => m.Meets(player)))
                     throw new QuestException($"Player {player.CharacterId} tried to start quest {info.Entry.Id} without quest giver!");
             }
@@ -331,6 +348,37 @@ namespace NexusForever.Game.Entity
                 throw new QuestException($"Player {player.CharacterId} tried to start quest {info.Entry.Id} without meeting the prerequisites!");
 
             QuestAdd(info);
+        }
+
+        private void ValidatePeriodicQuest(IQuestInfo info)
+        {
+            if (info.Entry.QuestRepeatPeriodEnum == QuestRepeatPeriod.None)
+                return;
+
+            PeriodicQuestGroupEntry entry = info.PeriodicQuestGroupEntry;
+            if (entry == null || entry.ContractTypeEnum != 0)
+                return;
+
+            IPeriodicQuestRotationGroup group = periodicQuestManager.CurrentRotation.GetGroup(entry.Id);
+            if (group == null || !group.IsValidQuest(info))
+                throw new QuestException($"Quest {info.Entry.Id} is not in the current periodic offer.");
+
+            if (entry.MaxPeriodicQuestsAllowed >= group.Count)
+                return;
+
+            DateTime now = DateTime.UtcNow;
+
+            uint count = 0;
+            foreach (uint questId in group.GetOffers())
+            {
+                IQuest quest = GetQuest((ushort)questId);
+                if (quest?.State is QuestState.Accepted or QuestState.Achieved
+                    || quest?.State == QuestState.Completed && now < quest.Reset)
+                    count++;
+            }
+
+            if (count >= entry.MaxPeriodicQuestsAllowed)
+                throw new QuestException($"Player {player.CharacterId} has reached the limit for periodic quest group {group.Id}.");
         }
 
         private bool MeetsPrerequisites(IQuestInfo info)
@@ -358,7 +406,7 @@ namespace NexusForever.Game.Entity
                     return false;
             }
 
-            if (info.Entry.PrerequisiteId != 0u && !PrerequisiteManager.Instance.Meets(player, info.Entry.PrerequisiteId))
+            if (info.Entry.PrerequisiteId != 0u && !prerequisiteManager.Meets(player, info.Entry.PrerequisiteId))
                 return false;
 
             if (!info.IsContract())
@@ -417,7 +465,7 @@ namespace NexusForever.Game.Entity
 
             quest.Initialise(player, info);
             activeQuests.Add((ushort)info.Entry.Id, quest);
-            
+
             log.LogTrace($"Accepted new quest {info.Entry.Id}.");
         }
 
@@ -452,7 +500,7 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public void QuestRetry(ushort questId)
         {
-            IQuestInfo info = GlobalQuestManager.Instance.GetQuestInfo(questId);
+            IQuestInfo info = globalQuestManager.GetQuestInfo(questId);
             if (info == null)
                 throw new ArgumentException($"Invalid quest {questId}!");
 
@@ -471,7 +519,7 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public void QuestAbandon(ushort questId)
         {
-            if (GlobalQuestManager.Instance.GetQuestInfo(questId) == null)
+            if (globalQuestManager.GetQuestInfo(questId) == null)
                 throw new ArgumentException($"Invalid quest {questId}!");
 
             IQuest quest = GetQuest(questId, GetQuestFlags.Active | GetQuestFlags.Inactive);
@@ -517,7 +565,7 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public void QuestAchieve(ushort questId)
         {
-            if (GlobalQuestManager.Instance.GetQuestInfo(questId) == null)
+            if (globalQuestManager.GetQuestInfo(questId) == null)
                 throw new ArgumentException($"Invalid quest {questId}!");
 
             IQuest quest = GetQuest(questId);
@@ -536,7 +584,7 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public void QuestAchieveObjective(ushort questId, byte index)
         {
-            if (GlobalQuestManager.Instance.GetQuestInfo(questId) == null)
+            if (globalQuestManager.GetQuestInfo(questId) == null)
                 throw new ArgumentException($"Invalid quest {questId}!");
 
             IQuest quest = GetQuest(questId);
@@ -558,11 +606,11 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public void QuestComplete(ushort questId, ushort reward, bool communicator)
         {
-            IQuestInfo info = GlobalQuestManager.Instance.GetQuestInfo(questId);
+            IQuestInfo info = globalQuestManager.GetQuestInfo(questId);
             if (info == null)
                 throw new ArgumentException($"Invalid quest {questId}!");
 
-            if (DisableManager.Instance.IsDisabled(DisableType.Quest, questId))
+            if (disableManager.IsDisabled(DisableType.Quest, questId))
             {
                 player.SendSystemMessage($"Unable to complete quest {questId} because it is disabled.");
                 return;
@@ -591,7 +639,7 @@ namespace NexusForever.Game.Entity
             }
             else
             {
-                if (!GlobalQuestManager.Instance.GetQuestReceivers(questId).Any(c => player.GetVisibleCreature<WorldEntity>(c).Any()))
+                if (!globalQuestManager.GetQuestReceivers(questId).Any(c => player.GetVisibleCreature<WorldEntity>(c).Any()))
                     throw new QuestException($"Player {player.CharacterId} tried to complete quest {questId} without any quest receiver!");
             }
 
@@ -629,7 +677,7 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public void QuestIgnore(ushort questId, bool ignored)
         {
-            IQuestInfo questInfo = GlobalQuestManager.Instance.GetQuestInfo(questId);
+            IQuestInfo questInfo = globalQuestManager.GetQuestInfo(questId);
             if (questInfo == null)
                 throw new ArgumentException($"Invalid quest {questId}!");
 
@@ -652,7 +700,7 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public void QuestTrack(ushort questId, bool tracked)
         {
-            if (GlobalQuestManager.Instance.GetQuestInfo(questId) == null)
+            if (globalQuestManager.GetQuestInfo(questId) == null)
                 throw new ArgumentException($"Invalid quest {questId}!");
 
             IQuest quest = GetQuest(questId, GetQuestFlags.Active);
@@ -675,7 +723,7 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public void QuestShare(ushort questId)
         {
-            IQuestInfo info = GlobalQuestManager.Instance.GetQuestInfo(questId);
+            IQuestInfo info = globalQuestManager.GetQuestInfo(questId);
             if (info == null)
                 throw new ArgumentException($"Invalid quest {questId}!");
 

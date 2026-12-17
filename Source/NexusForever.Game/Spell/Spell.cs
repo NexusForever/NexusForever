@@ -392,7 +392,6 @@ namespace NexusForever.Game.Spell
 
         protected CastResult CheckResourceConditions()
         {
-            return CastResult.Ok;
             if (Caster is not IPlayer player)
                 return CastResult.Ok;
 

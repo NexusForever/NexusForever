@@ -2,6 +2,7 @@
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Quest;
 using NexusForever.Game.Entity;
+using NexusForever.Game.Quest.Periodic;
 using NexusForever.Shared;
 
 namespace NexusForever.Game.Quest
@@ -10,6 +11,8 @@ namespace NexusForever.Game.Quest
     {
         public static void AddGameQuest(this IServiceCollection sc)
         {
+            sc.AddGameQuestPeriodic();
+
             sc.AddSingletonLegacy<IGlobalQuestManager, GlobalQuestManager>();
 
             sc.AddTransient<IQuestManager, QuestManager>();
