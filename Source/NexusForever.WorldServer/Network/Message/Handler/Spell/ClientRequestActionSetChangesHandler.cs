@@ -30,7 +30,7 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
             // Atomic handling of this message is necessary to leave the action set in a consistent state,
             // so the whole request is worked out and judged against the state as it stands.
 
-            // There is a refusal for a commit (Code 18) that arrives while an earlier one from the same
+            // There is a refusal for a commit (Code 38) that arrives while an earlier one from the same
             // client is still being answered, and nothing here can meet it: a commit is handled to
             // completion before the next message of that session is read, so a commit of this
             // session is never in flight while this runs and the case cannot arise.
@@ -137,9 +137,10 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
         private LimitedActionSetResult Plan(IPlayer player, IActionSet actionSet,
             ClientRequestActionSetChanges request, Dictionary<uint, byte> tiers, List<ushort> newAmps)
         {
-            // TODO: the content of a slot is still unchecked - whether the character owns the
-            // ability, whether it is unlocked in that spec, its level and Spell4TierRequirements,
-            // its tag, and the PvP and dead cases all have result codes of their own
+            // TODO: beyond the two BadSpellInActionSet cases below a slot's content is not judged -
+            // a class ability the character does not own, its level and Spell4TierRequirements,
+            // its tag, and the PvP and dead cases all have result codes of their own and are let
+            // through
 
             // the action bar is fixed in combat, its slots and its tiers alike
             if (player.InCombat)
@@ -157,13 +158,21 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
                     slots[shortcut.Location] = shortcut.ObjectId;
             }
 
+            // the abilities the request puts into a slot that did not already hold them
+            var added = new List<uint>();
+
             for (UILocation i = 0; i < (UILocation)request.Actions.Count; i++)
             {
+                slots.TryGetValue(i, out uint before);
                 slots.Remove(i);
 
                 uint spell4BaseId = request.Actions[(int)i];
                 if (spell4BaseId != 0u)
+                {
                     slots[i] = spell4BaseId;
+                    if (spell4BaseId != before)
+                        added.Add(spell4BaseId);
+                }
             }
 
             // an ability in two slots is not something the action set can hold: it is read by
@@ -171,6 +180,20 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
             // the points it accounts for questions with two answers
             if (slots.Values.Distinct().Count() != slots.Count)
                 return LimitedActionSetResult.DuplicateSpell;
+
+            // only a newly slotted ability is judged here, so a bar that already holds one keeps
+            // it. A prerequisite gated ability (an AMP grant) cannot go onto the bar of a spec whose
+            // gate is not met, the state the client was last told, not the AMP selection this
+            // request adds. A path ability cannot go on while this spec has it at tier 0, which
+            // includes one the character does not have at all
+            foreach (uint spell4BaseId in added)
+            {
+                if (!spellManager.IsAbilityUnlocked(spell4BaseId, specIndex))
+                    return LimitedActionSetResult.BadSpellInActionSet;
+
+                if (IsPathAbility(spell4BaseId) && spellManager.GetEffectiveTier(spell4BaseId, specIndex) == 0)
+                    return LimitedActionSetResult.BadSpellInActionSet;
+            }
 
             // the tier each ability is asked for, the last of two entries naming one ability
             // winning as it does when the entries are applied in order
@@ -218,6 +241,15 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
                 return LimitedActionSetResult.InsufficientAbilityPoints;
 
             return LimitedActionSetResult.Ok;
+        }
+
+        /// <summary>
+        /// Whether supplied base spell is one of the path abilities, by its spell type.
+        /// </summary>
+        private bool IsPathAbility(uint spell4BaseId)
+        {
+            string enumName = spellInfoManager.GetSpellBaseInfo(spell4BaseId)?.SpellType?.EnumName;
+            return enumName != null && enumName.StartsWith("Path"); // TODO: this is a hack, fix this when Paths are properly implemented
         }
 
         /// <summary>
