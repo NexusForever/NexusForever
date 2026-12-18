@@ -14,7 +14,8 @@ namespace NexusForever.Game.Spell.Target.Explicit
             // Add Targeted Entity with the appropriate SpellEffectTargetFlags.
             if (context.Spell.Parameters.PrimaryTargetId > 0)
             {
-                IUnitEntity explicitTargetEntity = context.Spell.Caster.GetVisible<IUnitEntity>(context.Spell.Parameters.PrimaryTargetId);
+                // TODO: this needs a larger investigation, should spells be able to target entities that aren't a unit?
+                IUnitEntity explicitTargetEntity = context.Spell.Caster.GetVisible<IWorldEntity>(context.Spell.Parameters.PrimaryTargetId) as IUnitEntity;
                 if (explicitTargetEntity != null)
                     context.SpellTargets.AddTarget(SpellEffectTargetFlags.ExplicitTarget, explicitTargetEntity);
             }

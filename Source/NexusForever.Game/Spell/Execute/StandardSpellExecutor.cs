@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Numerics;
+using Microsoft.Extensions.Logging;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Prerequisite;
 using NexusForever.Game.Abstract.Spell;
@@ -156,14 +157,10 @@ namespace NexusForever.Game.Spell.Execute
 
         private void SendSpellGo()
         {
-            ISpellTarget primaryTarget = spellTargetSelectorContext.SpellTargets
-                .GetTargets(SpellEffectTargetFlags.ExplicitTarget)
-                .Single();
-
             var serverSpellGo = new ServerSpellGo
             {
                 ServerUniqueId     = executorContext.Spell.CastingId,
-                PrimaryDestination = new Position(primaryTarget.Entity.Position),
+                PrimaryDestination = new Position(GetPrimaryDestination()),
                 Phase              = executorContext.Spell.Phase
             };
 
@@ -194,6 +191,22 @@ namespace NexusForever.Game.Spell.Execute
             }
 
             executorContext.Spell.Caster.EnqueueToVisible(serverSpellGo, true);
+        }
+
+        private Vector3 GetPrimaryDestination()
+        {
+            if (executorContext.Spell.Parameters.TargetPosition != null)
+                return executorContext.Spell.Parameters.TargetPosition.Vector;
+
+            ISpellTarget primaryTarget = spellTargetSelectorContext.SpellTargets
+                .GetTargets(SpellEffectTargetFlags.ExplicitTarget)
+                .SingleOrDefault();
+            if (primaryTarget != null)
+                return primaryTarget.Entity.Position;
+
+            // executorContext.Spell.Parameters.PositionalUnitId??
+
+            return executorContext.Spell.Caster.Position;
         }
     }
 }
