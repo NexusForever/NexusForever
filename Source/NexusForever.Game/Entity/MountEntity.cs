@@ -45,7 +45,7 @@ namespace NexusForever.Game.Entity
             Rotation         = owner.Rotation;
             Position         = owner.Position;
 
-            CreateFlags |= EntityCreateFlag.SpawnAnimation;
+            CreateFlags |= EntityCreateFlag.UseDefaultBirthSequence;
         }
 
         protected override IEntityModel BuildEntityModel()
@@ -66,12 +66,12 @@ namespace NexusForever.Game.Entity
             };
         }
 
-        public override void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
+        protected override void OnAddToMap()
         {
-            base.OnAddToMap(map, guid, vector);
+            CreateFlags &= ~EntityCreateFlag.UseDefaultBirthSequence;
+            CreateFlags |= EntityCreateFlag.Immediate;
 
-            CreateFlags &= ~EntityCreateFlag.SpawnAnimation;
-            CreateFlags |= EntityCreateFlag.NoSpawnAnimation;
+            base.OnAddToMap();
         }
 
         protected override void OnPassengerAdd(IPlayer player, VehicleSeatType seatType, byte seatPosition)

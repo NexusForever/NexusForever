@@ -5,12 +5,17 @@ namespace NexusForever.Game.Abstract.PublicEvent
 {
     public interface IPublicEventCharacter
     {
-        ulong CharacterId { get; }
+        Identity Identity { get; }
 
         /// <summary>
         /// Initialise <see cref="IPublicEventCharacter"/> information for <see cref="IPlayer"/>.
         /// </summary>
         void Initialise(IPlayer player);
+
+        /// <summary>
+        /// Return if character belongs to a public event with supplied id.
+        /// </summary>
+        bool HasEvent(uint id);
 
         /// <summary>
         /// Start tracking a new <see cref="IPublicEvent"/> for character.

@@ -4,8 +4,8 @@ using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Effect;
 using NexusForever.Game.Abstract.Spell.Effect.Data;
-using NexusForever.Game.Abstract.Spell.Target;
-using NexusForever.Game.Static.Account;
+using NexusForever.Game.Abstract.Spell.Execute;
+using NexusForever.Game.Static.AccountInventory;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Spell;
 using NexusForever.Game.Static.Spell.Effect;
@@ -36,12 +36,12 @@ namespace NexusForever.Game.Spell.Effect.Handler
         /// <summary>
         /// Handle <see cref="ISpell"/> effect apply on <see cref="IUnitEntity"/> target.
         /// </summary>
-        public SpellEffectExecutionResult Apply(ISpellExecutionContext executionContext, IUnitEntity target, ISpellTargetEffectInfo info, ISpellEffectDefaultData data)
+        public SpellEffectExecutionResult Apply(ISpellEffectExecutorContext executorContext, IUnitEntity target, ISpellEffectDefaultData data)
         {
-            if (executionContext.Spell.Parameters.TaxiNode == null)
+            if (executorContext.SpellExecutorContext.Spell.Parameters.TaxiNode == null)
                 return SpellEffectExecutionResult.Ok;
 
-            TaxiNodeEntry taxiNodeEntry = gameTableManager.TaxiNode.GetEntry(executionContext.Spell.Parameters.TaxiNode.Value);
+            TaxiNodeEntry taxiNodeEntry = gameTableManager.TaxiNode.GetEntry(executorContext.SpellExecutorContext.Spell.Parameters.TaxiNode.Value);
             if (taxiNodeEntry == null)
                 return SpellEffectExecutionResult.Ok;
 
@@ -61,7 +61,7 @@ namespace NexusForever.Game.Spell.Effect.Handler
 
             if (player.SpellManager.GetSpellCooldown(spellEntry.Dataint0) > 0d)
             {
-                ulong? serviceTokenPrice = rapidTransportCostCalculator.CalculateServiceTokenCost(executionContext.Spell.Parameters.TaxiNode.Value);
+                ulong? serviceTokenPrice = rapidTransportCostCalculator.CalculateServiceTokenCost(executorContext.SpellExecutorContext.Spell.Parameters.TaxiNode.Value);
                 if (serviceTokenPrice == null)
                     return SpellEffectExecutionResult.Ok;
 
@@ -72,7 +72,7 @@ namespace NexusForever.Game.Spell.Effect.Handler
             }
             else
             {
-                ulong? creditPrice = rapidTransportCostCalculator.CalculateCreditCost(executionContext.Spell.Parameters.TaxiNode.Value, player.Map.Entry.Id, player.Position);
+                ulong? creditPrice = rapidTransportCostCalculator.CalculateCreditCost(executorContext.SpellExecutorContext.Spell.Parameters.TaxiNode.Value, player.Map.Entry.Id, player.Position);
                 if (creditPrice == null)
                     return SpellEffectExecutionResult.Ok;
 

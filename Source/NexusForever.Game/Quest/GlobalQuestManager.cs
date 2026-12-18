@@ -13,16 +13,6 @@ namespace NexusForever.Game.Quest
     {
         private static readonly ILogger log = LogManager.GetCurrentClassLogger();
 
-        /// <summary>
-        /// <see cref="DateTime"/> representing the next daily reset.
-        /// </summary>
-        public DateTime NextDailyReset { get; private set; }
-
-        /// <summary>
-        /// <see cref="DateTime"/> representing the next weekly reset.
-        /// </summary>
-        public DateTime NextWeeklyReset { get; private set; }
-
         private ImmutableDictionary<ushort, IQuestInfo> questInfoStore;
         private ImmutableDictionary<ushort, ImmutableList<uint>> questGiverStore;
         private ImmutableDictionary<ushort, ImmutableList<uint>> questReceiverStore;
@@ -35,7 +25,6 @@ namespace NexusForever.Game.Quest
         {
             Stopwatch sw = Stopwatch.StartNew();
 
-            CalculateResetTimes(); 
             InitialiseQuestInfo();
             InitialiseQuestRelations();
 
@@ -44,18 +33,6 @@ namespace NexusForever.Game.Quest
             InitialiseCommunicatorQuestStateTriggers();
 
             log.Info($"Cached {questInfoStore.Count} quests in {sw.ElapsedMilliseconds}ms.");
-        }
-
-        private void CalculateResetTimes()
-        {
-            DateTime now = DateTime.UtcNow;
-            var resetTime = new DateTime(now.Year, now.Month, now.Day, 10, 0, 0);
-
-            // calculate daily reset (every day 10AM UTC)
-            NextDailyReset = resetTime.AddDays(1);
-
-            // calculate weekly reset (every tuesday 10AM UTC)
-            NextWeeklyReset = resetTime.AddDays((DayOfWeek.Tuesday - now.DayOfWeek + 7) % 7);
         }
 
         private void InitialiseQuestInfo()
@@ -149,16 +126,6 @@ namespace NexusForever.Game.Quest
             }
 
             communicatorQuestStateTriggerStore = builder.ToImmutableDictionary(e => e.Key, e => e.Value.ToImmutableList());
-        }
-
-        public void Update(double lastTick)
-        {
-            DateTime now = DateTime.UtcNow;
-            if (NextDailyReset <= now)
-                NextDailyReset = NextDailyReset.AddDays(1);
-
-            if (NextWeeklyReset <= now)
-                NextWeeklyReset = NextWeeklyReset.AddDays(7);
         }
 
         /// <summary>

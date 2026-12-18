@@ -3,7 +3,7 @@ using NexusForever.Network.World.Message.Static;
 
 namespace NexusForever.Game.Abstract.Map
 {
-    public delegate void OnAddDelegate(IBaseMap map, uint guid, Vector3 vector);
+    public delegate void OnAddDelegate();
 
     public delegate void OnGenericErrorDelegate(GenericError error);
 

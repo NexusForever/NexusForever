@@ -58,7 +58,7 @@ namespace NexusForever.Game.Entity
             Faction1 = owner.Faction1;
             Faction2 = owner.Faction2;
 
-            CreateFlags |= EntityCreateFlag.NoSpawnAnimation;
+            CreateFlags |= EntityCreateFlag.UseDefaultBirthSequence;
 
             SetBaseProperty(Property.BaseHealth, 101.0f);
 
@@ -85,9 +85,9 @@ namespace NexusForever.Game.Entity
         /// <summary>
         /// Invoked when <see cref="IGhostEntity"/> is added to <see cref="IBaseMap"/>.
         /// </summary>
-        public override void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
+        protected override void OnAddToMap()
         {
-            base.OnAddToMap(map, guid, vector);
+            base.OnAddToMap();
 
             IPlayer owner = GetVisible<IPlayer>(OwnerGuid);
             if (owner == null)
@@ -98,7 +98,7 @@ namespace NexusForever.Game.Entity
 
             owner.SetControl(this);
 
-            ResurrectionType type = map.GetResurrectionType();
+            ResurrectionType type = Map.GetResurrectionType();
             owner.ResurrectionManager.ShowResurrection(type, null, null);
         }
     }

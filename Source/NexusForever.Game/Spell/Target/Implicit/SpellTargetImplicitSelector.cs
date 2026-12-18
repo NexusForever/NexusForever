@@ -1,56 +1,60 @@
-﻿using System.Numerics;
-using NexusForever.Game.Abstract.Entity;
-using NexusForever.Game.Abstract.Map.Search;
-using NexusForever.Game.Abstract.Spell;
-using NexusForever.Game.Abstract.Spell.Info;
+﻿using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Abstract.Spell.Target.Implicit;
+using NexusForever.Game.Abstract.Spell.Target.Implicit.Filter;
+using NexusForever.Game.Static.Spell;
+using NexusForever.Shared;
 
 namespace NexusForever.Game.Spell.Target.Implicit
 {
-    public class SpellTargetImplicitSelector : ISpellTargetImplicitSelector
+    internal class SpellTargetImplicitSelector : ISpellTargetSelector
     {
-        private IUnitEntity caster;
-        private Vector3 initialPosition;
-        private ISpellInfo info;
-
         #region Dependency Injection
 
-        private readonly ISearchCheckSpellTargetImplicit searchCheck;
+        private readonly ISpellTargetImplicitSearcher spellTargetImplicitSearcher;
+        private readonly ISpellTargetImplicitConstraintFilter spellTargetImplicitConstraintFilter;
+        private readonly IFactory<ISpellTargetImplicitTelegraphFilter> spellTargetImplicitTelegraphFilterFactory;
 
         public SpellTargetImplicitSelector(
-            ISearchCheckSpellTargetImplicit searchCheck)
+            ISpellTargetImplicitSearcher spellTargetImplicitSearcher,
+            ISpellTargetImplicitConstraintFilter spellTargetImplicitConstraintFilter,
+            IFactory<ISpellTargetImplicitTelegraphFilter> spellTargetImplicitTelegraphFilterFactory)
         {
-            this.searchCheck = searchCheck;
+            this.spellTargetImplicitSearcher = spellTargetImplicitSearcher;
+            this.spellTargetImplicitConstraintFilter = spellTargetImplicitConstraintFilter;
+            this.spellTargetImplicitTelegraphFilterFactory = spellTargetImplicitTelegraphFilterFactory;
         }
 
         #endregion
 
-        public void Initialise(IUnitEntity caster, ISpellParameters parameters)
+        public void SelectTargets(ISpellTargetSelectorContext context)
         {
-            if (this.caster != null)
-                throw new InvalidOperationException();
+            // TODO: this might not be entirely correct, research this more...
+            if (context.Spell.Parameters.SpellInfo.BaseInfo.TargetMechanics.TargetType
+                is SpellTargetMechanicType.Self
+                or SpellTargetMechanicType.PrimaryTarget)
+                return;
 
-            this.caster = caster;
-            info = parameters.SpellInfo;
+            var implicitTargets = new List<ISpellTargetImplicit>();
 
-            initialPosition = caster.Position;
-            if (parameters.PositionalUnitId > 0)
+            // Targeting First Pass: Do Basic Checks to get targets for spell as needed, nearby.
+            spellTargetImplicitSearcher.Initialise(context.Spell.Caster, context.Spell.Parameters);
+            spellTargetImplicitSearcher.SelectTargets(implicitTargets);
+
+            foreach (ITelegraph telegraph in context.Telegraphs)
             {
-                IWorldEntity positionalUnit = caster.GetVisible<IWorldEntity>(parameters.PositionalUnitId);
-                if (positionalUnit == null)
-                    throw new InvalidOperationException();
-
-                initialPosition = positionalUnit.Position;
+                ISpellTargetImplicitTelegraphFilter telegraphFilter = spellTargetImplicitTelegraphFilterFactory.Resolve();
+                telegraphFilter.Initialise(telegraph, context.Spell.Caster);
+                telegraphFilter.Filter(implicitTargets);
             }
 
-            searchCheck.Initialise(caster, initialPosition, info.Entry.TargetMaxRange, info.BaseInfo.TargetMechanics.Flags);
-        }
+            spellTargetImplicitConstraintFilter.Initialise(context.Spell.Parameters.SpellInfo.AoeTargetConstraints);
+            spellTargetImplicitConstraintFilter.Filter(implicitTargets);
 
-        public void SelectTargets(List<ISpellTargetImplicit> implicitTargets)
-        {
-            // TODO: Use Target Type to calculate positions
-            foreach (IUnitEntity target in caster.Map.Search(initialPosition, info.Entry.TargetMaxRange, searchCheck))
-                implicitTargets.Add(new SpellTargetImplicit(target, Vector3.Distance(caster.Position, target.Position)));
+            // add targets...
+            foreach (ISpellTargetImplicit implicitTarget in implicitTargets)
+                if (implicitTarget.Result == null)
+                    context.SpellTargets.AddTarget(SpellEffectTargetFlags.ImplicitTarget, implicitTarget.Entity);
         }
     }
 }

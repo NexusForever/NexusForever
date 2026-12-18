@@ -11,18 +11,16 @@ namespace NexusForever.Game.CSI
     {
         private static readonly ILogger log = LogManager.GetCurrentClassLogger();
 
-        public uint ClientUniqueId { get; private set; } = 0;
         public IWorldEntity ActivateUnit { get; private set; } = null;
         public CSIType CsiType { get; private set; } = CSIType.Interaction;
         public ClientSideInteractionEntry Entry { get; private set; }
 
         private IPlayer Owner { get; set; } = null;
 
-        public ClientSideInteraction(IPlayer owner, IWorldEntity activateUnit, uint clientUniqueId)
+        public ClientSideInteraction(IPlayer owner, IWorldEntity activateUnit)
         {
             Owner = owner;
             ActivateUnit = activateUnit;
-            ClientUniqueId = clientUniqueId;
         }
 
         public void TriggerReady()

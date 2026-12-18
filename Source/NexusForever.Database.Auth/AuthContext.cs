@@ -1042,6 +1042,26 @@ namespace NexusForever.Database.Auth
                     },
                     new PermissionModel
                     {
+                        Id   = 126,
+                        Name = "Category: Event"
+                    },
+                    new PermissionModel
+                    {
+                        Id   = 127,
+                        Name = "Category: EventLiveEvent"
+                    },
+                    new PermissionModel
+                    {
+                        Id   = 128,
+                        Name = "Command: EventLiveEventStart"
+                    },
+                    new PermissionModel
+                    {
+                        Id   = 129,
+                        Name = "Command: EventLiveEventStop"
+                    },
+                    new PermissionModel
+                    {
                         Id   = 10000,
                         Name = "Other: InstantLogout"
                     },

@@ -3,7 +3,8 @@
     [Flags]
     public enum SpellEffectFlags
     {
-        None       = 0x00,
-        CancelOnly = 0x02,
+        None        = 0x00,
+        TravelDelay = 0x01,
+        CancelOnly  = 0x02,
     }
 }

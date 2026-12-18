@@ -12,6 +12,11 @@ namespace NexusForever.Game.Abstract.Spell
         ISpellInfo RootSpellInfo { get; set; }
         bool UserInitiatedSpellCast { get; set; }
         uint PrimaryTargetId { get; set; }
+
+        /// <summary>
+        /// Unique id the client assigned to this cast request, or 0 when the cast did not come from a client message.
+        /// </summary>
+        uint ClientSpellCastUniqueId { get; set; }
         Position TargetPosition { get; set; }
         uint PositionalUnitId { get; set; }
         ushort? TaxiNode { get; set; }
@@ -20,8 +25,8 @@ namespace NexusForever.Game.Abstract.Spell
         bool IsProxy { get; set; }
         bool ForceCancelOnly { get; set; }
         IClientSideInteraction ClientSideInteraction { get; set; }
-        Action<ISpellParameters> CompleteAction { get; set; }
         int CastTimeOverride { get; set; }
         double CooldownOverride { get; set; }
+        ulong? ConsumeItemGuid { get; set; }
     }
 }

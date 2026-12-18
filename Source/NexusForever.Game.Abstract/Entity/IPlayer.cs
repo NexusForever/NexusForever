@@ -4,14 +4,15 @@ using NexusForever.Database.Character;
 using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract.Account;
 using NexusForever.Game.Abstract.Achievement;
+using NexusForever.Game.Abstract.ActionBar;
 using NexusForever.Game.Abstract.Guild;
 using NexusForever.Game.Abstract.Housing;
 using NexusForever.Game.Abstract.Map;
 using NexusForever.Game.Abstract.Map.Lock;
 using NexusForever.Game.Abstract.Reputation;
 using NexusForever.Game.Static.Entity;
+using NexusForever.Game.Static.Option;
 using NexusForever.Game.Static.PVP;
-using NexusForever.Game.Static.Setting;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.Session;
 using NexusForever.Network.World.Message.Static;
@@ -29,7 +30,7 @@ namespace NexusForever.Game.Abstract.Entity
         Race Race { get; set; }
         Class Class { get; }
         CharacterFlag Flags { get; set; }
-        Static.Entity.Path Path { get; set; }
+        Static.PlayerPath.Path Path { get; set; }
         DateTime PathActivatedTime { get; }
         InputSets InputKeySet { get; set; }
 
@@ -94,6 +95,7 @@ namespace NexusForever.Game.Abstract.Entity
         ILogoutManager LogoutManager { get; }
         IAppearanceManager AppearanceManager { get; }
         IResurrectionManager ResurrectionManager { get; }
+        IActionBarManager ActionBarManager { get; }
 
         IVendorInfo SelectedVendorInfo { get; set; }
 

@@ -63,9 +63,9 @@ namespace NexusForever.Game.Entity
         /// <summary>
         /// Invoked when <see cref="IPickupEntity"/> is added to <see cref="IBaseMap"/>.
         /// </summary>
-        public override void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
+        protected override void OnAddToMap()
         {
-            base.OnAddToMap(map, guid, vector);
+            base.OnAddToMap();
 
             if (SummonerGuid == null)
                 return;
@@ -73,7 +73,7 @@ namespace NexusForever.Game.Entity
             //CastSpell(Spell.DefaultDisarmKnockback, spellParameterFactory.Resolve());
 
             // TODO: remove once forced movement is implemented, should use spell instead, parameters stolen out of spell effect
-            Vector3 position = vector.GetPoint2D((float)Random.Shared.NextDouble() * (MathF.PI * 2f), 15f);
+            Vector3 position = Position.GetPoint2D((float)Random.Shared.NextDouble() * (MathF.PI * 2f), 15f);
             MovementManager.SetPositionProjectile(400, 100f, position);
 
             ISpellParameters parameters = spellParameterFactory.Resolve();

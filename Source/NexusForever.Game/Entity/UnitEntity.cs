@@ -18,8 +18,7 @@ using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Model;
-using NexusForever.Network.World.Message.Model.Shared;
-using NexusForever.Network.World.Message.Static;
+using NexusForever.Network.World.Message.Model.Spell;
 using NexusForever.Script;
 using NexusForever.Script.Template;
 using NexusForever.Script.Template.Collection;
@@ -292,6 +291,14 @@ namespace NexusForever.Game.Entity
         /// <summary>
         /// Return <see cref="ISpell"/> with the supplied spell id.
         /// </summary>
+        public ISpell GetSpellBySpellId<T>(T spellId) where T : Enum
+        {
+            return GetSpellBySpellId(spellId.As<T, uint>());
+        }
+
+        /// <summary>
+        /// Return <see cref="ISpell"/> with the supplied spell id.
+        /// </summary>
         public ISpell GetSpellBySpellId(uint spellId)
         {
             return spells.Values.SingleOrDefault(s => s.Spell4Id == spellId);
@@ -406,25 +413,8 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public void CastSpell(ISpellParameters parameters)
         {
-            if (!IsAlive)
-                return;
-
             if (parameters == null)
                 throw new ArgumentNullException();
-
-            if (DisableManager.Instance.IsDisabled(DisableType.BaseSpell, parameters.SpellInfo.BaseInfo.Entry.Id))
-            {
-                if (this is IPlayer player)
-                    player.SendSystemMessage($"Unable to cast base spell {parameters.SpellInfo.BaseInfo.Entry.Id} because it is disabled.");
-                return;
-            }
-
-            if (DisableManager.Instance.IsDisabled(DisableType.Spell, parameters.SpellInfo.Entry.Id))
-            {
-                if (this is IPlayer player)
-                    player.SendSystemMessage($"Unable to cast spell {parameters.SpellInfo.Entry.Id} because it is disabled.");
-                return;
-            }
 
             if (parameters.UserInitiatedSpellCast)
             {
@@ -432,13 +422,22 @@ namespace NexusForever.Game.Entity
                     player.Dismount();
             }
 
-            CastMethod castMethod = (CastMethod)parameters.SpellInfo.BaseInfo.Entry.CastMethod;
+            CastMethod castMethod = parameters.SpellInfo.BaseInfo.Entry.CastMethod;
             if (parameters.ClientSideInteraction != null)
                 castMethod = CastMethod.ClientSideInteraction;
 
             ISpell spell = spellFactory.CreateSpell(castMethod);
             if (spell == null)
-                throw new ArgumentNullException();
+            {
+                // No ISpell is registered for this cast method. Answering the client is what keeps the
+                // cast from staying pending on it, and the message says plainly that this is a gap on
+                // the server rather than something the player did.
+                if (this is IPlayer player)
+                    player.SendSystemMessage($"Unable to cast spell {parameters.SpellInfo.Entry.Id}: cast method {castMethod} is not implemented.");
+
+                SendSpellCastResult(parameters, CastResult.IllegalSpellCast);
+                return;
+            }
 
             spell.Initialise(this, parameters);
             if (!spell.Cast())
@@ -449,6 +448,53 @@ namespace NexusForever.Game.Entity
                 return;
 
             pendingSpells.Add(spell);
+        }
+
+        /// <summary>
+        /// Tell the client a cast was refused before any <see cref="ISpell"/> existed to report it.
+        /// </summary>
+        /// <remarks>
+        /// A no-op unless the cast came from a client message, which is what
+        /// <see cref="ISpellParameters.ClientSpellCastUniqueId"/> records. A refusal carrying 0 would
+        /// match no pending cast on the client.
+        /// </remarks>
+        private void SendSpellCastResult(ISpellParameters parameters, CastResult castResult)
+        {
+            // The id check stays ahead of the SpellInfo read: a server-initiated cast reaches this with
+            // no client to answer, and some of those paths have no ISpellInfo either.
+            if (parameters.ClientSpellCastUniqueId == 0)
+                return;
+
+            SendSpellCastResult(parameters.ClientSpellCastUniqueId, parameters.SpellInfo.Entry.Id, castResult);
+        }
+
+        /// <summary>
+        /// Tell the client that a cast it is waiting on was refused.
+        /// </summary>
+        /// <remarks>
+        /// A no-op when <paramref name="clientSpellCastUniqueId"/> is 0: that is a cast the server
+        /// started itself, and a refusal carrying 0 matches no pending cast on the client.
+        /// <para>
+        /// A <paramref name="spell4Id"/> of 0 still clears the pending cast and releases the client's
+        /// predicted global cooldown, but shows the player no text: the client resolves no spell object
+        /// for spell id 0 and its failure notifier returns immediately. Pass the spell id whenever one
+        /// is known.
+        /// </para>
+        /// </remarks>
+        public void SendSpellCastResult(uint clientSpellCastUniqueId, uint spell4Id, CastResult castResult)
+        {
+            if (clientSpellCastUniqueId == 0)
+                return;
+
+            if (this is not IPlayer player || player.IsLoading)
+                return;
+
+            player.Session.EnqueueMessageEncrypted(new ServerSpellCastResult
+            {
+                ClientSpellCastUniqueId = clientSpellCastUniqueId,
+                Spell4Id                = spell4Id,
+                CastResult              = castResult
+            });
         }
 
         /// <summary>
@@ -560,7 +606,7 @@ namespace NexusForever.Game.Entity
             deathState = EntityDeathState.Dead;
         }
 
-        private void GenerateRewards(IUnitEntity killer)
+        protected virtual void GenerateRewards(IUnitEntity killer)
         {
             foreach (uint targetGroupId in AssetManager.Instance.GetTargetGroupsForCreatureId(CreatureId))
                 Map.PublicEventManager.UpdateObjective(PublicEventObjectiveType.KillTargetGroup, targetGroupId, 1);
@@ -669,7 +715,7 @@ namespace NexusForever.Game.Entity
                 scriptCollection?.Invoke<IUnitScript>(s => s.OnLeaveCombat());
 
             Sheathed   = !InCombat;
-            StandState = InCombat ? StandState.Stand : StandState.State0;
+            SetStandState(inCombat ? StandState.Stand : StandState.State0);
 
             statUpdateManager.OnCombatStateUpdate(InCombat);
         }

@@ -268,7 +268,7 @@ namespace NexusForever.Script.Main.AI
             // TODO: cancel all pending spells
 
             float speed = entity.GetPropertyValue(Property.MoveSpeedMultiplier) * 10f;
-            entity.MovementManager.LaunchSpline([entity.Position, entity.LeashPosition], SplineType.Linear, SplineMode.OneShot, speed);
+            entity.MovementManager.LaunchSpline([entity.Position, entity.LeashPosition], SplineType.Linear, SplineMode.OneShot, speed, 0f);
         }
     }
 }

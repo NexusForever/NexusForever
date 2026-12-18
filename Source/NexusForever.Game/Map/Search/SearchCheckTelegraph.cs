@@ -21,11 +21,12 @@ namespace NexusForever.Game.Map.Search
 
         public bool CheckEntity(IUnitEntity entity)
         {
-            if (telegraph.TelegraphTargetTypeFlags.HasFlag(TelegraphTargetTypeFlags.Self) && entity != caster)
+            // TODO: this is not correct
+            /*if (telegraph.TelegraphTargetTypeFlags.HasFlag(TelegraphTargetTypeFlags.Self) && entity != caster)
                 return false;
 
             if (telegraph.TelegraphTargetTypeFlags.HasFlag(TelegraphTargetTypeFlags.Other) && entity == caster)
-                return false;
+                return false;*/
 
             return telegraph.InsideTelegraph(entity.Position, entity.HitRadius);
         }

@@ -5,6 +5,7 @@ using NexusForever.Database.World.Model;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Entity.Movement.Command.Mode;
 using NexusForever.Game.Static.Entity.Movement.Spline;
+using NexusForever.Game.Static.Loot;
 
 namespace NexusForever.Database.World
 {
@@ -14,7 +15,9 @@ namespace NexusForever.Database.World
         public DbSet<CreatureInfoStatModel> CreatureInfoStat { get; set; }
         public DbSet<DisableModel> Disable { get; set; }
         public DbSet<EntityModel> Entity { get; set; }
-        public DbSet<EntityEventModel> EventEntity { get; set; }
+        public DbSet<EntityEmoteModel> Emote { get; set; }
+        public DbSet<EntityEventModel> EntityEvent { get; set; }
+        public DbSet<EntityLootModel> EntityLoot { get; set; }
         public DbSet<EntityPropertyModel> EntityProperty { get; set; }
         public DbSet<EntityScriptModel> EntityScript { get; set; }
         public DbSet<EntitySplineModel> EntitySpline { get; set; }
@@ -22,6 +25,10 @@ namespace NexusForever.Database.World
         public DbSet<EntityVendorModel> EntityVendor { get; set; }
         public DbSet<EntityVendorCategoryModel> EntityVendorCategory { get; set; }
         public DbSet<EntityVendorItemModel> EntityVendorItem { get; set; }
+        public DbSet<EventScheduleModel> EventSchedule { get; set; }
+        public DbSet<ItemLootModel> ItemLoot { get; set; }
+        public DbSet<LootGroupModel> LootGroup { get; set; }
+        public DbSet<LootItemModel> LootItem { get; set; }
         public DbSet<MapEntranceModel> MapEntrance { get; set; }
         public DbSet<StoreCategoryModel> StoreCategory { get; set; }
         public DbSet<StoreOfferGroupModel> StoreOfferGroup { get; set; }
@@ -118,6 +125,29 @@ namespace NexusForever.Database.World
                     .HasDefaultValue("");
             });
 
+            modelBuilder.Entity<EntityEmoteModel>(entity =>
+            {
+                entity.ToTable("entity_emote");
+
+                entity.HasKey(e => new { e.Id, e.EmoteId })
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.EmoteId)
+                    .HasColumnName("emoteId")
+                    .HasColumnType("smallint(5) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.HasOne(d => d.Entity)
+                    .WithOne(p => p.EntityEmote)
+                    .HasForeignKey<EntityEmoteModel>(d => d.Id)
+                    .HasConstraintName("FK__entity_emote_id__entity_id");
+            });
+
             modelBuilder.Entity<EntityEventModel>(entity =>
             {
                 entity.ToTable("entity_event");
@@ -146,6 +176,24 @@ namespace NexusForever.Database.World
                     .WithOne(p => p.EntityEvent)
                     .HasForeignKey<EntityEventModel>(d => d.Id)
                     .HasConstraintName("FK__entity_event_id__entity_id");
+            });
+
+            modelBuilder.Entity<EntityLootModel>(entity =>
+            {
+                entity.ToTable("entity_loot");
+
+                entity.HasKey(e => new { e.Id, e.LootGroupId })
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.LootGroupId)
+                    .HasColumnName("lootGroupId")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Comment)
+                    .HasColumnName("comment")
+                    .HasColumnType("varchar(200)")
+                    .HasDefaultValue("");
             });
 
             modelBuilder.Entity<EntityModel>(entity =>
@@ -227,6 +275,10 @@ namespace NexusForever.Database.World
                     .HasColumnName("worldSocketId")
                     .HasColumnType("smallint(5) unsigned")
                     .HasDefaultValue(0);
+
+                entity.Property(e => e.PlugId)
+                    .HasColumnName("plugId")
+                    .HasColumnType("smallint(5) unsigned");
 
                 entity.Property(e => e.X)
                     .HasColumnName("x")
@@ -332,6 +384,11 @@ namespace NexusForever.Database.World
 
                 entity.Property(e => e.Speed)
                     .HasColumnName("speed")
+                    .HasColumnType("float")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Offset)
+                    .HasColumnName("offset")
                     .HasColumnType("float")
                     .HasDefaultValue(0);
 
@@ -449,8 +506,48 @@ namespace NexusForever.Database.World
                     .HasColumnType("int(10) unsigned")
                     .HasDefaultValue(0);
 
+                entity.Property(e => e.ItemType)
+                    .HasColumnName("itemType")
+                    .HasColumnType("tinyint(3) unsigned")
+                    .HasDefaultValue(0);
+
                 entity.Property(e => e.ItemId)
                     .HasColumnName("itemId")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.RewardOption)
+                    .HasColumnName("rewardOption")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.StockCount)
+                    .HasColumnName("stockCount")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.PreqrequisiteId)
+                    .HasColumnName("preqrequisiteId")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.ExchangeRate)
+                    .HasColumnName("exchangeRate")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.CircuitData)
+                    .HasColumnName("circuitData")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.GlyphData)
+                    .HasColumnName("glyphData")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Flags)
+                    .HasColumnName("flags")
                     .HasColumnType("int(10) unsigned")
                     .HasDefaultValue(0);
 
@@ -490,6 +587,157 @@ namespace NexusForever.Database.World
                     .WithMany(p => p.EntityVendorItem)
                     .HasForeignKey(d => d.Id)
                     .HasConstraintName("FK__entity_vendor_item_id__entity_id");
+            });
+
+            modelBuilder.Entity<EventScheduleModel>(entity =>
+            {
+                entity.ToTable("event_schedule");
+
+                entity.HasKey(e => new { e.Id, e.StartExpression })
+                    .HasName("PRIMARY");
+
+                entity.HasIndex(e => e.Id);
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("int(10) unsigned");
+
+                entity.Property(e => e.StartExpression)
+                    .HasColumnName("startExpression")
+                    .HasColumnType("varchar(64)")
+                    .IsRequired();
+
+                entity.Property(e => e.Length)
+                    .HasColumnName("length")
+                    .HasColumnType("int(10) unsigned");
+
+                entity.Property(e => e.Description)
+                    .HasColumnName("description")
+                    .HasColumnType("varchar(512)");
+            });
+
+            modelBuilder.Entity<ItemLootModel>(entity =>
+            {
+                entity.ToTable("item_loot");
+
+                entity.HasKey(e => new { e.Id, e.LootGroupId })
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.LootGroupId)
+                    .HasColumnName("lootGroupId")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Comment)
+                    .HasColumnName("comment")
+                    .HasColumnType("varchar(200)")
+                    .HasDefaultValue("");
+            });
+
+            modelBuilder.Entity<LootGroupModel>(entity =>
+            {
+                entity.ToTable("loot_group");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.ParentId)
+                    .HasColumnName("parentId")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(null);
+
+                entity.Property(e => e.Probability)
+                    .HasColumnName("probability")
+                    .HasColumnType("float")
+                    .HasDefaultValue(100);
+
+                entity.Property(e => e.MinCount)
+                    .HasColumnName("minCount")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.MaxCount)
+                    .HasColumnName("maxCount")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.ConditionType)
+                    .HasColumnName("conditionType")
+                    .HasColumnType("tinyint(3) unsigned")
+                    .HasDefaultValue(LootConditionType.None)
+                    .HasConversion<EnumToNumberConverter<LootConditionType, byte>>();
+
+                entity.Property(e => e.Condition)
+                    .HasColumnName("condition")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Comment)
+                    .HasColumnName("comment")
+                    .HasColumnType("varchar(200)")
+                    .HasDefaultValue("");
+
+                entity.HasOne(d => d.Parent)
+                    .WithMany(p => p.ChildGroup)
+                    .HasForeignKey(d => d.ParentId)
+                    .HasConstraintName("FK__loot_group_parentId__loot_group_id")
+                    .IsRequired(false);
+            });
+
+            modelBuilder.Entity<LootItemModel>(entity =>
+            {
+                entity.ToTable("loot_item");
+
+                entity.HasKey(e => new { e.Id, e.Type, e.StaticId })
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("bigint(20) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Type)
+                    .HasColumnName("type")
+                    .HasColumnType("tinyint(3) unsigned")
+                    .HasDefaultValue(LootItemType.StaticItem)
+                    .HasConversion<EnumToNumberConverter<LootItemType, byte>>();
+
+                entity.Property(e => e.StaticId)
+                    .HasColumnName("staticId")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Probability)
+                    .HasColumnName("probability")
+                    .HasColumnType("float")
+                    .HasDefaultValue(100);
+
+                entity.Property(e => e.MinCount)
+                    .HasColumnName("minCount")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.MaxCount)
+                    .HasColumnName("maxCount")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Comment)
+                    .HasColumnName("comment")
+                    .HasColumnType("varchar(200)")
+                    .HasDefaultValue("");
+
+                entity.HasOne(d => d.LootGroup)
+                    .WithMany(e => e.Item)
+                    .HasForeignKey(d => d.Id)
+                    .HasConstraintName("FK__loot_item_id__loot_group_id");
             });
 
             modelBuilder.Entity<MapEntranceModel>(entity =>

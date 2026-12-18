@@ -7,7 +7,7 @@ namespace NexusForever.Game.Spell.Target.Implicit
 {
     public class SpellTargetImplicit : ISpellTargetImplicit
     {
-        public IUnitEntity Entity { get; }
+        public IUnitEntity Entity { get; private set; }
         public SpellEffectTargetFlags Flags { get; set; } = SpellEffectTargetFlags.ImplicitTarget;
         public SpellTargetImplicitSelectionResult? Result { get; set; }
 
@@ -16,10 +16,12 @@ namespace NexusForever.Game.Spell.Target.Implicit
         /// </summary>
         public float Distance { get; set; }
 
-        public SpellTargetImplicit(IUnitEntity entity, float distance)
+        public void Initialise(IUnitEntity entity)
         {
-            Entity   = entity;
-            Distance = distance;
+            if (Entity != null)
+                throw new InvalidOperationException("SpellTargetImplicit is already initialised!");
+
+            Entity = entity;
         }
     }
 }

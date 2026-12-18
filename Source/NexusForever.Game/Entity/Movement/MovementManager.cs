@@ -406,7 +406,7 @@ namespace NexusForever.Game.Entity.Movement
         /// <summary>
         /// Launch a new custom spline with supplied nodes, <see cref="SplineType"/>, <see cref="SplineMode"/> and speed.
         /// </summary>
-        public void SetPositionPath(List<Vector3> nodes, SplineType type, SplineMode mode, float speed)
+        public void SetPositionPath(List<Vector3> nodes, SplineType type, SplineMode mode, float speed, float offset)
         {
             if (!ServerControl)
                 return;
@@ -415,18 +415,18 @@ namespace NexusForever.Game.Entity.Movement
             if (nodes[0] == nodes[^1])
                 return;
 
-            positionCommandGroup.SetPositionPath(nodes, type, mode, speed);
+            positionCommandGroup.SetPositionPath(nodes, type, mode, speed, offset);
         }
 
         /// <summary>
         /// Launch a new single spline with supplied <see cref="SplineMode"/> and speed.
         /// </summary>
-        public void SetPositionSpline(ushort splineId, SplineMode mode, float speed)
+        public void SetPositionSpline(ushort splineId, SplineMode mode, float speed, float offset)
         {
             if (!ServerControl)
                 return;
 
-            positionCommandGroup.SetPositionSpline(splineId, mode, speed);
+            positionCommandGroup.SetPositionSpline(splineId, mode, speed, offset);
         }
 
         /// <summary>
@@ -753,7 +753,7 @@ namespace NexusForever.Game.Entity.Movement
         /// <summary>
         /// Launch a new spline with the supplied nodes, <see cref="SplineType"/>, <see cref="SplineMode"/> and speed.
         /// </summary>
-        public void LaunchSpline(List<Vector3> nodes, SplineType type, SplineMode mode, float speed)
+        public void LaunchSpline(List<Vector3> nodes, SplineType type, SplineMode mode, float speed, float offset)
         {
             if (!ServerControl)
                 return;
@@ -762,7 +762,7 @@ namespace NexusForever.Game.Entity.Movement
             SetMoveDefaults(false);
             SetRotationDefaults();
 
-            SetPositionPath(nodes, type, mode, speed);
+            SetPositionPath(nodes, type, mode, speed, offset);
         }
 
         /// <summary>
@@ -771,7 +771,7 @@ namespace NexusForever.Game.Entity.Movement
         /// <remarks>
         /// Specify <paramref name="rotation"/> to use the rotation values in the tbl.
         /// </remarks>
-        public void LaunchSpline(ushort splineId, SplineMode mode, float speed, bool rotation)
+        public void LaunchSpline(ushort splineId, SplineMode mode, float speed, float offset, bool rotation)
         {
             if (!ServerControl)
                 return;
@@ -785,7 +785,7 @@ namespace NexusForever.Game.Entity.Movement
             else*/
                 SetRotationDefaults();
 
-            SetPositionSpline(splineId, mode, speed);
+            SetPositionSpline(splineId, mode, speed, offset);
         }
 
         /// <summary>
@@ -797,7 +797,7 @@ namespace NexusForever.Game.Entity.Movement
                 return;
 
             List<Vector3> nodes = generator.CalculatePath();
-            LaunchSpline(nodes, SplineType.Linear, mode, speed);
+            LaunchSpline(nodes, SplineType.Linear, mode, speed, 0f);
         }
 
         /// <summary>
@@ -825,7 +825,7 @@ namespace NexusForever.Game.Entity.Movement
 
             // TODO: calculate speed based on entity being followed.
             List<Vector3> nodes = generator.CalculatePath();
-            SetPositionPath(nodes, SplineType.Linear, SplineMode.OneShot, 8f);
+            SetPositionPath(nodes, SplineType.Linear, SplineMode.OneShot, 8f, 0f);
         }
 
         /// <summary>
@@ -846,7 +846,7 @@ namespace NexusForever.Game.Entity.Movement
             List<Vector3> nodes = [positionCommandGroup.GetPosition(), destination];
 
             float speed = Owner.GetPropertyValue(Property.MoveSpeedMultiplier) * 8f;
-            LaunchSpline(nodes, SplineType.Linear, SplineMode.OneShot, speed);
+            LaunchSpline(nodes, SplineType.Linear, SplineMode.OneShot, speed, 0f);
         }
     }
 }

@@ -4,6 +4,7 @@ using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Effect;
 using NexusForever.Game.Abstract.Spell.Effect.Data;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.Spell;
 
@@ -48,20 +49,19 @@ namespace NexusForever.Game.Spell.Effect
 
                     ParameterExpression handlerParameter = Expression.Parameter(typeof(object));
                     ParameterExpression entityParameter  = Expression.Parameter(typeof(IUnitEntity));
-                    ParameterExpression infoParameter    = Expression.Parameter(typeof(ISpellTargetEffectInfo));
                     ParameterExpression dataParameter    = Expression.Parameter(typeof(ISpellEffectData));
 
                     if (interfaceType.GetGenericTypeDefinition() == typeof(ISpellEffectApplyHandler<>))
                     {
-                        ParameterExpression executionContextParameter = Expression.Parameter(typeof(ISpellExecutionContext));
+                        ParameterExpression executorContextParameter = Expression.Parameter(typeof(ISpellEffectExecutorContext));
 
                         MethodCallExpression call =
                             Expression.Call(Expression.Convert(handlerParameter, type), methodInfo,
-                            executionContextParameter, entityParameter, infoParameter, Expression.Convert(dataParameter, dataType));
+                            executorContextParameter, entityParameter, Expression.Convert(dataParameter, dataType));
 
                         Expression<SpellEffectHandlerApplyDelegate> lambda =
                             Expression.Lambda<SpellEffectHandlerApplyDelegate>(call, handlerParameter,
-                            executionContextParameter, entityParameter, infoParameter, dataParameter);
+                            executorContextParameter, entityParameter, dataParameter);
 
                         spellEffectApplyDelegates.Add(attribute.SpellEffectType, lambda.Compile());
                         spellEffectApplyTypes.Add(attribute.SpellEffectType, interfaceType);
@@ -69,6 +69,7 @@ namespace NexusForever.Game.Spell.Effect
                     else if (interfaceType.GetGenericTypeDefinition() == typeof(ISpellEffectRemoveHandler<>))
                     {
                         ParameterExpression spellParameter = Expression.Parameter(typeof(ISpell));
+                        ParameterExpression infoParameter  = Expression.Parameter(typeof(ISpellTargetEffectInfo));
 
                         MethodCallExpression call =
                             Expression.Call(Expression.Convert(handlerParameter, type), methodInfo,

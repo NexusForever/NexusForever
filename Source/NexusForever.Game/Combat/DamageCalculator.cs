@@ -2,6 +2,7 @@
 using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Spell;
@@ -37,23 +38,23 @@ namespace NexusForever.Game.Combat
         /// <remarks>
         /// TODO: This should probably return an instance of a Class which describes all the damage done to both entities. Attackers can have reflected damage from this, etc.
         /// </remarks>
-        public void CalculateDamage(ISpellExecutionContext executionContext, IUnitEntity victim, ISpellTargetEffectInfo info)
+        public void CalculateDamage(ISpellEffectExecutorContext executorContext, IUnitEntity victim)
         {
-            damageDescription.DamageType   = info.Entry.DamageType;
+            damageDescription.DamageType   = executorContext.SpellTargetEffectInfo.Entry.DamageType;
             damageDescription.CombatResult = CombatResult.Hit;
 
             var castData = new CombatLogCastData
             {
-                CasterId     = executionContext.Spell.Caster.Guid,
+                CasterId     = executorContext.SpellExecutorContext.Spell.Caster.Guid,
                 TargetId     = victim.Guid,
-                SpellId      = executionContext.Spell.Parameters.SpellInfo.Entry.Id, // TODO: This was updated in order to use ISpell, check if correct
+                SpellId      = executorContext.SpellExecutorContext.Spell.Parameters.SpellInfo.Entry.Id, // TODO: This was updated in order to use ISpell, check if correct
                 CombatResult = damageDescription.CombatResult
             };
 
-            if (CalculateDeflect(executionContext.Spell.Caster, victim))
+            if (CalculateDeflect(executorContext.SpellExecutorContext.Spell.Caster, victim))
             {
                 damageDescription.CombatResult = CombatResult.Avoid;
-                executionContext.AddCombatLog(new CombatLogDeflect
+                executorContext.SpellExecutorContext.AddCombatLog(new CombatLogDeflect
                     {
                         BMultiHit = false,
                         CastData  = castData
@@ -61,21 +62,21 @@ namespace NexusForever.Game.Combat
                 return;
             }
 
-            uint damage = CalculateBaseDamage(executionContext.Spell.Caster, victim, info.Entry);
+            uint damage = CalculateBaseDamage(executorContext.SpellExecutorContext.Spell.Caster, victim, executorContext.SpellTargetEffectInfo.Entry);
             damageDescription.RawDamage       = damage;
             damageDescription.RawScaledDamage = damage;
 
             damage = CalculateBaseDamageVariance(damage);
 
-            damage = GetDamageAfterArmorMitigation(victim, info.Entry.DamageType, damage);
+            damage = GetDamageAfterArmorMitigation(victim, executorContext.SpellTargetEffectInfo.Entry.DamageType, damage);
 
             // TODO: Add in other attacking modifiers like Armor Pierce, Strikethrough, Multi-Hit, etc.
 
-            if (CalculateCrit(ref damage, executionContext.Spell.Caster, victim))
+            if (CalculateCrit(ref damage, executorContext.SpellExecutorContext.Spell.Caster, victim))
                 damageDescription.CombatResult = CombatResult.Critical;
 
             uint preGlanceDamage = damage;
-            if (CalculateGlance(ref damage, executionContext.Spell.Caster, victim))
+            if (CalculateGlance(ref damage, executorContext.SpellExecutorContext.Spell.Caster, victim))
             {
                 uint glanceDamage = preGlanceDamage - damage;
                 // TODO: Add CombatLog
@@ -97,7 +98,7 @@ namespace NexusForever.Game.Combat
 
             damageDescription.AdjustedDamage = damage;
 
-            info.AddDamage(damageDescription);
+            executorContext.SetDamage(damageDescription);
 
             // TODO: Queue Proc Events*/
         }

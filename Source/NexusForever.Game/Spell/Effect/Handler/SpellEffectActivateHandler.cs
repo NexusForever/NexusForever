@@ -2,7 +2,7 @@
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Effect;
 using NexusForever.Game.Abstract.Spell.Effect.Data;
-using NexusForever.Game.Abstract.Spell.Target;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Static.Spell;
 using NexusForever.Game.Static.Spell.Effect;
 
@@ -14,9 +14,9 @@ namespace NexusForever.Game.Spell.Effect.Handler
         /// <summary>
         /// Handle <see cref="ISpell"/> effect apply on <see cref="IUnitEntity"/> target.
         /// </summary>
-        public SpellEffectExecutionResult Apply(ISpellExecutionContext executionContext, IUnitEntity target, ISpellTargetEffectInfo info, ISpellEffectDefaultData data)
+        public SpellEffectExecutionResult Apply(ISpellEffectExecutorContext executorContext, IUnitEntity target, ISpellEffectDefaultData data)
         {
-            executionContext.Spell.Parameters.ClientSideInteraction?.HandleSuccess(executionContext.Spell);
+            executorContext.SpellExecutorContext.Spell.Parameters.ClientSideInteraction?.HandleSuccess(executorContext.SpellExecutorContext.Spell);
             return SpellEffectExecutionResult.Ok;
         }
     }

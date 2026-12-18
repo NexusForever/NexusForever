@@ -1,9 +1,10 @@
 using System.Numerics;
 using NexusForever.Game.Abstract.Entity;
-using NexusForever.Game.Abstract.PublicEvent;
+using NexusForever.Game.Abstract.Loot;
 using NexusForever.Game.Abstract.Map.Search;
+using NexusForever.Game.Abstract.PublicEvent;
 using NexusForever.Game.Static.Entity;
-using NexusForever.IO.Map;
+using NexusForever.IO.Format.NexusForever.Map;
 using NexusForever.Network.Message;
 
 namespace NexusForever.Game.Abstract.Map
@@ -18,6 +19,9 @@ namespace NexusForever.Game.Abstract.Map
         MapFile File { get; }
 
         IPublicEventManager PublicEventManager { get; }
+        ILiveEventManager LiveEventManager { get; }
+        IPlayerManager PlayerManager { get; }
+        ILootManager LootManager { get; }
 
         /// <summary>
         /// Enqueue <see cref="IGridEntity"/> to be added to <see cref="IBaseMap"/>.
@@ -62,6 +66,16 @@ namespace NexusForever.Game.Abstract.Map
         /// Return <see cref="IGridEntity"/> by guid.
         /// </summary>
         T GetEntity<T>(uint guid) where T : IGridEntity;
+
+        /// <summary>
+        /// Return <see cref="IPlugEntity"/> by socket id.
+        /// </summary>
+        IPlugEntity GetPlugEntity(uint worldSocketId);
+
+        /// <summary>
+        /// Return all <see cref="IPlugEntity"/>'s on <see cref="IBaseMap"/>.
+        /// </summary>
+        IEnumerable<IPlugEntity> GetPlugEntities();
 
         /// <summary>
         /// Enqueue broadcast of <see cref="IWritable"/> to all <see cref="IPlayer"/>'s on the map.

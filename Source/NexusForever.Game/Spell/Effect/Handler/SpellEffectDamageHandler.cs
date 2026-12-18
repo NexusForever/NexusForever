@@ -3,8 +3,8 @@ using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Effect;
 using NexusForever.Game.Abstract.Spell.Effect.Data;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Proc;
-using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.PublicEvent;
 using NexusForever.Game.Static.Spell;
 using NexusForever.Game.Static.Spell.Effect;
@@ -34,28 +34,28 @@ namespace NexusForever.Game.Spell.Effect.Handler
         /// <summary>
         /// Handle <see cref="ISpell"/> effect apply on <see cref="IUnitEntity"/> target.
         /// </summary>
-        public SpellEffectExecutionResult Apply(ISpellExecutionContext executionContext, IUnitEntity target, ISpellTargetEffectInfo info, ISpellEffectDamageData data)
+        public SpellEffectExecutionResult Apply(ISpellEffectExecutorContext executorContext, IUnitEntity target, ISpellEffectDamageData data)
         {
-            if (!target.CanAttack(executionContext.Spell.Caster))
+            if (!target.CanAttack(executorContext.SpellExecutorContext.Spell.Caster))
                 return SpellEffectExecutionResult.PreventEffect;
 
             IDamageCalculator damageCalculator = damageCalculatorFactory.Resolve();
-            damageCalculator.CalculateDamage(executionContext, target, info);
+            damageCalculator.CalculateDamage(executorContext, target);
 
-            if (info.Damage == null)
+            if (executorContext.DamageDescription == null)
                 return SpellEffectExecutionResult.Ok;
 
-            if (info.Damage.CombatResult == CombatResult.Critical)
+            if (executorContext.DamageDescription.CombatResult == CombatResult.Critical)
             {
                 IProcParameters parameters = procParameterFactory.Resolve();
                 parameters.Target = target;
-                executionContext.Spell.Caster.ProcManager.TriggerProc(ProcType.CriticalDamage, parameters);
+                executorContext.SpellExecutorContext.Spell.Caster.ProcManager.TriggerProc(ProcType.CriticalDamage, parameters);
             }
 
-            target.TakeDamage(executionContext.Spell.Caster, info.Damage);
+            target.TakeDamage(executorContext.SpellExecutorContext.Spell.Caster, executorContext.DamageDescription);
 
-            if (executionContext.Spell.Caster is IPlayer player)
-                player.Map.PublicEventManager.UpdateStat(player, PublicEventStat.Damage, info.Damage.AdjustedDamage);
+            if (executorContext.SpellExecutorContext.Spell.Caster is IPlayer player)
+                player.Map.PublicEventManager.UpdateStat(player, PublicEventStat.Damage, executorContext.DamageDescription.AdjustedDamage);
 
             return SpellEffectExecutionResult.Ok;
         }

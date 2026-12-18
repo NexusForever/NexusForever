@@ -111,9 +111,9 @@ namespace NexusForever.Game.Map
 
             log.LogTrace($"Adding character {context.Player.CharacterId} to map {position.Info.Entry.Id}.");
 
-            void OnAddCallback(IBaseMap map, uint guid, Vector3 vector)
+            void OnAddCallback()
             {
-                context.OnAdd?.Invoke(map, guid, vector);
+                context.OnAdd?.Invoke();
                 context.Status = PlayerAddToMapStatus.Complete;
             }
 

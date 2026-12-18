@@ -2,6 +2,7 @@
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Effect;
 using NexusForever.Game.Abstract.Spell.Effect.Data;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.Spell;
 using NexusForever.Game.Static.Spell.Effect;
@@ -12,21 +13,21 @@ namespace NexusForever.Game.Spell.Effect.Handler
     [SpellEffectHandler(SpellEffectType.ModifyInterruptArmour)]
     public class SpellEffectModifyInterruptArmourHandler : ISpellEffectApplyHandler<ISpellEffectModifyInterruptArmourData>, ISpellEffectRemoveHandler<ISpellEffectModifyInterruptArmourData>
     {
-        public SpellEffectExecutionResult Apply(ISpellExecutionContext executionContext, IUnitEntity target, ISpellTargetEffectInfo info, ISpellEffectModifyInterruptArmourData data)
+        public SpellEffectExecutionResult Apply(ISpellEffectExecutorContext executorContext, IUnitEntity target, ISpellEffectModifyInterruptArmourData data)
         {
             if (target.MaxInterruptArmour == -1)
                 return SpellEffectExecutionResult.Ok;
 
-            target.CrowdControlManager.AddTemporaryInterruptArmour(info, data.InterruptArmour);
+            target.CrowdControlManager.AddTemporaryInterruptArmour(executorContext.SpellTargetEffectInfo, data.InterruptArmour);
 
-            executionContext.AddCombatLog(new CombatLogModifyInterruptArmor
+            executorContext.SpellExecutorContext.AddCombatLog(new CombatLogModifyInterruptArmor
             {
                 Amount = data.InterruptArmour,
                 CastData = new CombatLogCastData
                 {
-                    CasterId = executionContext.Spell.Caster.Guid,
-                    TargetId = target.Guid,
-                    SpellId = executionContext.Spell.Spell4Id,
+                    CasterId     = executorContext.SpellExecutorContext.Spell.Caster.Guid,
+                    TargetId     = target.Guid,
+                    SpellId      = executorContext.SpellExecutorContext.Spell.Spell4Id,
                     CombatResult = CombatResult.Hit
                 }
             });

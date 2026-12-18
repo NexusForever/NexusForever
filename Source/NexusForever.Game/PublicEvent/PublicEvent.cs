@@ -1,10 +1,11 @@
 ﻿using Microsoft.Extensions.Logging;
+using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Entity;
-using NexusForever.Game.Abstract.PublicEvent;
 using NexusForever.Game.Abstract.Map;
 using NexusForever.Game.Abstract.Matching.Match;
-using NexusForever.Game.Static.PublicEvent;
+using NexusForever.Game.Abstract.PublicEvent;
 using NexusForever.Game.Static.Matching;
+using NexusForever.Game.Static.PublicEvent;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.Message;
 using NexusForever.Network.Session;
@@ -21,6 +22,7 @@ namespace NexusForever.Game.PublicEvent
     {
         public Guid Guid { get; } = Guid.NewGuid();
         public uint Id => template.Entry.Id;
+        public PublicEventType Type => template.Entry.PublicEventTypeEnum;
         public bool IsFinalised { get; private set; }
         public bool HasFinished { get; private set; }
         public uint Phase { get; private set; }
@@ -37,10 +39,11 @@ namespace NexusForever.Game.PublicEvent
         private IScriptCollection scriptCollection;
 
         private readonly Dictionary<Static.PublicEvent.PublicEventTeam, IPublicEventTeam> teams = [];
-        private readonly Dictionary<ulong, IPublicEventTeam> memberTeams = [];
+        private readonly Dictionary<Identity, IPublicEventTeam> memberTeams = [];
 
         private double elapsedTimer;
         private UpdateTimer liveStatsTimer;
+        private UpdateTimer finishTimer;
 
         #region Dependency Injection
 
@@ -63,16 +66,6 @@ namespace NexusForever.Game.PublicEvent
         }
 
         #endregion
-
-        public void Dispose()
-        {
-            entityFactory.RemoveEntities();
-
-            if (scriptCollection != null)
-                ScriptManager.Instance.Unload(scriptCollection);
-
-            scriptCollection = null;
-        }
 
         /// <summary>
         /// Invoked each world tick with the delta since the previous tick occurred.
@@ -99,6 +92,18 @@ namespace NexusForever.Game.PublicEvent
 
             foreach (IPublicEventTeam publicEventTeam in teams.Values)
                 publicEventTeam.Update(lastTick);
+
+            InvokeScriptCollection<IUpdate>(s => s.Update(lastTick));
+
+            if (finishTimer != null)
+            {
+                finishTimer.Update(lastTick);
+                if (finishTimer.HasElapsed)
+                {
+                    Finish(null);
+                    finishTimer = null;
+                }
+            }
         }
 
         private void SendServerPublicEventStatsUpdate()
@@ -146,6 +151,21 @@ namespace NexusForever.Game.PublicEvent
                 liveStatsTimer = new(TimeSpan.FromSeconds(5));
 
             log.LogTrace($"Public event {Guid} has been initialised.");
+        }
+
+        /// <summary>
+        /// Set the length of the <see cref="IPublicEvent"/>.
+        /// </summary>
+        /// <remarks>
+        /// The event will be automatically finished once the length has been exceeded.
+        /// </remarks>
+        /// <param name="length">Event length.</param>
+        public void SetLength(TimeSpan length)
+        {
+            if (finishTimer != null)
+                throw new InvalidOperationException("Public event length has already been set.");
+
+            finishTimer = new UpdateTimer(length);
         }
 
         /// <summary>
@@ -202,14 +222,19 @@ namespace NexusForever.Game.PublicEvent
                 return;
 
             publicEventTeam.JoinTeam(player);
-            memberTeams.Add(player.CharacterId, publicEventTeam);
+            memberTeams.Add(player.Identity, publicEventTeam);
 
-            publicEventManager.AddEvent(player.CharacterId, this);
+            publicEventManager.AddEvent(player.Identity, this);
 
             SendServerPublicEventStart(player, publicEventTeam);
 
             if (template.HasLiveStats())
                 SendServerPublicEventStatsUpdate();
+
+            if (Type == PublicEventType.LiveEvent)
+                SendServerPublicEventTriggerUiUpdates(player, true);
+
+            InvokeScriptCollection<IPublicEventScript>(s => s.OnMemberJoin(player));
 
             log.LogTrace($"Character {player.CharacterId} has joined public event {Guid} on team {team}.");
         }
@@ -233,33 +258,42 @@ namespace NexusForever.Game.PublicEvent
             });
         }
 
+        private void SendServerPublicEventTriggerUiUpdates(IPlayer player, bool start)
+        {
+            player.Session.EnqueueMessageEncrypted(new ServerPublicEventTriggerUiUpdates
+            {
+                EventId = Id,
+                Start   = start
+            });
+        }
+
         /// <summary>
         /// Remove <see cref="IPlayer"/> from the <see cref="IPublicEvent"/> with the supplied reason.
         /// </summary>
         public void LeaveEvent(IPlayer player, PublicEventRemoveReason reason)
         {
-            if (!RemoveCharacter(player.CharacterId))
+            if (!memberTeams.TryGetValue(player.Identity, out IPublicEventTeam publicEventTeam))
                 return;
+
+            InvokeScriptCollection<IPublicEventScript>(s => s.OnMemberLeave(player));
+
+            publicEventTeam.LeaveTeam(player.Identity);
+            memberTeams.Remove(player.Identity);
+
+            publicEventManager.RemoveEvent(player.Identity, this);
 
             SendServerPublicEventLeave(player.Session, reason);
 
+            if (Type == PublicEventType.LiveEvent)
+                SendServerPublicEventTriggerUiUpdates(player, false);
+
             log.LogTrace($"Character {player.CharacterId} left public event {Guid} with reason {reason}.");
 
-            if (IsLastPlayer())
+            if (template.FinishOnLeave() && IsLastPlayer())
+            {
+                log.LogTrace("Early finish of pubic event {Guid} due to no players.", Guid);
                 Finish(null);
-        }
-
-        public bool RemoveCharacter(ulong characterId)
-        {
-            if (!memberTeams.TryGetValue(characterId, out IPublicEventTeam publicEventTeam))
-                return false;
-
-            publicEventTeam.LeaveTeam(characterId);
-            memberTeams.Remove(characterId);
-
-            publicEventManager.RemoveEvent(characterId, this);
-
-            return true;
+            }
         }
 
         private bool IsLastPlayer()
@@ -289,7 +323,7 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void UpdateObjective(IPlayer player, PublicEventObjectiveType type, uint objectId, int count)
         {
-            if (!memberTeams.TryGetValue(player.CharacterId, out IPublicEventTeam publicEventTeam))
+            if (!memberTeams.TryGetValue(player.Identity, out IPublicEventTeam publicEventTeam))
                 return;
 
             UpdateObjective(publicEventTeam, type, objectId, count);
@@ -331,6 +365,28 @@ namespace NexusForever.Game.PublicEvent
                 return;
 
             publicEventTeam.UpdateObjective(entry.Id, count);
+        }
+
+        /// <summary>
+        /// Set the dynamic max of a specific active objective, for example when participants join or leave.
+        /// </summary>
+        public void SetObjectiveDynamicMax<T>(T objectiveId, uint max) where T : Enum
+        {
+            SetObjectiveDynamicMax(objectiveId.As<T, uint>(), max);
+        }
+
+        /// <summary>
+        /// Set the dynamic max of a specific active objective, for example when participants join or leave.
+        /// </summary>
+        public void SetObjectiveDynamicMax(uint objectiveId, uint max)
+        {
+            if (!template.Objectives.TryGetValue(objectiveId, out PublicEventObjectiveEntry entry))
+                return;
+
+            if (!teams.TryGetValue(entry.PublicEventTeamId, out IPublicEventTeam publicEventTeam))
+                return;
+
+            publicEventTeam.SetObjectiveDynamicMax(entry.Id, max);
         }
 
         /// <summary>
@@ -388,10 +444,10 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void UpdateStat(IPlayer player, PublicEventStat stat, uint value)
         {
-            if (!memberTeams.TryGetValue(player.CharacterId, out IPublicEventTeam publicEventTeam))
+            if (!memberTeams.TryGetValue(player.Identity, out IPublicEventTeam publicEventTeam))
                 return;
 
-            publicEventTeam.UpdateStat(player.CharacterId, stat, value);
+            publicEventTeam.UpdateStat(player.Identity, stat, value);
         }
 
         /// <summary>
@@ -399,13 +455,13 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void UpdateCustomStat(IPlayer player, uint index, uint value)
         {
-            if (!memberTeams.TryGetValue(player.CharacterId, out IPublicEventTeam publicEventTeam))
+            if (!memberTeams.TryGetValue(player.Identity, out IPublicEventTeam publicEventTeam))
                 return;
 
             if (template.CustomStats.ElementAtOrDefault((int)index) == null)
                 return;
 
-            publicEventTeam.UpdateCustomStat(player.CharacterId, index, value);
+            publicEventTeam.UpdateCustomStat(player.Identity, index, value);
         }
 
         /// <summary>
@@ -428,7 +484,7 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void RespondVote(IPlayer player, uint choice)
         {
-            if (!memberTeams.TryGetValue(player.CharacterId, out IPublicEventTeam publicEventTeam))
+            if (!memberTeams.TryGetValue(player.Identity, out IPublicEventTeam publicEventTeam))
                 return;
 
             publicEventTeam.RespondVote(player, choice);
@@ -442,7 +498,6 @@ namespace NexusForever.Game.PublicEvent
             if (HasFinished)
                 return;
 
-            IsFinalised = template.InstantFinalise();
             HasFinished = true;
 
             var teamStats = teams.Values
@@ -455,28 +510,35 @@ namespace NexusForever.Game.PublicEvent
 
             // we have to send each individual player a seperate message which contains their stats
             // the client uses this to determine if your stat performance ranked (top DPS, less deaths, etc...)
-            var toRemove = new List<ulong>();
             foreach (IPublicEventTeam publicEventTeam in teams.Values)
             {
                 foreach (IPublicEventTeamMember publicEventTeamMember in publicEventTeam.GetMembers())
                 {
-                    var message = new ServerPublicEventEnd
+                    IPlayer player = Map.PlayerManager.GetPlayer(publicEventTeamMember.Identity);
+                    if (player != null)
                     {
-                        PublicEventId    = Id,
-                        Reason           = publicEventTeam.Team == winnerTeam ? PublicEventRemoveReason.Success : PublicEventRemoveReason.Failure,
-                        ElapsedTimeMs    = (uint)(elapsedTimer * 1000d),
-                        PersonalStats            = publicEventTeamMember.BuildStats(),
-                        TeamStats        = teamStats,
-                        ParticipantStats = participantStats
-                    };
+                        InvokeScriptCollection<IPublicEventScript>(s => s.OnMemberLeave(player));
 
-                    publicEventTeamMember.Send(message);
-                    toRemove.Add(publicEventTeamMember.CharacterId);
+                        player.Session.EnqueueMessageEncrypted(new ServerPublicEventEnd
+                        {
+                            PublicEventId    = Id,
+                            Reason           = publicEventTeam.Team == winnerTeam ? PublicEventRemoveReason.Success : PublicEventRemoveReason.Failure,
+                            ElapsedTimeMs    = (uint)(elapsedTimer * 1000d),
+                            PersonalStats    = publicEventTeamMember.BuildStats(),
+                            TeamStats        = teamStats,
+                            ParticipantStats = participantStats
+                        });
+
+                        if (Type == PublicEventType.LiveEvent)
+                            SendServerPublicEventTriggerUiUpdates(player, false);
+                    }
+
+                    publicEventTeam.LeaveTeam(publicEventTeamMember.Identity);
+                    memberTeams.Remove(publicEventTeamMember.Identity);
+
+                    publicEventManager.RemoveEvent(publicEventTeamMember.Identity, this);
                 }
             }
-
-            foreach (ulong characterId in toRemove)
-                RemoveCharacter(characterId);
 
             IPublicEventTeam winner = null;
             if (winnerTeam.HasValue)
@@ -484,7 +546,32 @@ namespace NexusForever.Game.PublicEvent
 
             Map.OnPublicEventFinish(this, winner);
 
+            if (template.InstantFinalise())
+                Cleanup();
+
             log.LogTrace($"Public event {Guid} has finished.");
+        }
+
+        /// <summary>
+        /// Finalise the <see cref="IPublicEvent"/> removing any spawned entities and scripts.
+        /// </summary>
+        /// <remarks>
+        /// The event must have already been finished and not previously finalised.
+        /// </remarks>
+        public void Cleanup()
+        {
+            if (!HasFinished || IsFinalised)
+                return;
+
+            entityFactory.RemoveEntities();
+
+            if (scriptCollection != null)
+            {
+                ScriptManager.Instance.Unload(scriptCollection);
+                scriptCollection = null;
+            }
+
+            IsFinalised = true;
         }
 
         /// <summary>

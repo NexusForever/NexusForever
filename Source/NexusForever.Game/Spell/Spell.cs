@@ -5,24 +5,19 @@ using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Event;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
-using NexusForever.Game.Abstract.Spell.Target.Implicit;
-using NexusForever.Game.Abstract.Spell.Target.Implicit.Filter;
 using NexusForever.Game.Abstract.Spell.Validator;
 using NexusForever.Game.Prerequisite;
-using NexusForever.Game.Spell.Event;
-using NexusForever.Game.Spell.Target;
+using NexusForever.Game.Spell.Target.Explicit;
 using NexusForever.Game.Spell.Type;
 using NexusForever.Game.Static;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Spell;
-using NexusForever.Game.Static.Spell.Effect;
 using NexusForever.GameTable.Model;
-using NexusForever.Network.World.Combat;
 using NexusForever.Network.World.Entity;
-using NexusForever.Network.World.Message.Model;
 using NexusForever.Network.World.Message.Model.Shared;
-using NexusForever.Network.World.Message.Static;
+using NexusForever.Network.World.Message.Model.Spell;
 using NexusForever.Script;
 using NexusForever.Script.Template.Collection;
 using NexusForever.Shared;
@@ -38,9 +33,10 @@ namespace NexusForever.Game.Spell
         public IUnitEntity Caster { get; private set; }
         public uint CastingId { get; private set; }
         public uint Spell4Id => Parameters.SpellInfo.Entry.Id;
+        public byte Phase { get; protected set; } = 255;
 
         public bool IsCasting => _IsCasting();
-        public bool IsFinished => status == SpellStatus.Finished || status == SpellStatus.Failed;
+        public bool IsFinished => status == SpellStatus.Finished || IsFailed;
         public bool IsFailed => status == SpellStatus.Failed;
         public bool IsWaiting => status == SpellStatus.Waiting;
 
@@ -59,39 +55,47 @@ namespace NexusForever.Game.Spell
         }
         private SpellStatus _status;
 
-        protected byte currentPhase = 255;
-        protected uint duration = 0;
-
-        protected readonly ISpellEventManager events = new SpellEventManager();
-
+        protected readonly ISpellEventCollection events;
+        protected readonly IInitialPositionCollection initialPositions;
+        protected readonly ISpellTargetInfoCollection spellTargets;
         protected readonly List<ITelegraph> telegraphs = [];
 
         private readonly UpdateTimer persistCheck = new(TimeSpan.FromMilliseconds(100));
-
-        private readonly Dictionary<Spell4EffectsEntry, UpdateTimer> delayedEffects = [];
 
         private IScriptCollection scriptCollection;
 
         #region Dependency Injection
 
         private readonly ILogger log;
-        private readonly ISpellTargetInfoCollection spellTargetInfoCollection;
+        private readonly ISpellExecutorFactory spellExecutorFactory;
+        private readonly ISpellTargetUpdateContext spellTargetUpdateContext;
         private readonly IGlobalSpellManager globalSpellManager;
         private readonly ICastResultValidatorManager castResultValidatorManager;
         private readonly IDisableManager disableManager;
+        private readonly IScriptManager scriptManager;
 
         public Spell(
             ILogger log,
+            ISpellEventCollection spellEventCollection,
+            IInitialPositionCollection initialPositionCollection,
             ISpellTargetInfoCollection spellTargetInfoCollection,
+            ISpellExecutorFactory spellExecutorFactory,
+            ISpellTargetUpdateContext spellTargetUpdateContext,
             IGlobalSpellManager globalSpellManager,
             ICastResultValidatorManager castResultValidatorManager,
-            IDisableManager disableManager)
+            IDisableManager disableManager,
+            IScriptManager scriptManager)
         {
             this.log                        = log;
-            this.spellTargetInfoCollection  = spellTargetInfoCollection;
+            this.events                     = spellEventCollection;
+            this.initialPositions           = initialPositionCollection;
+            this.spellTargets               = spellTargetInfoCollection;
+            this.spellExecutorFactory       = spellExecutorFactory;
+            this.spellTargetUpdateContext   = spellTargetUpdateContext;
             this.globalSpellManager         = globalSpellManager;
             this.castResultValidatorManager = castResultValidatorManager;
             this.disableManager             = disableManager;
+            this.scriptManager              = scriptManager;
         }
 
         #endregion
@@ -115,16 +119,16 @@ namespace NexusForever.Game.Spell
             if (this is not SpellThreshold && parameters.SpellInfo.Thresholds.Count > 0)
                 throw new NotImplementedException();
 
-            spellTargetInfoCollection.Initialise(this);
+            spellTargets.Initialise(this);
 
-            scriptCollection = ScriptManager.Instance.InitialiseOwnedCollection<ISpell>(this);
-            ScriptManager.Instance.InitialiseOwnedScripts<ISpell>(scriptCollection, parameters.SpellInfo.Entry.Id);
+            scriptCollection = scriptManager.InitialiseOwnedCollection<ISpell>(this);
+            scriptManager.InitialiseOwnedScripts<ISpell>(scriptCollection, parameters.SpellInfo.Entry.Id);
         }
 
         public void Dispose()
         {
             if (scriptCollection != null)
-                ScriptManager.Instance.Unload(scriptCollection);
+                scriptManager.Unload(scriptCollection);
 
             scriptCollection = null;
         }
@@ -137,8 +141,11 @@ namespace NexusForever.Game.Spell
             if (status == SpellStatus.Initiating)
                 return;
 
-            spellTargetInfoCollection.Update(lastTick);
-            HandleDelayedEffects(lastTick);
+            spellTargetUpdateContext.Initialise(lastTick);
+            spellTargets.Update(spellTargetUpdateContext);
+
+            HandleEffectScheduledExecution();
+            HandleEffectRemoval();
 
             scriptCollection.Invoke<IUpdate>(s => s.Update(lastTick));
 
@@ -146,22 +153,42 @@ namespace NexusForever.Game.Spell
             CheckPersistance(lastTick);
         }
 
-        private void HandleDelayedEffects(double lastTick)
+        private void HandleEffectRemoval()
         {
-            var executionContext = new SpellExecutionContext();
-            executionContext.Initialise(this, true);
-
-            foreach ((Spell4EffectsEntry effect, UpdateTimer updateTimer) in delayedEffects)
+            foreach (ISpellTargetEffectInfo targetEffectInfo in spellTargetUpdateContext.GetRemovals())
             {
-                updateTimer.Update(lastTick);
-                if (updateTimer.HasElapsed)
-                {
-                    executionContext.AddSpellEffect(effect);
-                    delayedEffects.Remove(effect);
-                }
-            }
+                if (targetEffectInfo.IsFinalised)
+                    continue;
 
-            Execute(executionContext);
+                // it is possible for an effect marked for removal during the update to be invalidated during effect execution
+                // this would normally happen when the effect execution updates the effect duration
+                if (targetEffectInfo.Duration != null)
+                    continue;
+
+                targetEffectInfo.Finish();
+            }
+        }
+
+        private void HandleEffectScheduledExecution()
+        {
+            if (!spellTargetUpdateContext.HasExecutions())
+                return;
+
+            var executorContext = spellExecutorFactory.GetSpellExecutorContext<IScheduledSpellExecutorContext>();
+            executorContext.Initialise(this, events, spellTargets);
+            executorContext.Initialise(spellTargetUpdateContext.GetExecutions());
+
+            IScheduledSpellExecutor executor = spellExecutorFactory.GetSpellExecutor<IScheduledSpellExecutor>();
+            executor.Initialise(executorContext);
+            
+            try
+            {
+                executor.Execute();
+            }
+            catch (Exception ex)
+            {
+                log.LogError(ex, "An exception occured during scheduled spell effect execution!");
+            }
         }
 
         /// <summary>
@@ -186,7 +213,7 @@ namespace NexusForever.Game.Spell
         /// </summary>
         public ISpellTargetInfo GetTarget(IUnitEntity entity)
         {
-            return spellTargetInfoCollection.GetSpellTargetInfo(new SpellTarget(entity, SpellEffectTargetFlags.None));
+            return spellTargets.GetSpellTargetInfo(entity.Guid);
         }
 
         /// <summary>
@@ -239,7 +266,23 @@ namespace NexusForever.Game.Spell
             if (Caster is not IPlayer)
                 InitialiseTelegraphs();
 
+            if ((Parameters.SpellInfo.Entry.PropertyFlags & SpellPropertyFlags.InitialPosition) != 0)
+            {
+                var spellTargetSelectorContext  = LegacyServiceProvider.Provider.GetService<ISpellTargetSelectorContext>();
+                spellTargetSelectorContext.Initialise(this, telegraphs);
+                var spellTargetExplicitSelector = LegacyServiceProvider.Provider.GetService<SpellTargetExplicitSelector>();
+
+                spellTargetExplicitSelector.SelectTargets(spellTargetSelectorContext);
+                foreach (ISpellTarget spellTarget in spellTargetSelectorContext.SpellTargets.GetTargets())
+                    initialPositions.AddInitialPosition(spellTarget);
+            }
+
             // TODO: Fire Script's OnCast
+
+            if (Parameters.ClientSpellCastUniqueId != 0)
+                SendSpellConfirmCast();
+            else
+                SendSpellStart();
 
             return true;
         }
@@ -401,7 +444,7 @@ namespace NexusForever.Game.Spell
 
             foreach (TelegraphDamageEntry telegraphDamageEntry in Parameters.SpellInfo.Telegraphs)
                 if (IsTelegraphValid(telegraphDamageEntry))
-                    telegraphs.Add(new Telegraph(telegraphDamageEntry, Caster, Caster.Position, Caster.Rotation));
+                    telegraphs.Add(new Telegraph(telegraphDamageEntry, Caster, position, rotation));
         }
 
         protected virtual bool IsTelegraphValid(TelegraphDamageEntry telegraph)
@@ -420,7 +463,7 @@ namespace NexusForever.Game.Spell
 
             if (Caster is IPlayer player && !player.IsLoading)
             {
-                player.Session.EnqueueMessageEncrypted(new Server07F9
+                player.Session.EnqueueMessageEncrypted(new ServerSpellInterrupted1
                 {
                     ServerUniqueId = CastingId,
                     CastResult     = result,
@@ -444,135 +487,42 @@ namespace NexusForever.Game.Spell
         {
             if (handleCDAndCost)
             {
-                if ((currentPhase == 0 || currentPhase == 255))
+                if (Phase == 0 || Phase == 255)
                 {
-                    CostSpell();
-                    SetCooldown();
+                    if (!ConsumeResources())
+                    {
+                        Finish();
+                        return;
+                    }
                 }
             }
 
-            var executionContext = new SpellExecutionContext();
-            executionContext.Initialise(this);
+            var executorContext = spellExecutorFactory.GetSpellExecutorContext<IStandardSpellExecutorContext>();
+            executorContext.Initialise(this, events, spellTargets);
+            executorContext.Initialise(initialPositions);
 
             foreach (Spell4EffectsEntry entry in Parameters.SpellInfo.Effects)
-                executionContext.AddSpellEffect(entry);
+                if (CanExecuteEffect(entry))
+                    executorContext.AddSpellEffect(entry);
 
-            Execute(executionContext);
+            InitialiseTelegraphs();
+            foreach (ITelegraph telegraph in telegraphs)
+                executorContext.AddTelegraph(telegraph);
+
+            Execute(executorContext);
         }
 
-        protected void Execute(ISpellExecutionContext executionContext)
+        protected void Execute(IStandardSpellExecutorContext executorContext)
         {
-            if (!executionContext.GetSpellEffects().Any())
+            if (!executorContext.GetSpellEffects().Any())
                 return;
 
             status = SpellStatus.Executing;
             log.LogTrace($"Spell {Parameters.SpellInfo.Entry.Id} has started executing.");
 
-            SelectTargets(executionContext);  // First Select Targets
-            ExecuteEffects(executionContext); // All Effects are evaluated and executed (after SelectTargets())
-            HandleProxies(executionContext);  // Any Proxies that are added by Effects are evaluated and executed (after ExecuteEffects())
-            
-            if (!executionContext.IsDelayed)
-                SendSpellGo();                // Inform the Client once all evaluations are taken place (after Effects & Proxies are executed)
-
-            foreach (ICombatLog combatLog in executionContext.GetCombatLogs())
-            {
-                Caster.EnqueueToVisible(new ServerCombatLog
-                {
-                    CombatLog = combatLog
-                }, true);
-            }
-        }
-
-        protected void HandleProxies(ISpellExecutionContext executionContext)
-        {
-            foreach (IProxy proxy in executionContext.GetProxies())
-                proxy.Evaluate();
-
-            foreach (IProxy proxy in executionContext.GetProxies())
-                proxy.Cast(Caster, events);
-        }
-
-        protected void SetCooldown()
-        {
-            if (Caster is not IPlayer player)
-                return;
-
-            if (Parameters.SpellInfo.Entry.SpellCoolDown != 0u)
-                player.SpellManager.SetSpellCooldown(Parameters.SpellInfo, Parameters.SpellInfo.Entry.SpellCoolDown / 1000d, true);
-        }
-
-        protected void CostSpell()
-        {
-            if (Parameters.CharacterSpell?.MaxAbilityCharges > 0)
-                Parameters.CharacterSpell.UseCharge();
-
-            for (int i = 0; i < Parameters.SpellInfo.Entry.InnateCostTypes.Length; i++)
-            {
-                uint innateCostType = Parameters.SpellInfo.Entry.InnateCostTypes[i];
-                if (innateCostType == 0)
-                    continue;
-
-                Caster.ModifyVital((Vital)innateCostType, Parameters.SpellInfo.Entry.InnateCosts[i] * -1f);
-            }
-        }
-
-        private IUnitEntity GetExplicitTarget()
-        {
-            if (Parameters.PrimaryTargetId == 0)
-                return Caster;
-
-            // the explicit target can be an entity that isn't a unit, e.g. an instance portal
-            return Caster.GetVisible<IGridEntity>(Parameters.PrimaryTargetId) as IUnitEntity;
-        }
-
-        protected virtual void SelectTargets(ISpellExecutionContext executionContext)
-        {
-            // Add Caster Entity with the appropriate SpellEffectTargetFlags.
-            executionContext.TargetCollection.AddTarget(SpellEffectTargetFlags.Caster, Caster);
-
-            // Add Targeted Entity with the appropriate SpellEffectTargetFlags.
-            IUnitEntity explicitTarget = GetExplicitTarget();
-            if (explicitTarget != null)
-                executionContext.TargetCollection.AddTarget(SpellEffectTargetFlags.ExplicitTarget, explicitTarget);
-
-            // TODO: this might not be entirely correct, research this more...
-            if (Parameters.SpellInfo.BaseInfo.TargetMechanics.TargetType
-                is SpellTargetMechanicType.Self
-                or SpellTargetMechanicType.PrimaryTarget)
-                return;
-
-            var implicitTargets = new List<ISpellTargetImplicit>();
-
-            // Targeting First Pass: Do Basic Checks to get targets for spell as needed, nearby.
-            var targetSelector = LegacyServiceProvider.Provider.GetService<ISpellTargetImplicitSelector>();
-            targetSelector.Initialise(Caster, Parameters);
-            targetSelector.SelectTargets(implicitTargets);
-
-            InitialiseTelegraphs();
-
-            foreach (ITelegraph telegraph in telegraphs)
-            {
-                var telegraphFilter = LegacyServiceProvider.Provider.GetService<ISpellTargetImplicitTelegraphFilter>();
-                telegraphFilter.Initialise(telegraph, Caster);
-                telegraphFilter.Filter(implicitTargets);
-            }
-
-            var constraintFilter = LegacyServiceProvider.Provider.GetService<ISpellTargetImplicitConstraintFilter>();
-            constraintFilter.Initialise(Parameters.SpellInfo.AoeTargetConstraints);
-            constraintFilter.Filter(implicitTargets);
-
-            // add targets...
-            foreach (ISpellTargetImplicit implicitTarget in implicitTargets)
-                if (implicitTarget.Result == null)
-                    executionContext.TargetCollection.AddTarget(SpellEffectTargetFlags.ImplicitTarget, implicitTarget.Entity);
-        }
-
-        private void ExecuteEffects(ISpellExecutionContext executionContext)
-        {
-            foreach (Spell4EffectsEntry effect in executionContext.GetSpellEffects())
-                if (CanExecuteEffect(effect))
-                    ExecuteEffect(effect, executionContext);
+            var executor = spellExecutorFactory.GetSpellExecutor<IStandardSpellExecutor>();
+            executor.Initialise(executorContext);
+            executor.Execute();
         }
 
         protected virtual bool CanExecuteEffect(Spell4EffectsEntry spell4EffectsEntry)
@@ -587,69 +537,66 @@ namespace NexusForever.Game.Spell
                     return false;
             }
 
-            if (delayedEffects.TryGetValue(spell4EffectsEntry, out UpdateTimer updateTimer)
-                && !updateTimer.HasElapsed)
+            return true;
+        }
+
+        protected bool ConsumeResources()
+        {
+            CostSpell();
+            if (!ConsumeItem())
                 return false;
+
+            //SetCooldown();
 
             return true;
         }
 
-
-        protected virtual void ExecuteEffect(Spell4EffectsEntry spell4EffectsEntry, ISpellExecutionContext executionContext)
+        /// <summary>
+        /// Consume the item this cast was requested with, returning whether the cast may continue.
+        /// </summary>
+        private bool ConsumeItem()
         {
-            log.LogTrace($"Executing SpellEffect ID {spell4EffectsEntry.Id} ({1 << currentPhase})");
-
-            if (!executionContext.IsDelayed && spell4EffectsEntry.DelayTime > 0)
-            {
-                delayedEffects.Add(spell4EffectsEntry, new UpdateTimer(TimeSpan.FromMilliseconds(spell4EffectsEntry.DelayTime)));
-                log.LogTrace($"Delaying effect {spell4EffectsEntry.Id} execution for {spell4EffectsEntry.DelayTime} ms.");
-            }
-
-            foreach (ISpellTarget spellTarget in executionContext.TargetCollection.GetTargets(spell4EffectsEntry.TargetFlags))
-            {
-                if (!CheckEffectApplyPrerequisites(spell4EffectsEntry, spellTarget.Entity, spellTarget.Flags))
-                    continue;
-
-                ISpellTargetInfo spellTargetInfo =
-                    spellTargetInfoCollection.GetSpellTargetInfo(spellTarget) ??
-                    spellTargetInfoCollection.CreateSpellTargetInfo(spellTarget);
-
-                SpellEffectExecutionResult result = spellTargetInfo.Execute(spell4EffectsEntry, executionContext);
-                if (result == SpellEffectExecutionResult.Ok)
-                {
-                    // Track the number of times this effect has fired.
-                    // Some spell effects have a limited trigger count per spell cast.
-                    executionContext.IncrementEffectTriggerCount(spell4EffectsEntry.Id);
-                }
-            }
-        }
-
-        private bool CheckEffectApplyPrerequisites(Spell4EffectsEntry spell4EffectsEntry, IUnitEntity unit, SpellEffectTargetFlags targetFlags)
-        {
-            bool effectCanApply = true;
-
-            // TODO: Possibly update Prereq Manager to handle other Units
-            if (unit is not IPlayer player)
+            if (Parameters.ConsumeItemGuid == null || Caster is not IPlayer player)
                 return true;
 
-            if ((targetFlags & SpellEffectTargetFlags.Caster) != 0)
+            IItem item = player.Inventory.GetItem(Parameters.ConsumeItemGuid.Value);
+            if (item == null)
             {
-                // TODO
-                if (spell4EffectsEntry.PrerequisiteIdCasterApply > 0)
-                {
-                    effectCanApply = PrerequisiteManager.Instance.Meets(player, spell4EffectsEntry.PrerequisiteIdCasterApply);
-                }
+                log.LogTrace($"Spell {Parameters.SpellInfo.Entry.Id} aborted: item {Parameters.ConsumeItemGuid} is no longer in the slot it was used from.");
+                return false;
             }
 
-            if (effectCanApply && (targetFlags & SpellEffectTargetFlags.Caster) == 0)
+            if (!player.Inventory.ItemUse(item))
             {
-                if (spell4EffectsEntry.PrerequisiteIdTargetApply > 0)
-                {
-                    effectCanApply = PrerequisiteManager.Instance.Meets(player, spell4EffectsEntry.PrerequisiteIdTargetApply);
-                }
+                log.LogTrace($"Spell {Parameters.SpellInfo.Entry.Id} aborted: item {item.Guid} had nothing left to consume.");
+                return false;
             }
 
-            return effectCanApply;
+            return true;
+        }
+
+        protected void SetCooldown()
+        {
+            if (Caster is not IPlayer player)
+                return;
+
+            if (Parameters.SpellInfo.Entry.SpellCoolDown != 0u)
+                player.SpellManager.SetSpellCooldown(Parameters.SpellInfo, Parameters.SpellInfo.Entry.SpellCoolDown / 1000d, true);
+        }
+
+        private void CostSpell()
+        {
+            if (Parameters.CharacterSpell?.MaxAbilityCharges > 0)
+                Parameters.CharacterSpell.UseCharge();
+
+            for (int i = 0; i < Parameters.SpellInfo.Entry.InnateCostTypes.Length; i++)
+            {
+                uint innateCostType = Parameters.SpellInfo.Entry.InnateCostTypes[i];
+                if (innateCostType == 0)
+                    continue;
+
+                Caster.ModifyVital((Vital)innateCostType, Parameters.SpellInfo.Entry.InnateCosts[i] * -1f);
+            }
         }
 
         public bool IsMovingInterrupted()
@@ -663,11 +610,11 @@ namespace NexusForever.Game.Spell
         /// </summary>
         public virtual void Finish()
         {
-            if (status == SpellStatus.Finished)
+            if (status is SpellStatus.Finishing or SpellStatus.Finished)
                 return;
 
             events.CancelEvents();
-            spellTargetInfoCollection.Cancel();
+            spellTargets.Finish();
 
             status = SpellStatus.Finishing;
 
@@ -704,8 +651,11 @@ namespace NexusForever.Game.Spell
             {
                 player.Session.EnqueueMessageEncrypted(new ServerSpellCastResult
                 {
-                    Spell4Id   = Parameters.SpellInfo.Entry.Id,
-                    CastResult = castResult
+                    // without the client's own cast id the client shows the failure text but keeps the
+                    // cast pending for the rest of the session
+                    ClientSpellCastUniqueId = Parameters.ClientSpellCastUniqueId,
+                    Spell4Id                = Parameters.SpellInfo.Entry.Id,
+                    CastResult              = castResult
                 });
             }
         }
@@ -721,11 +671,49 @@ namespace NexusForever.Game.Spell
             return Caster.Guid;
         }
 
-        protected void SendSpellStart()
+        /// <summary>
+        /// Tell the client that the cast it requested was accepted, and which casting id it was given.
+        /// </summary>
+        private void SendSpellConfirmCast()
+        {
+            if (Parameters.ClientSpellCastUniqueId == 0 || Parameters.IsProxy)
+                return;
+
+            if (Caster is not IPlayer player || player.IsLoading)
+                return;
+
+            var confirm = new ServerSpellConfirmCast
+            {
+                ClientSpellCastUniqueId = Parameters.ClientSpellCastUniqueId,
+                CastingId               = CastingId,
+                PrimaryTargetId         = GetPrimaryTargetId(),
+                Position                = new Position(Caster.Position),
+                Yaw                     = Caster.Rotation.X
+            };
+
+            foreach (IInitialPosition initialPosition in initialPositions.GetInitialPositions())
+                confirm.InitialPositionData.Add(initialPosition.Build());
+
+            foreach (ITelegraph telegraph in telegraphs)
+            {
+                confirm.TelegraphPositionData.Add(new TelegraphPosition
+                {
+                    TelegraphId    = (ushort)telegraph.TelegraphDamage.Id,
+                    AttachedUnitId = Caster.Guid,
+                    TargetFlags    = 3,
+                    Position       = new Position(telegraph.Position),
+                    Yaw            = telegraph.Rotation.X
+                });
+            }
+
+            player.Session.EnqueueMessageEncrypted(confirm);
+        }
+
+        private void SendSpellStart()
         {
             var spellStart = new ServerSpellStart
             {
-                CastingId              = CastingId,
+                ServerUniqueId         = CastingId,
                 CasterId               = Caster.Guid,
                 PrimaryTargetId        = GetPrimaryTargetId(),
                 Spell4Id               = Parameters.SpellInfo.Entry.Id,
@@ -736,26 +724,13 @@ namespace NexusForever.Game.Spell
                 UserInitiatedSpellCast = Parameters.UserInitiatedSpellCast
             };
 
-            // TODO: Add Proxy Units
-            List<IUnitEntity> unitsCasting = new List<IUnitEntity>();
-            unitsCasting.Add(Caster);
+            foreach (IInitialPosition initialPosition in initialPositions.GetInitialPositions())
+                spellStart.InitialPositionData.Add(initialPosition.Build());
 
-            foreach (IUnitEntity unit in unitsCasting)
+            var unitsCasting = new List<IUnitEntity>
             {
-                if (unit == null)
-                    continue;
-
-                if (unit is IPlayer)
-                    continue;
-
-                spellStart.InitialPositionData.Add(new InitialPosition
-                {
-                    UnitId      = unit.Guid,
-                    Position    = new Position(unit.Position),
-                    TargetFlags = 3,
-                    Yaw         = unit.Rotation.X
-                });
-            }
+                Caster
+            };
 
             foreach (IUnitEntity unit in unitsCasting)
             {
@@ -775,7 +750,7 @@ namespace NexusForever.Game.Spell
                 }
             }
 
-            Caster.EnqueueToVisible(spellStart, true);
+            Caster.EnqueueToVisible(spellStart, Parameters.ClientSpellCastUniqueId == 0);
         }
 
         private void SendSpellFinish()
@@ -789,81 +764,26 @@ namespace NexusForever.Game.Spell
             }, true);
         }
 
-        private void SendSpellGo()
-        {
-            /*if (!targetInfoCollection.HasTargets)
-                return;*/
-
-            var serverSpellGo = new ServerSpellGo
-            {
-                ServerUniqueId     = CastingId,
-                PrimaryDestination = new Position(Caster.Position),
-                Phase              = currentPhase
-            };
-
-            foreach (ISpellTargetInfo targetInfo in spellTargetInfoCollection)
-                serverSpellGo.TargetInfoData.Add(targetInfo.Build());
-
-            var unitsCasting = new List<IUnitEntity>
-            {
-                Caster
-            };
-
-            foreach (IUnitEntity unit in unitsCasting)
-                serverSpellGo.InitialPositionData.Add(new InitialPosition
-                {
-                    UnitId      = unit.Guid,
-                    Position    = new Position(unit.Position),
-                    TargetFlags = 3,
-                    Yaw         = unit.Rotation.X
-                });
-
-            foreach (IUnitEntity unit in unitsCasting)
-            {
-                foreach (ITelegraph telegraph in telegraphs)
-                {
-                    serverSpellGo.TelegraphPositionData.Add(new TelegraphPosition
-                    {
-                        TelegraphId    = (ushort)telegraph.TelegraphDamage.Id,
-                        AttachedUnitId = unit.Guid,
-                        TargetFlags    = 3,
-                        Position       = new Position(telegraph.Position),
-                        Yaw            = telegraph.Rotation.X
-                    });
-                }
-            }
-
-            Caster.EnqueueToVisible(serverSpellGo, true);
-        }
-
         public SpellInit BuildSpellInit()
         {
             var spellInit = new SpellInit
             {
                 CasterId         = Caster.Guid,
-                OriginalTargetId = GetPrimaryTargetId(), // ??
+                OriginalTargetId = GetPrimaryTargetId(),
                 ServerUniqueId   = CastingId,
                 SpellId          = Parameters.SpellInfo.Entry.Id
             };
 
-            foreach (ISpellTargetInfo targetInfo in spellTargetInfoCollection)
+            foreach (ISpellTargetInfo targetInfo in spellTargets.GetSpellTargetInfo())
                 spellInit.TargetInfoData.Add(targetInfo.Build());
+
+            foreach (IInitialPosition initialPosition in initialPositions.GetInitialPositions())
+                spellInit.InitialPositionData.Add(initialPosition.Build());
 
             var unitsCasting = new List<IUnitEntity>
             {
                 Caster
             };
-
-            foreach (IUnitEntity unit in unitsCasting)
-            {
-                spellInit.InitialPositionData.Add(new InitialPosition
-                {
-                    UnitId      = unit.Guid,
-                    Position    = new Position(unit.Position),
-                    TargetFlags = 3,
-                    Yaw         = unit.Rotation.X
-                });
-            }
 
             foreach (IUnitEntity unit in unitsCasting)
             {
@@ -912,17 +832,14 @@ namespace NexusForever.Game.Spell
         /// </summary>
         protected virtual void OnStatusChange(SpellStatus previousStatus, SpellStatus status)
         {
-            if (status == SpellStatus.Casting)
-                SendSpellStart();
         }
 
         protected virtual bool CanFinish()
         {
             return (status == SpellStatus.Executing
-                    && spellTargetInfoCollection.IsFinalised
+                    && spellTargets.IsFinalised
                     && !events.HasPendingEvent
-                    && !Parameters.ForceCancelOnly
-                    && delayedEffects.Count == 0)
+                    && !Parameters.ForceCancelOnly)
                 || status == SpellStatus.Finishing;
         }
     }

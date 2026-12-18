@@ -14,5 +14,9 @@
         /// Return <see cref="IPublicEventTemplate"/> with supplied id.
         /// </summary>
         IPublicEventTemplate GetTemplate(uint id);
+
+        IEnumerable<IPublicEventSchedule> GetEventSchedules(uint id);
+
+        IEnumerable<IPublicEventSchedule> GetEventSchedules();
     }
 }

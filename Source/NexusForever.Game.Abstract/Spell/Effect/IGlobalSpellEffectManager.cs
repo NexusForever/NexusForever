@@ -1,12 +1,13 @@
 ﻿using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell.Effect.Data;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.Spell;
 using NexusForever.Game.Static.Spell.Effect;
 
 namespace NexusForever.Game.Abstract.Spell.Effect
 {
-    public delegate SpellEffectExecutionResult SpellEffectHandlerApplyDelegate(object handler, ISpellExecutionContext executionContext, IUnitEntity target, ISpellTargetEffectInfo info, ISpellEffectData data);
+    public delegate SpellEffectExecutionResult SpellEffectHandlerApplyDelegate(object handler, ISpellEffectExecutorContext executorContext, IUnitEntity target, ISpellEffectData data);
     public delegate void SpellEffectHandlerRemoveDelegate(object handler, ISpell spell, IUnitEntity target, ISpellTargetEffectInfo info, ISpellEffectData data);
 
     public interface IGlobalSpellEffectManager

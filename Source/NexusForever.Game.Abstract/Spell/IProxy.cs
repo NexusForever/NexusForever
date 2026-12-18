@@ -11,7 +11,7 @@ namespace NexusForever.Game.Abstract.Spell
         ISpell ParentSpell { get; }
         IUnitEntity Target { get; }
 
-        void Cast(IUnitEntity caster, ISpellEventManager events);
+        void Cast(IUnitEntity caster, ISpellEventCollection events);
         void Evaluate();
     }
 }

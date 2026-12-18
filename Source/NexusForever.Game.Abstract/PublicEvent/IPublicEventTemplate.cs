@@ -26,5 +26,10 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// Returns if the public event should be disposed when the event completes.
         /// </summary>
         bool InstantFinalise();
+
+        /// <summary>
+        /// Returns if the public event should be finalised when the last player leaves the event.
+        /// </summary>
+        bool FinishOnLeave();
     }
 }

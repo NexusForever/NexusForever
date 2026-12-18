@@ -6,6 +6,9 @@ using NexusForever.Database.Character;
 using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Quest;
+using NexusForever.Game.Abstract.Quest.Periodic;
+using NexusForever.Game.Prerequisite;
+using NexusForever.Game.Quest.Periodic;
 using NexusForever.Game.Static.Achievement;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Quest;
@@ -113,13 +116,16 @@ namespace NexusForever.Game.Quest
 
         private readonly ILogger<Quest> log;
         private readonly IScriptManager scriptManager;
+        private readonly IPeriodicQuestManager periodicQuestManager;
 
         public Quest(
             ILogger<Quest> log,
-            IScriptManager scriptManager)
+            IScriptManager scriptManager,
+            IPeriodicQuestManager periodicQuestManager)
         {
-            this.log           = log;
-            this.scriptManager = scriptManager;
+            this.log                  = log;
+            this.scriptManager        = scriptManager;
+            this.periodicQuestManager = periodicQuestManager;
         }
 
         #endregion
@@ -376,15 +382,8 @@ namespace NexusForever.Game.Quest
             State = QuestState.Completed;
 
             // mark repeatable quests for reset
-            switch ((QuestRepeatPeriod)Info.Entry.QuestRepeatPeriodEnum)
-            {
-                case QuestRepeatPeriod.Daily:
-                    Reset = GlobalQuestManager.Instance.NextDailyReset;
-                    break;
-                case QuestRepeatPeriod.Weekly:
-                    Reset = GlobalQuestManager.Instance.NextWeeklyReset;
-                    break;
-            }
+            if (Info.Entry.QuestRepeatPeriodEnum != QuestRepeatPeriod.None)
+                Reset = periodicQuestManager.CurrentRotation.GetNextReset(Info.Entry.QuestRepeatPeriodEnum);
 
             player.AchievementManager.CheckAchievements(player, AchievementType.QuestComplete, Info.Entry.Id);
         }

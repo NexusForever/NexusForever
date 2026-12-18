@@ -60,8 +60,9 @@ namespace NexusForever.WorldServer.Command.Handler
                     return;
                 }
 
-                context.GetTargetOrInvoker<IUnitEntity>().CastSpell(spell4BaseId, tier.Value, new SpellParameters
+                (context.Invoker as IUnitEntity).CastSpell(spell4BaseId, tier.Value, new SpellParameters
                 {
+                    PrimaryTargetId        = context.Target?.Guid ?? 0,
                     UserInitiatedSpellCast = false
                 });
             }

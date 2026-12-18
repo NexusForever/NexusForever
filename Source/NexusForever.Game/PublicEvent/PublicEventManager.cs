@@ -1,7 +1,10 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Numerics;
+using Microsoft.Extensions.Logging;
+using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Entity;
-using NexusForever.Game.Abstract.PublicEvent;
 using NexusForever.Game.Abstract.Map;
+using NexusForever.Game.Abstract.PublicEvent;
+using NexusForever.Game.Entity;
 using NexusForever.Game.Static.PublicEvent;
 using NexusForever.Script.Template;
 using NexusForever.Shared;
@@ -13,7 +16,7 @@ namespace NexusForever.Game.PublicEvent
         private IBaseMap map;
         private readonly Dictionary<uint, IPublicEvent> publicEvents = [];
 
-        private readonly Dictionary<ulong, IPublicEventCharacter> characters = [];
+        private readonly Dictionary<Identity, IPublicEventCharacter> characters = [];
 
         #region Dependency Injection
 
@@ -62,7 +65,7 @@ namespace NexusForever.Game.PublicEvent
             foreach (IPublicEvent @event in publicEvents.Values)
             {
                 @event.Finish(null);
-                @event.Dispose();
+                @event.Cleanup();
             }
 
             publicEvents.Clear();
@@ -89,8 +92,6 @@ namespace NexusForever.Game.PublicEvent
             foreach (IPublicEvent @event in toRemove)
             {
                 publicEvents.Remove(@event.Id);
-                @event.Dispose();
-
                 log.LogTrace($"Removed public event {@event.Id} for map {map.Entry.Id} from store.");
             }
         }
@@ -104,7 +105,7 @@ namespace NexusForever.Game.PublicEvent
             if (template == null)
                 return null;
 
-            if (template.Entry.WorldId != map.Entry.Id)
+            if (template.Entry.WorldId != 0 && template.Entry.WorldId != map.Entry.Id)
                 throw new InvalidOperationException($"Public event {id} is not available in map {map.Entry.Id}!");
 
             IPublicEvent @event = publicEventFactory.CreateEvent(id);
@@ -133,11 +134,22 @@ namespace NexusForever.Game.PublicEvent
         }
 
         /// <summary>
+        /// Return if character belongs to a public event with supplied id.
+        /// </summary>
+        public bool HasEvent(Identity identity, uint id)
+        {
+            if (!characters.TryGetValue(identity, out IPublicEventCharacter character))
+                return false;
+
+            return character.HasEvent(id);
+        }
+
+        /// <summary>
         /// Add character to <see cref="IPublicEvent"/>.
         /// </summary>
-        public void AddEvent(ulong characterId, IPublicEvent publicEvent)
+        public void AddEvent(Identity identity, IPublicEvent publicEvent)
         {
-            if (!characters.TryGetValue(characterId, out IPublicEventCharacter character))
+            if (!characters.TryGetValue(identity, out IPublicEventCharacter character))
                 return;
 
             character.AddEvent(publicEvent);
@@ -146,9 +158,9 @@ namespace NexusForever.Game.PublicEvent
         /// <summary>
         /// Remove character from <see cref="IPublicEvent"/>.
         /// </summary>
-        public void RemoveEvent(ulong characterId, IPublicEvent publicEvent)
+        public void RemoveEvent(Identity identity, IPublicEvent publicEvent)
         {
-            if (!characters.TryGetValue(characterId, out IPublicEventCharacter character))
+            if (!characters.TryGetValue(identity, out IPublicEventCharacter character))
                 return;
 
             character.RemoveEvent(publicEvent);
@@ -164,9 +176,9 @@ namespace NexusForever.Game.PublicEvent
                 IPublicEventCharacter character = publicEventCharacterFactory.Resolve();
                 character.Initialise(player);
 
-                characters.TryAdd(player.CharacterId, character);
+                characters.TryAdd(player.Identity, character);
 
-                log.LogTrace($"Public event information for character {player.CharacterId} added to map {map.Entry.Id} store.");
+                log.LogTrace($"Public event information for character {player.Identity} added to map {map.Entry.Id} store.");
             }
 
             InvokeScriptCollection<IPublicEventScript>(s => s.OnAddToMap(gridEntity));
@@ -182,14 +194,28 @@ namespace NexusForever.Game.PublicEvent
             if (gridEntity is not IPlayer player)
                 return;
 
-            if (!characters.TryGetValue(player.CharacterId, out IPublicEventCharacter character))
+            if (!characters.TryGetValue(player.Identity, out IPublicEventCharacter character))
                 return;
 
             character.OnRemoveFromMap(player);
 
-            characters.Remove(player.CharacterId);
+            characters.Remove(player.Identity);
 
-            log.LogTrace($"Public event information for character {player.CharacterId} removed from map {map.Entry.Id} store.");
+            log.LogTrace($"Public event information for character {player.Identity} removed from map {map.Entry.Id} store.");
+        }
+
+        /// <summary>
+        /// Invoked when a <see cref="IWorldEntity"/> changes zone on owner <see cref="IBaseMap"/>.
+        /// </summary>
+        public void OnZoneChangeOnMap(IWorldEntity worldEntity)
+        {
+            if (worldEntity is not IPlayer player)
+                return;
+
+            if (!characters.TryGetValue(player.Identity, out IPublicEventCharacter character))
+                return;
+
+            InvokeScriptCollection<IPublicEventScript>(s => s.OnMemberChangeZone(player));
         }
 
         /// <summary>
@@ -197,7 +223,7 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void UpdateObjective(IPlayer player, PublicEventObjectiveType type, uint objectId, int count)
         {
-            if (!characters.TryGetValue(player.CharacterId, out IPublicEventCharacter character))
+            if (!characters.TryGetValue(player.Identity, out IPublicEventCharacter character))
                 return;
 
             character.UpdateObjective(player, type, objectId, count);
@@ -235,7 +261,7 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void UpdateStat(IPlayer player, PublicEventStat stat, uint value)
         {
-            if (!characters.TryGetValue(player.CharacterId, out IPublicEventCharacter character))
+            if (!characters.TryGetValue(player.Identity, out IPublicEventCharacter character))
                 return;
 
             character.UpdateStat(player, stat, value);
@@ -246,7 +272,7 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void UpdateCustomStat(IPlayer player, uint index, uint value)
         {
-            if (!characters.TryGetValue(player.CharacterId, out IPublicEventCharacter character))
+            if (!characters.TryGetValue(player.Identity, out IPublicEventCharacter character))
                 return;
 
             character.UpdateCustomStat(player, index, value);
@@ -257,7 +283,7 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void RespondVote(IPlayer player, uint eventId, uint choice)
         {
-            if (!characters.TryGetValue(player.CharacterId, out IPublicEventCharacter character))
+            if (!characters.TryGetValue(player.Identity, out IPublicEventCharacter character))
                 return;
 
             character.RespondVote(player, eventId, choice);
@@ -268,7 +294,7 @@ namespace NexusForever.Game.PublicEvent
         /// </summary>
         public void OnCinematicFinish(IPlayer player, uint cinematicId)
         {
-            if (!characters.TryGetValue(player.CharacterId, out IPublicEventCharacter character))
+            if (!characters.TryGetValue(player.Identity, out IPublicEventCharacter character))
                 return;
 
             character.OnCinematicFinish(player, cinematicId);

@@ -1,8 +1,7 @@
 ﻿using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Static.Entity;
-using NexusForever.Network.World.Message.Model;
+using NexusForever.Network.World.Message.Model.Item;
 using NexusForever.Shared;
-using NetworkBuybackItem = NexusForever.Network.World.Message.Model.Shared.BuybackItem;
 
 namespace NexusForever.Game.Entity
 {
@@ -47,27 +46,11 @@ namespace NexusForever.Game.Entity
             if (!buybackInfo.ContainsKey(player.CharacterId))
                 buybackInfo.Add(player.CharacterId, new BuybackInfo());
 
-            uint uniqueId = buybackInfo[player.CharacterId].AddItem(item, quantity, currencyChange);
-
-            var networkBuybackItem = new NetworkBuybackItem
-            {
-                UniqueId = uniqueId,
-                ItemId = item.Info.Id,
-                Quantity = quantity
-            };
-
-            for (int i = 0; i < networkBuybackItem.CurrencyTypeId.Length; i++)
-            {
-                if (i >= currencyChange.Count)
-                    continue;
-
-                networkBuybackItem.CurrencyTypeId[i] = currencyChange[i].CurrencyTypeId;
-                networkBuybackItem.CurrencyAmount[i] = currencyChange[i].CurrencyAmount;
-            }
+            IBuybackItem buybackItem = buybackInfo[player.CharacterId].AddItem(item, quantity, currencyChange);
 
             player.Session.EnqueueMessageEncrypted(new ServerBuybackItemUpdated
             {
-                BuybackItem = networkBuybackItem
+                BuybackItem = buybackItem.Build()
             });
         }
 

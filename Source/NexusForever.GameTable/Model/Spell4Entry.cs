@@ -1,3 +1,5 @@
+using NexusForever.Game.Static.Spell;
+
 namespace NexusForever.GameTable.Model
 {
     public class Spell4Entry
@@ -80,14 +82,10 @@ namespace NexusForever.GameTable.Model
         public uint Spell4GroupListId;
         public uint MissileSpeed;
         public uint MinMissileSpeed;
-        public uint Spell4ClientMissileId00;
-        public uint Spell4ClientMissileId01;
-        public uint Spell4ClientMissileId02;
-        public uint Spell4ClientMissileId03;
-        public uint Spell4ClientMissileId04;
-        public uint Spell4ClientMissileId05;
+        [GameTableFieldArray(6u)]
+        public uint[] Spell4ClientMissileIds;
         public uint GlobalCooldownEnum;
-        public uint PropertyFlags;
+        public SpellPropertyFlags PropertyFlags;
         public uint UiFlags;
         public uint Spell4StackGroupId;
         public uint PrerequisiteIdCasterCast;

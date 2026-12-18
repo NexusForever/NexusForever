@@ -41,7 +41,10 @@ namespace NexusForever.GameTable
         public GameTable<AchievementSubGroupEntry> AchievementSubGroup { get; private set; }
 
         public GameTable<AchievementTextEntry> AchievementText { get; private set; }
+
+        [GameData]
         public GameTable<ActionBarShortcutSetEntry> ActionBarShortcutSet { get; private set; }
+
         public GameTable<ActionSlotPrereqEntry> ActionSlotPrereq { get; private set; }
         public GameTable<ArchiveArticleEntry> ArchiveArticle { get; private set; }
         public GameTable<ArchiveCategoryEntry> ArchiveCategory { get; private set; }
@@ -250,7 +253,7 @@ namespace NexusForever.GameTable
         public GameTable<HousingDecorTypeEntry> HousingDecorType { get; private set; }
         public GameTable<HousingMannequinPoseEntry> HousingMannequinPose { get; private set; }
         public GameTable<HousingMapInfoEntry> HousingMapInfo { get; private set; }
-        public GameTable<HousingNeighborhoodInfoEntry> HousingNeighborhoodInfo { get; private set; }
+        public GameTable<HousingNeighbourhoodInfoEntry> HousingNeighbourhoodInfo { get; private set; }
 
         [GameData]
         public GameTable<HousingPlotInfoEntry> HousingPlotInfo { get; private set; }
@@ -328,8 +331,10 @@ namespace NexusForever.GameTable
         
         [GameData]
         public GameTable<LevelUpUnlockTypeEntry> LevelUpUnlockType { get; private set; }
-        
+
+        [GameData]
         public GameTable<LiveEventEntry> LiveEvent { get; private set; }
+
         public GameTable<LiveEventDisplayItemEntry> LiveEventDisplayItem { get; private set; }
         public GameTable<LoadingScreenTipEntry> LoadingScreenTip { get; private set; }
         public GameTable<LocalizedEnumEntry> LocalizedEnum { get; private set; }
@@ -428,8 +433,11 @@ namespace NexusForever.GameTable
         public GameTable<PathSoldierEventWaveEntry> PathSoldierEventWave { get; private set; }
         public GameTable<PathSoldierSWATEntry> PathSoldierSWAT { get; private set; }
         public GameTable<PathSoldierTowerDefenseEntry> PathSoldierTowerDefense { get; private set; }
+        [GameData]
         public GameTable<PeriodicQuestGroupEntry> PeriodicQuestGroup { get; private set; }
+        [GameData]
         public GameTable<PeriodicQuestSetEntry> PeriodicQuestSet { get; private set; }
+        [GameData]
         public GameTable<PeriodicQuestSetCategoryEntry> PeriodicQuestSetCategory { get; private set; }
 
         [GameData]
@@ -677,6 +685,8 @@ namespace NexusForever.GameTable
         public GameTable<UnitVehicleEntry> UnitVehicle { get; private set; }
 
         public GameTable<VeteranTierEntry> VeteranTier { get; private set; }
+
+        [GameData]
         public GameTable<VirtualItemEntry> VirtualItem { get; private set; }
         public GameTable<VisualEffectEntry> VisualEffect { get; private set; }
 

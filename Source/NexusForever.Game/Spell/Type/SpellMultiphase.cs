@@ -1,11 +1,14 @@
 ﻿using Microsoft.Extensions.Logging;
 using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Abstract.Spell.Event;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Abstract.Spell.Validator;
 using NexusForever.Game.Spell.Event;
 using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable.Model;
+using NexusForever.Script;
 
 namespace NexusForever.Game.Spell.Type
 {
@@ -19,11 +22,17 @@ namespace NexusForever.Game.Spell.Type
 
         public SpellMultiphase(
             ILogger<SpellMultiphase> log,
+            ISpellEventCollection spellEventCollection,
+            IInitialPositionCollection initialPositionCollection,
             ISpellTargetInfoCollection spellTargetInfoCollection,
+            ISpellExecutorFactory spellExecutorFactory,
+            ISpellTargetUpdateContext spellTargetUpdateContext,
             IGlobalSpellManager globalSpellManager,
             ICastResultValidatorManager castResultValidatorManager,
-            IDisableManager disableManager)
-            : base(log, spellTargetInfoCollection, globalSpellManager, castResultValidatorManager, disableManager)
+            IDisableManager disableManager,
+            IScriptManager scriptManager)
+            : base(log, spellEventCollection, initialPositionCollection, spellTargetInfoCollection, spellExecutorFactory,
+                spellTargetUpdateContext, globalSpellManager, castResultValidatorManager, disableManager, scriptManager)
         {
             this.log = log;
         }
@@ -43,7 +52,7 @@ namespace NexusForever.Game.Spell.Type
                 spellDelay += spellPhase.PhaseDelay;
                 events.EnqueueEvent(new SpellEvent(spellDelay / 1000d, () =>
                 {
-                    currentPhase = (byte)spellPhase.OrderIndex;
+                    Phase = (byte)spellPhase.OrderIndex;
                     Execute();
 
                     if (i == Parameters.SpellInfo.Phases.Count - 1)
@@ -67,18 +76,18 @@ namespace NexusForever.Game.Spell.Type
         protected override bool IsTelegraphValid(TelegraphDamageEntry telegraph)
         {
             // Ensure only telegraphs that apply to this Execute phase are evaluated.
-            if (currentPhase >= 255)
+            if (Phase >= 255)
                 return true;
 
-            int phaseMask = 1 << currentPhase;
+            int phaseMask = 1 << Phase;
             return telegraph.PhaseFlags != 1 && (phaseMask & telegraph.PhaseFlags) != 0;
         }
 
         protected override bool CanExecuteEffect(Spell4EffectsEntry spell4EffectsEntry)
         {
-            if (currentPhase < 255)
+            if (Phase < 255)
             {
-                int phaseMask = 1 << currentPhase;
+                int phaseMask = 1 << Phase;
                 if (spell4EffectsEntry.PhaseFlags != 1 && spell4EffectsEntry.PhaseFlags != uint.MaxValue && (phaseMask & spell4EffectsEntry.PhaseFlags) == 0)
                     return false;
             }

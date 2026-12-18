@@ -4,9 +4,9 @@ using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Effect;
 using NexusForever.Game.Abstract.Spell.Effect.Data;
+using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.Spell.Effect;
-using NexusForever.Shared;
 
 namespace NexusForever.Game.Spell.Effect
 {
@@ -35,31 +35,31 @@ namespace NexusForever.Game.Spell.Effect
         /// <summary>
         /// Invoke the apply handler for the given spell effect.
         /// </summary>
-        public SpellEffectExecutionResult InvokeApplyHandler(ISpellExecutionContext executionContext, IUnitEntity target, ISpellTargetEffectInfo info)
+        public SpellEffectExecutionResult InvokeApplyHandler(ISpellEffectExecutorContext executorContext, IUnitEntity target)
         {
-            System.Type handlerType = globalSpellEffectManager.GetSpellEffectApplyHandlerType(info.Entry.EffectType);
+            System.Type handlerType = globalSpellEffectManager.GetSpellEffectApplyHandlerType(executorContext.SpellTargetEffectInfo.Entry.EffectType);
             if (handlerType == null)
             {
-                log.LogWarning($"Unhandled handler for spell effect {info.Entry.EffectType}!");
+                log.LogWarning($"Unhandled handler for spell effect {executorContext.SpellTargetEffectInfo.Entry.EffectType}!");
                 return SpellEffectExecutionResult.NoHandler;
             }
 
-            object handler = CreateHandler(info, handlerType);
+            object handler = CreateHandler(executorContext.SpellTargetEffectInfo, handlerType);
             if (handler == null)
                 return SpellEffectExecutionResult.NoHandler;
 
-            SpellEffectHandlerApplyDelegate handlerDelegate = globalSpellEffectManager.GetSpellEffectApplyDelegate(info.Entry.EffectType);
+            SpellEffectHandlerApplyDelegate handlerDelegate = globalSpellEffectManager.GetSpellEffectApplyDelegate(executorContext.SpellTargetEffectInfo.Entry.EffectType);
             if (handlerDelegate == null)
             {
-                log.LogWarning($"Unhandled handler for spell effect {info.Entry.EffectType}, missing delegate!");
+                log.LogWarning($"Unhandled handler for spell effect {executorContext.SpellTargetEffectInfo.Entry.EffectType}, missing delegate!");
                 return SpellEffectExecutionResult.NoHandler;
             }
 
-            ISpellEffectData data = PopulateData(info);
+            ISpellEffectData data = PopulateData(executorContext.SpellTargetEffectInfo);
             if (data == null)
                 return SpellEffectExecutionResult.NoHandler;
 
-            return handlerDelegate.Invoke(handler, executionContext, target, info, data);
+            return handlerDelegate.Invoke(handler, executorContext, target, data);
         }
 
         /// <summary>

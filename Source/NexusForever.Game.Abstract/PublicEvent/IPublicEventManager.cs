@@ -31,6 +31,11 @@ namespace NexusForever.Game.Abstract.PublicEvent
         IPublicEvent GetEvent(uint id);
 
         /// <summary>
+        /// Return if character belongs to a public event with supplied id.
+        /// </summary>
+        bool HasEvent(Identity identity, uint id);
+
+        /// <summary>
         /// Return a collection of all <see cref="IPublicEvent"/>'s on the owner <see cref="IBaseMap"/>.
         /// </summary>
         IEnumerable<IPublicEvent> GetEvents();
@@ -38,12 +43,12 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// <summary>
         /// Add character to <see cref="IPublicEvent"/>.
         /// </summary>
-        void AddEvent(ulong characterId, IPublicEvent publicEvent);
+        void AddEvent(Identity identity, IPublicEvent publicEvent);
 
         /// <summary>
         /// Remove character from <see cref="IPublicEvent"/>.
         /// </summary>
-        void RemoveEvent(ulong characterId, IPublicEvent publicEvent);
+        void RemoveEvent(Identity identity, IPublicEvent publicEvent);
 
         /// <summary>
         /// Invoked when a <see cref="IGridEntity"/> is added to owner <see cref="IBaseMap"/>.
@@ -54,6 +59,11 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// Invoked when a <see cref="IGridEntity"/> is removed from owner <see cref="IBaseMap"/>.
         /// </summary>
         void OnRemoveFromMap(IGridEntity gridEntity);
+
+        /// <summary>
+        /// Invoked when a <see cref="IWorldEntity"/> changes zone on owner <see cref="IBaseMap"/>.
+        /// </summary>
+        void OnZoneChangeOnMap(IWorldEntity worldEntity);
 
         /// <summary>
         /// Update any objective for any public event <see cref="IPlayer"/> is part of that meets the supplied <see cref="PublicEventObjectiveType"/>, objectId and count.

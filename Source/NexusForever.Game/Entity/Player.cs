@@ -7,6 +7,7 @@ using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Account;
 using NexusForever.Game.Abstract.Achievement;
+using NexusForever.Game.Abstract.ActionBar;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Abstract.Entity.Movement;
@@ -21,24 +22,22 @@ using NexusForever.Game.Abstract.Matching.Queue;
 using NexusForever.Game.Abstract.Reputation;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Achievement;
+using NexusForever.Game.ActionBar;
 using NexusForever.Game.Character;
 using NexusForever.Game.Chat;
 using NexusForever.Game.Configuration.Model;
-using NexusForever.Game.Guild;
-using NexusForever.Game.Housing;
 using NexusForever.Game.Map;
-using NexusForever.Game.Prerequisite;
 using NexusForever.Game.Reputation;
 using NexusForever.Game.Static;
 using NexusForever.Game.Static.Chat;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Guild;
+using NexusForever.Game.Static.Option;
 using NexusForever.Game.Static.PublicEvent;
 using NexusForever.Game.Static.PVP;
 using NexusForever.Game.Static.Quest;
 using NexusForever.Game.Static.RBAC;
 using NexusForever.Game.Static.Reputation;
-using NexusForever.Game.Static.Setting;
 using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
@@ -49,6 +48,9 @@ using NexusForever.Network.World.Entity;
 using NexusForever.Network.World.Entity.Model;
 using NexusForever.Network.World.Message.Model;
 using NexusForever.Network.World.Message.Model.Chat;
+using NexusForever.Network.World.Message.Model.Housing;
+using NexusForever.Network.World.Message.Model.Info;
+using NexusForever.Network.World.Message.Model.Item;
 using NexusForever.Network.World.Message.Model.Pregame;
 using NexusForever.Network.World.Message.Model.Pvp;
 using NexusForever.Network.World.Message.Model.Shared;
@@ -60,7 +62,7 @@ using NexusForever.Shared.Configuration;
 using NexusForever.Shared.Game;
 using NexusForever.Shared.Game.Events;
 using NLog;
-using Path = NexusForever.Game.Static.Entity.Path;
+using Path = NexusForever.Game.Static.PlayerPath.Path;
 
 namespace NexusForever.Game.Entity
 {
@@ -246,13 +248,14 @@ namespace NexusForever.Game.Entity
         public ISupplySatchelManager SupplySatchelManager { get; private set; }
         public IXpManager XpManager { get; private set; }
         public IReputationManager ReputationManager { get; private set; }
-        public IGuildManager GuildManager { get; private set; }
-        public IResidenceManager ResidenceManager { get; private set; }
+        public IGuildManager GuildManager { get; }
+        public IResidenceManager ResidenceManager { get; }
         public ICinematicManager CinematicManager { get; private set; }
         public ICharacterEntitlementManager EntitlementManager { get; private set; }
         public ILogoutManager LogoutManager { get; private set; }
         public IAppearanceManager AppearanceManager { get; private set; }
         public IResurrectionManager ResurrectionManager { get; private set; }
+        public IActionBarManager ActionBarManager { get; private set; }
 
         public IVendorInfo SelectedVendorInfo { get; set; } // TODO unset this when too far away from vendor
 
@@ -286,7 +289,10 @@ namespace NexusForever.Game.Entity
             IMatchManager matchManager,
             ICurrencyManager currencyManager,
             IResurrectionManager resurrectionManager,
-            IQuestManager questManager)
+            IQuestManager questManager,
+            IGuildManager guildManager,
+            IResidenceManager residenceManager,
+            IActionBarManager actionBarManager)
             : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory)
         {
             this.messagePublisher    = messagePublisher;
@@ -301,8 +307,12 @@ namespace NexusForever.Game.Entity
 
             // managers
             CurrencyManager     = currencyManager;
+            GuildManager        = guildManager;
             ResurrectionManager = resurrectionManager;
             QuestManager        = questManager;
+            GuildManager        = guildManager;
+            ResidenceManager    = residenceManager;
+            ActionBarManager    = actionBarManager;
         }
 
         #endregion
@@ -373,8 +383,8 @@ namespace NexusForever.Game.Entity
             SupplySatchelManager    = new SupplySatchelManager(this, model);
             XpManager               = new XpManager(this, model);
             ReputationManager       = new ReputationManager(this, model);
-            GuildManager            = new GuildManager(this, model);
-            ResidenceManager        = new ResidenceManager(this);
+            GuildManager.Initialise(this, model);
+            ResidenceManager.Initialise(this);
             CinematicManager        = new CinematicManager(this);
 
             LogoutManager           = new LogoutManager(this);
@@ -382,6 +392,7 @@ namespace NexusForever.Game.Entity
 
             AppearanceManager       = new AppearanceManager(this, model);
             ResurrectionManager.Initalise(this);
+            ActionBarManager.Initialise(this);
 
             // do dependant stat balance after all stats and properties have been set
             SetDependantStatBalance(true);
@@ -641,13 +652,13 @@ namespace NexusForever.Game.Entity
             };
         }
 
-        public override void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
+        protected override void OnAddToMap()
         {
             // this must come before OnAddToMap
             // the client UI initialises the Holomark checkboxes during OnDocumentReady
             SendCharacterFlagsUpdated();
 
-            base.OnAddToMap(map, guid, vector);
+            base.OnAddToMap();
 
             // resummon vanity pet if it existed before teleport
             if (pendingTeleport?.VanityPetId != null)
@@ -658,7 +669,7 @@ namespace NexusForever.Game.Entity
                     // TODO: this should really be replaced with EntitySummonFactory
                     var pet = entityFactory.CreateEntity<IPetEntity>();
                     pet.Initialise(this, creatureInfo);
-                    pet.AddToMap(map, Position);
+                    pet.AddToMap(Map, Position);
                 }
             }
 
@@ -736,7 +747,7 @@ namespace NexusForever.Game.Entity
             BuybackManager.Instance.SendBuybackItems(this);
 
             ResidenceManager.SendHousingBasics();
-            Session.EnqueueMessageEncrypted(new ServerHousingNeighbors());
+            Session.EnqueueMessageEncrypted(new ServerHousingNeighbours());
             Session.EnqueueMessageEncrypted(new ServerInstanceSettings() { ClientEntitySendUpdateInterval = 125 });
 
             SetControl(this);
@@ -967,6 +978,11 @@ namespace NexusForever.Game.Entity
                         if (Map != null)
                             RemoveFromMap();
 
+                        messagePublisher.PublishAsync(new PlayerLoggedOutMessage
+                        {
+                            Identity = Identity.ToInternalIdentity()
+                        }).FireAndForgetAsync();
+
                         Dispose();
                     });
                 }
@@ -1005,7 +1021,8 @@ namespace NexusForever.Game.Entity
 
             messagePublisher.PublishAsync(new PlayerLoggedInMessage
             {
-                Identity = Identity.ToInternalIdentity()
+                Identity  = Identity.ToInternalIdentity(),
+                AccountId = Account.Id
             }).FireAndForgetAsync();
         }
 
@@ -1017,11 +1034,6 @@ namespace NexusForever.Game.Entity
             matchManager.OnLogout(this);
 
             IsOnline = false;
-
-            messagePublisher.PublishAsync(new PlayerLoggedOutMessage
-            {
-                Identity = Identity.ToInternalIdentity()
-            }).FireAndForgetAsync();
 
             scriptCollection.Invoke<IPlayerScript>(s => s.OnLogout());
         }
@@ -1226,6 +1238,9 @@ namespace NexusForever.Game.Entity
                 if (item is IWorldEntity we && we.MovementManager.RequiresSynchronisation)
                     we.MovementManager.SendNetworkEntityCommands(Session);
 
+            // client doesn't like when this is handled too early, handle right before leaving the loading screen
+            Map.LiveEventManager.AddToLiveEvents(this);
+
             Session.EnqueueMessageEncrypted(new ServerPlayerEnteredWorld());
 
             pendingTeleport = null;
@@ -1261,7 +1276,7 @@ namespace NexusForever.Game.Entity
             currentChairGuid = chair.Guid;
 
             // TODO: Emit interactive state from the entity instance itself
-            chair.EnqueueToVisible(new ServerEntityInteractiveUpdate
+            chair.EnqueueToVisible(new ServerUnitInUse
             {
                 UnitId = chair.Guid,
                 InUse  = true
@@ -1287,7 +1302,7 @@ namespace NexusForever.Game.Entity
                 throw new InvalidOperationException();
 
             // TODO: Emit interactive state from the entity instance itself
-            currentChair.EnqueueToVisible(new ServerEntityInteractiveUpdate
+            currentChair.EnqueueToVisible(new ServerUnitInUse
             {
                 UnitId = currentChair.Guid,
                 InUse  = false
