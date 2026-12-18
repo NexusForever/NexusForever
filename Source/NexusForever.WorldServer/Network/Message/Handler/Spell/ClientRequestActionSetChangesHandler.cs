@@ -149,9 +149,8 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
             ClientRequestActionSetChanges request, Dictionary<uint, byte> tiers, List<ushort> newAmps)
         {
             // TODO: beyond the two BadSpellInActionSet cases below a slot's content is not judged -
-            // a class ability the character does not own, its level and Spell4TierRequirements,
-            // its tag, and the PvP and dead cases all have result codes of their own and are let
-            // through
+            // a class ability the character does not own, its unlock level, its tag, and the PvP
+            // and dead cases all have result codes of their own and are let through
 
             // the action bar is fixed in combat, its slots and its tiers alike
             if (player.InCombat)
@@ -228,6 +227,15 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
                 {
                     return LimitedActionSetResult.InvalidSpellTier;
                 }
+
+                // each tier above the first opens at a character level of its own. Only a raise is
+                // held to it, as a tier can always be lowered. The result set has no code for an
+                // unmet level, so the tier is answered as not allowed
+                if (tier > spellManager.GetEffectiveTier(spell4BaseId, specIndex)
+                    && player.Level < TierLevelRequirement(baseInfo.GetSpellInfo(tier).Entry.TierIndex))
+                {
+                    return LimitedActionSetResult.InvalidSpellTier;
+                }
             }
 
             // the AMP selection is judged over the whole set the action set would hold afterwards,
@@ -272,6 +280,15 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
             {
                 UserInitiatedSpellCast = false
             });
+        }
+
+        /// <summary>
+        /// The character level supplied tier index opens at, 0 for one with no requirement.
+        /// </summary>
+        private uint TierLevelRequirement(uint tierIndex)
+        {
+            return gameTableManager.Spell4TierRequirements.Entries
+                .FirstOrDefault(e => e.TierIndex == tierIndex)?.LevelRequirement ?? 0u;
         }
 
         /// <summary>
