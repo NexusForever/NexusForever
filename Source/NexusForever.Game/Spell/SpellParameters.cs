@@ -22,7 +22,6 @@ namespace NexusForever.Game.Spell
         public bool IsProxy { get; set; }
         public bool ForceCancelOnly { get; set; }
         public IClientSideInteraction ClientSideInteraction { get; set; }
-        public Action<ISpellParameters> CompleteAction { get; set; }
         public int CastTimeOverride { get; set; } = -1;
         public double CooldownOverride { get; set; } = 0d;
         public ulong? ConsumeItemGuid { get; set; }

@@ -2,6 +2,7 @@
 using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Achievement;
+using NexusForever.Game.ActionBar;
 using NexusForever.Game.Character;
 using NexusForever.Game.Chat;
 using NexusForever.Game.Cinematic;
@@ -42,6 +43,7 @@ namespace NexusForever.Game
             sc.AddTransient<IRapidTransportCostCalculator, RapidTransportCostCalculator>();
 
             sc.AddGameAchievement();
+            sc.AddGameActionBar();
             sc.AddGameCharacter();
             sc.AddGameCinematic();
             sc.AddGameCombat();

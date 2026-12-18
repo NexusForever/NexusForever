@@ -7,6 +7,7 @@ using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Account;
 using NexusForever.Game.Abstract.Achievement;
+using NexusForever.Game.Abstract.ActionBar;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Abstract.Entity.Movement;
@@ -21,6 +22,7 @@ using NexusForever.Game.Abstract.Matching.Queue;
 using NexusForever.Game.Abstract.Reputation;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Achievement;
+using NexusForever.Game.ActionBar;
 using NexusForever.Game.Character;
 using NexusForever.Game.Chat;
 using NexusForever.Game.Configuration.Model;
@@ -253,6 +255,7 @@ namespace NexusForever.Game.Entity
         public ILogoutManager LogoutManager { get; private set; }
         public IAppearanceManager AppearanceManager { get; private set; }
         public IResurrectionManager ResurrectionManager { get; private set; }
+        public IActionBarManager ActionBarManager { get; private set; }
 
         public IVendorInfo SelectedVendorInfo { get; set; } // TODO unset this when too far away from vendor
 
@@ -288,7 +291,8 @@ namespace NexusForever.Game.Entity
             IResurrectionManager resurrectionManager,
             IQuestManager questManager,
             IGuildManager guildManager,
-            IResidenceManager residenceManager)
+            IResidenceManager residenceManager,
+            IActionBarManager actionBarManager)
             : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory)
         {
             this.messagePublisher    = messagePublisher;
@@ -308,6 +312,7 @@ namespace NexusForever.Game.Entity
             QuestManager        = questManager;
             GuildManager        = guildManager;
             ResidenceManager    = residenceManager;
+            ActionBarManager    = actionBarManager;
         }
 
         #endregion
@@ -387,6 +392,7 @@ namespace NexusForever.Game.Entity
 
             AppearanceManager       = new AppearanceManager(this, model);
             ResurrectionManager.Initalise(this);
+            ActionBarManager.Initialise(this);
 
             // do dependant stat balance after all stats and properties have been set
             SetDependantStatBalance(true);

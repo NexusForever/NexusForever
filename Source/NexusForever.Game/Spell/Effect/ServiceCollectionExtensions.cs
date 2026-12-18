@@ -12,6 +12,7 @@ namespace NexusForever.Game.Spell.Effect
         {
             sc.AddSingleton<IGlobalSpellEffectManager, GlobalSpellEffectManager>();
 
+            sc.AddTransient<ISpellEffectActionBarSetData, SpellEffectActionBarSetData>();
             sc.AddTransient<ISpellEffectCCStateBreakData, SpellEffectCCStateBreakData>();
             sc.AddTransient<ISpellEffectCCStateSetData, SpellEffectCCStateSetData>();
             sc.AddTransient<ISpellEffectDamageData, SpellEffectDamageData>();

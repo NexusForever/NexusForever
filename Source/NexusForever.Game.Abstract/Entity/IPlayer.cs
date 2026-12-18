@@ -4,6 +4,7 @@ using NexusForever.Database.Character;
 using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract.Account;
 using NexusForever.Game.Abstract.Achievement;
+using NexusForever.Game.Abstract.ActionBar;
 using NexusForever.Game.Abstract.Guild;
 using NexusForever.Game.Abstract.Housing;
 using NexusForever.Game.Abstract.Map;
@@ -94,6 +95,7 @@ namespace NexusForever.Game.Abstract.Entity
         ILogoutManager LogoutManager { get; }
         IAppearanceManager AppearanceManager { get; }
         IResurrectionManager ResurrectionManager { get; }
+        IActionBarManager ActionBarManager { get; }
 
         IVendorInfo SelectedVendorInfo { get; set; }
 
