@@ -3,6 +3,7 @@ using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Matching;
 using NexusForever.Game.Abstract.Matching.Match;
 using NexusForever.Game.Abstract.Matching.Queue;
+using NexusForever.Game.Abstract.Prerequisite;
 using NexusForever.Game.Static;
 using NexusForever.Game.Static.Matching;
 
@@ -18,6 +19,7 @@ namespace NexusForever.Game.Matching.Queue
         private readonly IMatchingDataManager matchingDataManager;
         private readonly IMatchingRoleEnforcer matchingRoleEnforcer;
         private readonly IMatchManager matchManager;
+        private readonly IPrerequisiteManager prerequisiteManager;
 
         public MatchingQueueValidator(
             IPlayerManager playerManager,
@@ -25,7 +27,8 @@ namespace NexusForever.Game.Matching.Queue
             IMatchingManager matchingManager,
             IMatchingDataManager matchingDataManager,
             IMatchingRoleEnforcer matchingRoleEnforcer,
-            IMatchManager matchManager)
+            IMatchManager matchManager,
+            IPrerequisiteManager prerequisiteManager)
         {
             this.playerManager        = playerManager;
             this.disableManager       = disableManager;
@@ -33,6 +36,7 @@ namespace NexusForever.Game.Matching.Queue
             this.matchingDataManager  = matchingDataManager;
             this.matchingRoleEnforcer = matchingRoleEnforcer;
             this.matchManager         = matchManager;
+            this.prerequisiteManager  = prerequisiteManager;
         }
 
         #endregion
@@ -93,6 +97,10 @@ namespace NexusForever.Game.Matching.Queue
 
                 if (players.Any(m => m.Level < matchingMap.GameTypeEntry.MinLevel || m.Level > matchingMap.GameTypeEntry.MaxLevel))
                     return MatchingQueueResult.Level;
+
+                foreach (IPlayer player in players)
+                    if (matchingMap.GameMapEntry.PrerequisiteId != 0 && !prerequisiteManager.Meets(player, matchingMap.GameMapEntry.PrerequisiteId))
+                        return MatchingQueueResult.DungeonPrerequisite;
             }
 
             return null;

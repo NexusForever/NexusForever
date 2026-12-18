@@ -6,11 +6,13 @@ using NexusForever.Shared;
 
 namespace NexusForever.Game.Abstract.PublicEvent
 {
-    public interface IPublicEvent : IDisposable, IUpdate
+    public interface IPublicEvent : IUpdate
     {
         Guid Guid { get; }
         uint Id { get; }
+        PublicEventType Type { get; }
         bool IsFinalised { get; }
+        bool HasFinished { get; }
         bool IsBusy { get; set; }
         uint Phase { get; }
 
@@ -23,6 +25,15 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// Initialise the <see cref="IPublicEvent"/> with the supplied <see cref="IPublicEventManager"/>, <see cref="IPublicEventTemplate"/> and <see cref="IBaseMap"/>.
         /// </summary>
         void Initialise(IPublicEventManager manager, IPublicEventTemplate template, IBaseMap map);
+
+        /// <summary>
+        /// Set the length of the <see cref="IPublicEvent"/>.
+        /// </summary>
+        /// <remarks>
+        /// The event will be automatically finished once the length has been exceeded.
+        /// </remarks>
+        /// <param name="length">Event length.</param>
+        void SetLength(TimeSpan length);
 
         /// <summary>
         /// Return a collection of all <see cref="IPublicEventTeam"/>'s participating in the <see cref="IPublicEvent"/>.
@@ -66,6 +77,11 @@ namespace NexusForever.Game.Abstract.PublicEvent
         void UpdateObjective(IPlayer player, PublicEventObjectiveType type, uint objectId, int count);
 
         /// <summary>
+        /// Update any objective for any team that meets the supplied <see cref="PublicEventObjectiveType"/>, objectId and count.
+        /// </summary>
+        void UpdateObjective(PublicEventObjectiveType type, uint objectId, int count);
+
+        /// <summary>
         /// Update a specific objective with the supplied objectiveId and count.
         /// </summary>
         void UpdateObjective<T>(T objectiveId, int count) where T : Enum;
@@ -74,6 +90,16 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// Update a specific objective with the supplied objectiveId and count.
         /// </summary>
         void UpdateObjective(uint objectiveId, int count);
+
+        /// <summary>
+        /// Set the dynamic max of a specific active objective, for example when participants join or leave.
+        /// </summary>
+        void SetObjectiveDynamicMax<T>(T objectiveId, uint max) where T : Enum;
+
+        /// <summary>
+        /// Set the dynamic max of a specific active objective, for example when participants join or leave.
+        /// </summary>
+        void SetObjectiveDynamicMax(uint objectiveId, uint max);
 
         /// <summary>
         /// Activate objective with the supplied objectiveId and max count.
@@ -90,6 +116,16 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// Max value is used for dynamic objectives where the max count can change during the event.
         /// </remarks>
         void ActivateObjective(uint objectiveId, uint max = 0u);
+
+        /// <summary>
+        /// Reset objective with supplied objectiveId.
+        /// </summary>
+        void ResetObjective<T>(T objectiveId) where T : Enum;
+
+        /// <summary>
+        /// Reset objective with supplied objectiveId.
+        /// </summary>
+        void ResetObjective(uint objectiveId);
 
         /// <summary>
         /// Update stat for the <see cref="IPlayer"/> with the supplied <see cref="PublicEventStat"/> and value.
@@ -118,6 +154,14 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// Finish <see cref="IPublicEvent"/> with the supplied <see cref="PublicEventTeam"/> as the winner.
         /// </summary>
         void Finish(PublicEventTeam? publicEventTeam);
+
+        /// <summary>
+        /// Finalise the <see cref="IPublicEvent"/> removing any spawned entities and scripts.
+        /// </summary>
+        /// <remarks>
+        /// The event must have already been finished and not previously finalised.
+        /// </remarks>
+        void Cleanup();
 
         /// <summary>
         /// Create a new <see cref="IGridEntity"/> that belongs to the <see cref="IPublicEvent"/>.

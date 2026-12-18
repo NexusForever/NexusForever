@@ -2,18 +2,21 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Numerics;
 using System.Text;
+using Microsoft.Extensions.DependencyInjection;
 using NexusForever.Database.World.Model;
 using NexusForever.Game.Abstract.Entity;
+using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Abstract.Loot;
 using NexusForever.Game.Abstract.Map;
+using NexusForever.Game.Abstract.Map.Instance;
 using NexusForever.Game.Abstract.Map.Search;
 using NexusForever.Game.Abstract.PublicEvent;
 using NexusForever.Game.Configuration.Model;
-using NexusForever.Game.Map.Instance;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Map;
+using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable.Model;
-using NexusForever.IO.Map;
+using NexusForever.IO.Format.NexusForever.Map;
 using NexusForever.Network.Message;
 using NexusForever.Network.World.Message.Static;
 using NexusForever.Script;
@@ -40,6 +43,7 @@ namespace NexusForever.Game.Map
         public MapFile File { get; private set; }
 
         public IPublicEventManager PublicEventManager { get; }
+        public ILiveEventManager LiveEventManager { get; }
         public IPlayerManager PlayerManager { get; }
         public ILootManager LootManager { get; }
 
@@ -49,7 +53,8 @@ namespace NexusForever.Game.Map
         protected readonly ConcurrentQueue<IGridAction> pendingActions = new();
 
         private readonly QueuedCounter entityCounter = new();
-        protected readonly Dictionary<uint /*guid*/, IGridEntity> entities = new();
+        protected readonly Dictionary<uint /*guid*/, IGridEntity> entities = [];
+        private readonly Dictionary<uint, IPlugEntity> plugEntities = [];
         private IEntityCache entityCache;
 
         protected IScriptCollection scriptCollection;
@@ -61,12 +66,14 @@ namespace NexusForever.Game.Map
         public BaseMap(
             IEntityFactory entityFactory,
             IPublicEventManager publicEventManager,
+            ILiveEventManager liveEventManager,
             IPlayerManager playerManager,
             ILootManager lootManager)
         {
             this.entityFactory = entityFactory;
 
             PublicEventManager = publicEventManager;
+            LiveEventManager   = liveEventManager;
             PlayerManager      = playerManager;
             LootManager        = lootManager;
         }
@@ -83,6 +90,7 @@ namespace NexusForever.Game.Map
             entityCache = EntityCacheManager.Instance.GetEntityCache((ushort)Entry.Id);
 
             PublicEventManager.Initialise(this);
+            LiveEventManager.Initialise(this);
             LootManager.Initialise(this);
 
             InitialiseScriptCollection();
@@ -90,7 +98,8 @@ namespace NexusForever.Game.Map
 
         protected virtual void InitialiseScriptCollection()
         {
-            scriptCollection = ScriptManager.Instance.InitialiseOwnedScripts<IBaseMap>(this, Entry.Id);
+            scriptCollection = ScriptManager.Instance.InitialiseOwnedCollection<IBaseMap>(this);
+            ScriptManager.Instance.InitialiseOwnedScripts<IBaseMap>(scriptCollection, Entry.Id);
         }
 
         /// <summary>
@@ -104,6 +113,7 @@ namespace NexusForever.Game.Map
             scriptCollection?.Invoke<IUpdate>(s => s.Update(lastTick));
 
             PublicEventManager.Update(lastTick);
+            LiveEventManager.Update(lastTick);
         }
 
         private void ProcessGridActions()
@@ -112,53 +122,66 @@ namespace NexusForever.Game.Map
             foreach (IGridAction action in pendingActions.Dequeue(
                 SharedConfiguration.Instance.Get<MapConfig>().GridActionThreshold ?? 100u))
             {
-                switch (action)
+                try
                 {
-                    case GridActionAdd actionAdd:
+                    switch (action)
                     {
-                        if (CanAddEntity(actionAdd.Entity, actionAdd.Vector))
-                            AddEntity(actionAdd.Entity, actionAdd.Vector);
-                        else
+                        case IGridActionAdd actionAdd:
                         {
-                            // retry threshold to prevent any issues with stuck actions
-                            actionAdd.RequeueCount++;
-                            if (actionAdd.RequeueCount > (SharedConfiguration.Instance.Get<MapConfig>().GridActionMaxRetry ?? 5u))
+                            if (!ProcessGridActionAdd(actionAdd))
                             {
-                                log.Error($"Failed to add entity to map {Entry.Id} at position X: {actionAdd.Vector.X}, Y: {actionAdd.Vector.Y}, Z: {actionAdd.Vector.Z}!");
+                                actionAdd.RequeueCount++;
+                                if (actionAdd.RequeueCount > (SharedConfiguration.Instance.Get<MapConfig>().GridActionMaxRetry ?? 5u))
+                                    throw new TimeoutException($"Failed to add player to map {Entry.Id} at position X: {actionAdd.Vector.X}, Y: {actionAdd.Vector.Y}, Z: {actionAdd.Vector.Z}!");
+                                else
+                                    newActions.Add(action);
                             }
-                            else
-                                newActions.Add(action);
+                            break;
                         }
-
-                        break;
+                        case IGridActionRelocate actionRelocate:
+                            RelocateEntity(actionRelocate.Entity, actionRelocate.Vector, actionRelocate.Callback);
+                            break;
+                        case IGridActionRemove actionRemove:
+                            RemoveEntity(actionRemove.Entity, actionRemove.Callback);
+                            break;
+                        case IGridActionVisibilityUpdate actionVisionUpdate:
+                            actionVisionUpdate.Callback?.Invoke();
+                            break;
                     }
-                    case GridActionPending actionPending:
-                    {
-                        if (actionPending.Entity.Map == null)
-                        {
-                            newActions.Add(new GridActionAdd
-                            {
-                                Entity = actionPending.Entity,
-                                Vector = actionPending.Vector
-                            });
-                        }
-                        else
-                            newActions.Add(actionPending);
-
-                        break;
-                    }
-                    case GridActionRelocate actionRelocate:
-                        RelocateEntity(actionRelocate.Entity, actionRelocate.Vector);
-                        break;
-                    case GridActionRemove actionRemove:
-                        RemoveEntity(actionRemove.Entity);
-                        break;
+                }
+                catch (Exception ex)
+                {
+                    log.Error(ex, $"Failed to process grid action for map {Entry.Id}!");
+                    action.Exception?.Invoke(ex);
                 }
             }
 
             // new actions are added to the queue after processing so they are processed starting next update
             foreach (IGridAction action in newActions)
                 pendingActions.Enqueue(action);
+        }
+
+        private bool ProcessGridActionAdd(IGridActionAdd actionAdd)
+        {
+            if (actionAdd.Entity is not IPlugEntity)
+            {
+                ActivateGrid(actionAdd.Entity, actionAdd.Vector);
+                if (!CanAddEntity(actionAdd.Entity, actionAdd.Vector))
+                    return false;
+            }
+
+            if (actionAdd is IGridActionPlayerAdd actionPlayerAdd)
+            {
+                GenericError? error = CanEnter(actionAdd.Entity as IPlayer, actionAdd.Vector);
+                if (error != null)
+                {
+                    actionPlayerAdd.Error?.Invoke(error.Value);
+                    return true;
+                }
+            }
+
+            AddEntity(actionAdd.Entity, actionAdd.Vector, actionAdd.Callback);
+            return true;
         }
 
         private void UpdateGrids(double lastTick)
@@ -185,41 +208,46 @@ namespace NexusForever.Game.Map
         /// <summary>
         /// Enqueue <see cref="IGridEntity"/> to be added to <see cref="IBaseMap"/>.
         /// </summary>
+        public void EnqueueAdd(IGridEntity entity, Vector3 position, OnAddDelegate callback = null, OnExceptionDelegate exception = null)
+        {
+            entity.OnEnqueueAddToMap();
+
+            pendingActions.Enqueue(new GridActionAdd
+            {
+                Entity    = entity,
+                Vector    = position,
+                Callback  = callback,
+                Exception = exception
+            });
+        }
+
+        /// <summary>
+        /// Enqueue <see cref="IPlayer"/> to be added to <see cref="IBaseMap"/>.
+        /// </summary>
         /// <remarks>
         /// Characters should not be added directly through this method.
         /// Use <see cref="IPlayer.TeleportTo(IMapPosition, TeleportReason)"/> instead.
         /// </remarks>
-        public void EnqueueAdd(IGridEntity entity, IMapPosition position)
+        public void EnqueueAdd(IPlayer player, Vector3 position, OnAddDelegate callback = null, OnGenericErrorDelegate error = null, OnExceptionDelegate exception = null)
         {
-            entity.OnEnqueueAddToMap();
+            player.OnEnqueueAddToMap();
 
-            if (entity.Map != null)
+            pendingActions.Enqueue(new GridActionPlayerAdd
             {
-                // entity is on an existing map, will need to be removed before add
-                entity.RemoveFromMap();
-
-                pendingActions.Enqueue(new GridActionPending
-                {
-                    Entity = entity,
-                    Vector = position.Position
-                });
-            }
-            else
-            {
-                pendingActions.Enqueue(new GridActionAdd
-                {
-                    Entity = entity,
-                    Vector = position.Position
-                });
-            }
+                Entity    = player,
+                Vector    = position,
+                Callback  = callback,
+                Error     = error,
+                Exception = exception
+            });
         }
 
         /// <summary>
         /// Returns if <see cref="IGridEntity"/> can be added to <see cref="IBaseMap"/>.
         /// </summary>
-        public virtual bool CanEnter(IGridEntity entity, IMapPosition position)
+        protected virtual bool CanEnter(IGridEntity entity, Vector3 position)
         {
-            if (!IsValidPosition(position.Position))
+            if (!IsValidPosition(position))
                 return false;
 
             return true;
@@ -228,9 +256,9 @@ namespace NexusForever.Game.Map
         /// <summary>
         /// Returns if <see cref="IPlayer"/> can be added to <see cref="IBaseMap"/>.
         /// </summary>
-        public virtual GenericError? CanEnter(IPlayer player, IMapPosition position)
+        protected virtual GenericError? CanEnter(IPlayer player, Vector3 position)
         {
-            if (!IsValidPosition(position.Position))
+            if (!IsValidPosition(position))
                 return GenericError.InstanceInvalidDestination;
 
             return null;
@@ -252,24 +280,39 @@ namespace NexusForever.Game.Map
         /// <summary>
         /// Enqueue <see cref="IGridEntity"/> to be removed from <see cref="IBaseMap"/>.
         /// </summary>
-        public void EnqueueRemove(IGridEntity entity)
+        public void EnqueueRemove(IGridEntity entity, OnRemoveDelegate callback = null)
         {
             entity.OnEnqueueRemoveFromMap();
+
             pendingActions.Enqueue(new GridActionRemove
             {
-                Entity = entity
+                Entity   = entity,
+                Callback = callback
             });
         }
 
         /// <summary>
         /// Enqueue <see cref="IGridEntity"/> to be relocated in <see cref="IBaseMap"/> to <see cref="Vector3"/>.
         /// </summary>
-        public void EnqueueRelocate(IGridEntity entity, Vector3 position)
+        public void EnqueueRelocate(IGridEntity entity, Vector3 position, OnRelocateDelegate callback = null)
         {
             pendingActions.Enqueue(new GridActionRelocate
             {
-                Entity = entity,
-                Vector = position
+                Entity   = entity,
+                Vector   = position,
+                Callback = callback
+            });
+        }
+
+        /// <summary>
+        /// Enqueue <see cref="IGridEntity"/> for visibility update.
+        /// </summary>
+        public void EnqueueVisibilityUpdate(IGridEntity entity, OnVisibilityUpdateDelegate callback = null)
+        {
+            pendingActions.Enqueue(new GridActionVisibilityUpdate
+            {
+                Entity   = entity,
+                Callback = callback
             });
         }
 
@@ -283,22 +326,23 @@ namespace NexusForever.Game.Map
             {
                 foreach (T entity in entities.Values.OfType<T>().Where(check.CheckEntity))
                     yield return entity;
-                yield break;
             }
-
-            for (float z = vector.Z - radius.Value; z < vector.Z + radius.Value + MapDefines.GridCellSize; z += MapDefines.GridCellSize)
+            else
             {
-                for (float x = vector.X - radius.Value; x < vector.X + radius.Value + MapDefines.GridCellSize; x += MapDefines.GridCellSize)
+                for (float z = vector.Z - radius.Value; z < vector.Z + radius.Value + MapDefines.GridCellSize; z += MapDefines.GridCellSize)
                 {
-                    var searchVector = new Vector3(x, 0f, z);
+                    for (float x = vector.X - radius.Value; x < vector.X + radius.Value + MapDefines.GridCellSize; x += MapDefines.GridCellSize)
+                    {
+                        var searchVector = new Vector3(x, 0f, z);
 
-                    // don't activate new grids during search
-                    IMapGrid grid = GetGrid(searchVector);
-                    if (grid == null)
-                        continue;
+                        // don't activate new grids during search
+                        IMapGrid grid = GetGrid(searchVector);
+                        if (grid == null)
+                            continue;
 
-                    foreach (T entity in grid.Search(searchVector, check))
-                        yield return entity;
+                        foreach (T entity in grid.Search(searchVector, check))
+                            yield return entity;
+                    }
                 }
             }
         }
@@ -338,15 +382,30 @@ namespace NexusForever.Game.Map
         }
 
         /// <summary>
+        /// Return <see cref="IPlugEntity"/> by socket id.
+        /// </summary>
+        public IPlugEntity GetPlugEntity(uint worldSocketId)
+        {
+            if (!plugEntities.TryGetValue(worldSocketId, out IPlugEntity entity))
+                return null;
+            return entity;
+        }
+
+        /// <summary>
+        /// Return all <see cref="IPlugEntity"/>'s on <see cref="IBaseMap"/>.
+        /// </summary>
+        public IEnumerable<IPlugEntity> GetPlugEntities()
+        {
+            return plugEntities.Values;
+        }
+
+        /// <summary>
         /// Enqueue broadcast of <see cref="IWritable"/> to all <see cref="IPlayer"/>'s on the map.
         /// </summary>
         public void EnqueueToAll(IWritable message)
         {
-            foreach (IGridEntity entity in entities.Values)
-            {
-                IPlayer player = entity as IPlayer;
+            foreach (IPlayer player in PlayerManager)
                 player?.Session.EnqueueMessageEncrypted(message);
-            }
         }
 
         /// <summary>
@@ -408,7 +467,7 @@ namespace NexusForever.Game.Map
         private void ActivateGrid(uint gridX, uint gridZ)
         {
             // instance grids are not unloaded, the entire instance is unloaded instead during inactivity
-            var grid = new MapGrid(gridX, gridZ, this is not MapInstance);
+            var grid = new MapGrid(gridX, gridZ, this is not IMapInstance);
             grids[gridZ * MapDefines.WorldGridCount + gridX] = grid;
             activeGrids.Add(grid.Coord);
 
@@ -419,29 +478,26 @@ namespace NexusForever.Game.Map
 
         protected virtual void SpawnGrid(uint gridX, uint gridZ)
         {
+            var creatureInfoManager = LegacyServiceProvider.Provider.GetService<ICreatureInfoManager>();
+
             foreach (EntityModel model in entityCache.GetEntities(gridX, gridZ))
             {
+                ICreatureInfo creatureInfo = creatureInfoManager.GetCreatureInfo(model.Creature);
+                if (creatureInfo == null)
+                    continue;
+
                 IWorldEntity entity = entityFactory.CreateWorldEntity(model.Type);
-                entity.Initialise(model);
-
-                var position = new MapPosition
-                {
-                    Position = new Vector3(model.X, model.Y, model.Z)
-                };
-
-                if (CanEnter(entity, position))
-                    EnqueueAdd(entity, position);
+                entity.Initialise(creatureInfo, model);
+                entity.AddToMap(this, new Vector3(model.X, model.Y, model.Z));
             }
         }
 
         private bool CanAddEntity(IGridEntity entity, Vector3 vector)
         {
-            ActivateGrid(entity, vector);
-
             // if the grid doesn't exist we can't add the new entity to it
             IMapGrid grid = GetGrid(vector);
             if (grid == null)
-                return false;
+                throw new InvalidOperationException($"Failed to get grid for map {Entry.Id} at at position X: {vector.X}, Y: {vector.Y}, Z: {vector.Z}!");
 
             // if the grid is unloading we can't add the new entity to it
             // we will need to wait for the grid to fully unload
@@ -451,20 +507,27 @@ namespace NexusForever.Game.Map
             return true;
         }
 
-        protected virtual void AddEntity(IGridEntity entity, Vector3 vector)
+        protected virtual void AddEntity(IGridEntity entity, Vector3 vector, OnAddDelegate add)
         {
             Debug.Assert(entity.Map == null);
 
-            IMapGrid grid = GetGrid(vector);
-            grid.AddEntity(entity, vector);
-
             uint guid = entityCounter.Dequeue();
+            entity.SetMap(this, guid, vector);
+
+            if (entity is IPlugEntity plugEntity)
+                plugEntities.Add(plugEntity.WorldSocketId, plugEntity);
+            else
+            {
+                IMapGrid grid = GetGrid(vector);
+                grid.AddEntity(entity, vector);
+            }
+
             entities.Add(guid, entity);
 
             if (entity is IPlayer player)
                 PlayerManager.AddPlayer(player);
 
-            entity.OnAddToMap(this, guid, vector);
+            add?.Invoke();
 
             PublicEventManager.OnAddToMap(entity);
             scriptCollection?.Invoke<IMapScript>(s => s.OnAddToMap(entity));
@@ -472,13 +535,14 @@ namespace NexusForever.Game.Map
             log.Trace($"Added entity {entity.Guid} to map {Entry.Id} at {vector.X},{vector.Y},{vector.Z}.");
         }
 
-        protected virtual void RemoveEntity(IGridEntity entity)
+        protected virtual void RemoveEntity(IGridEntity entity, OnRemoveDelegate remove)
         {
             Debug.Assert(entity.Map != null);
 
-            GetGrid(entity.Position).RemoveEntity(entity);
-
-            log.Trace($"Removed entity {entity.Guid} from map {Entry.Id}.");
+            if (entity is IPlugEntity plugEntity)
+                plugEntities.Remove(plugEntity.WorldSocketId);
+            else
+                GetGrid(entity.Position).RemoveEntity(entity);
 
             entityCounter.Enqueue(entity.Guid);
             entities.Remove(entity.Guid);
@@ -489,10 +553,15 @@ namespace NexusForever.Game.Map
             scriptCollection?.Invoke<IMapScript>(s => s.OnRemoveFromMap(entity));
             PublicEventManager.OnRemoveFromMap(entity);
 
-            entity.OnRemoveFromMap();
+            remove?.Invoke();
+
+            uint guid = entity.Guid;
+            entity.ClearMap();
+
+            log.Trace($"Removed entity {guid} from map {Entry.Id}.");
         }
 
-        protected virtual void RelocateEntity(IGridEntity entity, Vector3 vector)
+        protected virtual void RelocateEntity(IGridEntity entity, Vector3 vector, OnRelocateDelegate callback)
         {
             Debug.Assert(entity.Map != null);
 
@@ -509,7 +578,7 @@ namespace NexusForever.Game.Map
             else
                 oldGrid.RelocateEntity(entity, vector);
 
-            entity.OnRelocate(vector);
+            callback?.Invoke(vector);
         }
 
         /// <summary>
@@ -522,12 +591,58 @@ namespace NexusForever.Game.Map
         }
 
         /// <summary>
+        /// Invoked when a <see cref="IPlayer"/> on the map dies.
+        /// </summary>
+        public virtual void OnDeath(IPlayer player)
+        {
+            ResurrectionType type = GetResurrectionType();
+
+            if ((type & ResurrectionType.WakeHere | ResurrectionType.WakeHereServiceToken) != 0)
+            {
+                // TODO: Replace with DelayEvent (of 2 seconds) with map updates.
+                IGhostEntity ghost = entityFactory.CreateEntity<IGhostEntity>();
+                ghost.Initialise(player);
+                ghost.AddToMap(this, player.Position);
+            }
+            else
+                player.ResurrectionManager.ShowResurrection(type, null, null);
+        }
+
+        /// <summary>
         /// Return <see cref="ResurrectionType"/> applicable to this map.
         /// </summary>
         public virtual ResurrectionType GetResurrectionType()
         {
-            // TODO: add support for Holocrypts and instances
-            return ResurrectionType.None;
+            // TODO: add support for Holocrypts
+            return ResurrectionType.WakeHere | ResurrectionType.WakeHereServiceToken;
+        }
+
+        /// <summary>
+        /// Resurrect <see cref="IPlayer"/> with supplied <see cref="ResurrectionType"/>.
+        /// </summary>
+        public virtual void Resurrect(ResurrectionType type, IPlayer player)
+        {
+            switch (type)
+            {
+                /*case ResurrectionType.Holocrypt:
+                    OnResurrectHolocrypt(player);
+                    break;*/
+                default:
+                    OnResurrect(player);
+                    break;
+            }
+        }
+
+        private void OnResurrectHolocrypt(IPlayer player)
+        {
+            // TODO: add support for Holocrypts
+            throw new NotImplementedException();
+        }
+
+        private void OnResurrect(IPlayer player)
+        {
+            player.ModifyHealth(player.MaxHealth / 2, DamageType.Heal, null);
+            player.Shield = 0;
         }
 
         /// <summary>
@@ -535,6 +650,9 @@ namespace NexusForever.Game.Map
         /// </summary>
         public virtual void OnPublicEventFinish(IPublicEvent publicEvent, IPublicEventTeam publicEventTeam)
         {
+            if (publicEvent.Type == Static.PublicEvent.PublicEventType.LiveEvent)
+                LiveEventManager.ScheduleLiveEvent(publicEvent.Id);
+
             scriptCollection.Invoke<IMapScript>(s => s.OnPublicEventFinish(publicEvent, publicEventTeam));
         }
 

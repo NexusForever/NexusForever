@@ -20,11 +20,11 @@ namespace NexusForever.Game.Entity
         /// <summary>
         /// Create a new <see cref="IBuybackItem"/> from sold <see cref="IItem"/>.
         /// </summary>
-        public uint AddItem(IItem item, uint quantity, List<(CurrencyType CurrencyTypeId, ulong CurrencyAmount)> currencyChange)
+        public IBuybackItem AddItem(IItem item, uint quantity, List<(CurrencyType CurrencyTypeId, ulong CurrencyAmount)> currencyChange)
         {
-            uint uniqueId = currentUniqueId++;
-            buybackItems.Add(uniqueId, new BuybackItem(uniqueId, item, quantity, currencyChange));
-            return uniqueId;
+            var buybackItem = new BuybackItem(currentUniqueId++, item, quantity, currencyChange);
+            buybackItems.Add(buybackItem.UniqueId, buybackItem);
+            return buybackItem;
         }
 
         /// <summary>

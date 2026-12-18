@@ -1,5 +1,6 @@
 using System.Numerics;
 using NexusForever.Game.Abstract.Entity;
+using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Abstract.Entity.Movement;
 using NexusForever.Game.Abstract.Map;
 using NexusForever.Game.Static.Entity;
@@ -25,26 +26,24 @@ namespace NexusForever.Game.Entity
 
         #region Dependency Injection
 
-        public MountEntity(IMovementManager movementManager)
-            : base(movementManager)
+        public MountEntity(
+            IMovementManager movementManager,
+            IEntitySummonFactory entitySummonFactory)
+            : base(movementManager, entitySummonFactory)
         {
         }
 
         #endregion
 
-        public void Initialise(IPlayer owner, uint spell4Id, uint creatureId, uint vehicleId, uint itemDisplayId)
+        public void Initialise(IPlayer owner, uint spell4Id, ICreatureInfo creatureInfo, uint vehicleId, uint itemDisplayId)
         {
-            Initialise(creatureId, vehicleId, spell4Id);
+            Initialise(creatureInfo, vehicleId, spell4Id);
 
             OwnerGuid        = owner.Guid;
             MountType        = vehicleId == 411 ? PetType.HoverBoard : PetType.GroundMount;
             PilotDisplayInfo = GameTableManager.Instance.ItemDisplay.GetEntry(itemDisplayId);
             Rotation         = owner.Rotation;
             Position         = owner.Position;
-
-            Creature2DisplayGroupEntryEntry displayGroupEntry = GameTableManager.Instance.Creature2DisplayGroupEntry.Entries
-                .SingleOrDefault(x => x.Creature2DisplayGroupId == CreatureEntry.Creature2DisplayGroupId);
-            DisplayInfo = displayGroupEntry?.Creature2DisplayInfoId ?? 0u;
 
             CreateFlags |= EntityCreateFlag.UseDefaultBirthSequence;
         }
@@ -53,7 +52,7 @@ namespace NexusForever.Game.Entity
         {
             return new MountEntityModel
             {
-                CreatureId    = CreatureEntry.Id,
+                CreatureId    = CreatureId,
                 UnitVehicleId = (ushort)VehicleEntry.Id,
                 OwnerId       = OwnerGuid,
                 Passengers    = passengers
@@ -67,12 +66,12 @@ namespace NexusForever.Game.Entity
             };
         }
 
-        public override void OnAddToMap(IBaseMap map, uint guid, Vector3 vector)
+        protected override void OnAddToMap()
         {
-            base.OnAddToMap(map, guid, vector);
-
             CreateFlags &= ~EntityCreateFlag.UseDefaultBirthSequence;
             CreateFlags |= EntityCreateFlag.Immediate;
+
+            base.OnAddToMap();
         }
 
         protected override void OnPassengerAdd(IPlayer player, VehicleSeatType seatType, byte seatPosition)

@@ -38,12 +38,12 @@ namespace NexusForever.Game.Entity.Movement.Command.Position
         /// <summary>
         /// Initialise command with spline, <see cref="SplineType"/>, <see cref="SplineMode"/> and speed.
         /// </summary>
-        public void Initialise(ushort splineId, SplineMode mode, float speed)
+        public void Initialise(ushort splineId, SplineMode mode, float speed, float offset)
         {
             this.splineId = splineId;
 
             template.Initialise(splineId);
-            spline.Initialise(template, mode, speed);
+            spline.Initialise(template, mode, speed, offset);
         }
 
         /// <summary>

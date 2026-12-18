@@ -1,8 +1,9 @@
-﻿using NexusForever.Database.World.Model;
-using NexusForever.Game.Abstract.Combat;
+﻿using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Entity.Movement;
+using NexusForever.Game.Abstract.Entity.Stat;
 using NexusForever.Game.Abstract.Loot.Distribute;
+using NexusForever.Game.Abstract.Spell;
 using NexusForever.Network.World.Message.Model;
 using NexusForever.Script;
 
@@ -19,24 +20,29 @@ namespace NexusForever.Game.Entity
 
         public CreatureEntity(
             IMovementManager movementManager,
+            IEntitySummonFactory entitySummonFactory,
+            IStatUpdateManager statUpdateManager,
+            ISpellFactory spellFactory,
             ILootDistributor lootDistributor)
-            : base(movementManager)
+            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory)
         {
             this.lootDistributor = lootDistributor;
         }
 
         #endregion
 
-        public override void Initialise(EntityModel model)
+        /// <summary>
+        /// Initialise <see cref="IScriptCollection"/> for <see cref="ICreatureEntity"/>.
+        /// </summary>
+        protected override void InitialiseScriptCollection(List<string> names)
         {
-            base.Initialise(model);
-
-            scriptCollection = ScriptManager.Instance.InitialiseEntityScripts<ICreatureEntity>(this);
+            scriptCollection = ScriptManager.Instance.InitialiseOwnedCollection<ICreatureEntity>(this);
+            ScriptManager.Instance.InitialiseEntityScripts<ICreatureEntity>(scriptCollection, this, names);
         }
 
-        protected override void GenerateRewards()
+        protected override void GenerateRewards(IUnitEntity killer)
         {
-            base.GenerateRewards();
+            base.GenerateRewards(killer);
 
             lootDistributor.Distribute(this);
         }

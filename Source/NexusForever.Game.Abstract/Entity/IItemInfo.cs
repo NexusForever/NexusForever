@@ -16,6 +16,8 @@ namespace NexusForever.Game.Abstract.Entity
         ItemSlotEntry SlotEntry { get; }
         ItemBudgetEntry BudgetEntry { get; }
         ItemStatEntry StatEntry { get; }
+        ItemQualityEntry QualityEntry { get; }
+        ItemSpecialEntry SpecialEntry { get; }
         SecondaryItemFlags SecondaryItemFlags { get; }
 
         Quality Quality { get; }

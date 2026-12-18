@@ -1,0 +1,10 @@
+﻿namespace NexusForever.Game.Static.Spell
+{
+    [Flags]
+    public enum SpellEffectFlags
+    {
+        None        = 0x00,
+        TravelDelay = 0x01,
+        CancelOnly  = 0x02,
+    }
+}

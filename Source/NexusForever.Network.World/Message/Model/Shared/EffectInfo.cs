@@ -26,6 +26,5 @@ namespace NexusForever.Network.World.Message.Model.Shared
             else
                 writer.Write(0u, 1u);
         }
-
     }
 }

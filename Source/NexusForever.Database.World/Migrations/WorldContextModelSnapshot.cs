@@ -17,10 +17,50 @@ namespace NexusForever.Database.World.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.CreatureInfoPropertyModel", b =>
+                {
+                    b.Property<uint>("CreatureId")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<byte>("Property")
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasColumnName("property");
+
+                    b.Property<float>("Value")
+                        .HasColumnType("float")
+                        .HasColumnName("value");
+
+                    b.HasKey("CreatureId", "Property")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("creature_info_property", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.CreatureInfoStatModel", b =>
+                {
+                    b.Property<uint>("CreatureId")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<byte>("Stat")
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasColumnName("stat");
+
+                    b.Property<float>("Value")
+                        .HasColumnType("float")
+                        .HasColumnName("value");
+
+                    b.HasKey("CreatureId", "Stat")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("creature_info_stat", (string)null);
+                });
 
             modelBuilder.Entity("NexusForever.Database.World.Model.DisableModel", b =>
                 {
@@ -172,11 +212,19 @@ namespace NexusForever.Database.World.Migrations
                         .HasDefaultValue((ushort)0)
                         .HasColumnName("faction2");
 
+                    b.Property<byte?>("Mode")
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasColumnName("mode");
+
                     b.Property<ushort>("OutfitInfo")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("smallint(5) unsigned")
                         .HasDefaultValue((ushort)0)
                         .HasColumnName("outfitInfo");
+
+                    b.Property<ushort?>("PlugId")
+                        .HasColumnType("smallint(5) unsigned")
+                        .HasColumnName("plugId");
 
                     b.Property<byte>("QuestChecklistIdx")
                         .ValueGeneratedOnAdd()
@@ -243,6 +291,50 @@ namespace NexusForever.Database.World.Migrations
                     b.ToTable("entity", (string)null);
                 });
 
+            modelBuilder.Entity("NexusForever.Database.World.Model.EntityPropertyModel", b =>
+                {
+                    b.Property<uint>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("id");
+
+                    b.Property<byte>("Property")
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasColumnName("property");
+
+                    b.Property<float>("Value")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("value");
+
+                    b.HasKey("Id", "Property")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("entity_property", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.EntityScriptModel", b =>
+                {
+                    b.Property<uint>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("id");
+
+                    b.Property<string>("ScriptName")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("varchar(150)")
+                        .HasDefaultValue("")
+                        .HasColumnName("scriptName");
+
+                    b.HasKey("Id", "ScriptName")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("entity_script", (string)null);
+                });
+
             modelBuilder.Entity("NexusForever.Database.World.Model.EntitySplineModel", b =>
                 {
                     b.Property<uint>("Id")
@@ -274,6 +366,12 @@ namespace NexusForever.Database.World.Migrations
                         .HasColumnType("tinyint(3) unsigned")
                         .HasDefaultValue((byte)0)
                         .HasColumnName("mode");
+
+                    b.Property<float>("Offset")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("offset");
 
                     b.Property<float>("Speed")
                         .ValueGeneratedOnAdd()
@@ -364,6 +462,18 @@ namespace NexusForever.Database.World.Migrations
                         .HasDefaultValue(0u)
                         .HasColumnName("categoryIndex");
 
+                    b.Property<ulong>("CircuitData")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("circuitData");
+
+                    b.Property<uint>("ExchangeRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("exchangeRate");
+
                     b.Property<uint>("ExtraCost1ItemOrCurrencyId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int(10) unsigned")
@@ -400,11 +510,47 @@ namespace NexusForever.Database.World.Migrations
                         .HasDefaultValue((byte)0)
                         .HasColumnName("extraCost2Type");
 
+                    b.Property<uint>("Flags")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("flags");
+
+                    b.Property<uint>("GlyphData")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("glyphData");
+
                     b.Property<uint>("ItemId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int(10) unsigned")
                         .HasDefaultValue(0u)
                         .HasColumnName("itemId");
+
+                    b.Property<byte>("ItemType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasDefaultValue((byte)0)
+                        .HasColumnName("itemType");
+
+                    b.Property<uint>("PreqrequisiteId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("preqrequisiteId");
+
+                    b.Property<uint>("RewardOption")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("rewardOption");
+
+                    b.Property<uint>("StockCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("stockCount");
 
                     b.HasKey("Id", "Index")
                         .HasName("PRIMARY");
@@ -435,6 +581,32 @@ namespace NexusForever.Database.World.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("entity_vendor", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.EventScheduleModel", b =>
+                {
+                    b.Property<uint>("Id")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<string>("StartExpression")
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("startExpression");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("varchar(512)")
+                        .HasColumnName("description");
+
+                    b.Property<uint>("Length")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("length");
+
+                    b.HasKey("Id", "StartExpression")
+                        .HasName("PRIMARY");
+
+                    b.HasIndex("Id");
+
+                    b.ToTable("event_schedule", (string)null);
                 });
 
             modelBuilder.Entity("NexusForever.Database.World.Model.ItemLootModel", b =>
@@ -954,6 +1126,30 @@ namespace NexusForever.Database.World.Migrations
                     b.Navigation("LootGroup");
                 });
 
+            modelBuilder.Entity("NexusForever.Database.World.Model.EntityPropertyModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.World.Model.EntityModel", "Entity")
+                        .WithMany("EntityProperty")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__entity_property_id__entity_id");
+
+                    b.Navigation("Entity");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.EntityScriptModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.World.Model.EntityModel", "Entity")
+                        .WithMany("EntityScript")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__entity_script_id__entity_id");
+
+                    b.Navigation("Entity");
+                });
+
             modelBuilder.Entity("NexusForever.Database.World.Model.EntitySplineModel", b =>
                 {
                     b.HasOne("NexusForever.Database.World.Model.EntityModel", "Entity")
@@ -1111,6 +1307,10 @@ namespace NexusForever.Database.World.Migrations
                     b.Navigation("EntityEmote");
 
                     b.Navigation("EntityEvent");
+
+                    b.Navigation("EntityProperty");
+
+                    b.Navigation("EntityScript");
 
                     b.Navigation("EntitySpline");
 

@@ -17,7 +17,7 @@ namespace NexusForever.Database.Auth.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.4")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -529,6 +529,11 @@ namespace NexusForever.Database.Auth.Migrations
                         },
                         new
                         {
+                            Id = 38u,
+                            Name = "Command: EntitySummon"
+                        },
+                        new
+                        {
                             Id = 40u,
                             Name = "Category: EntitlementAccount"
                         },
@@ -1011,6 +1016,26 @@ namespace NexusForever.Database.Auth.Migrations
                         {
                             Id = 125u,
                             Name = "Command: EntityThreatRemove"
+                        },
+                        new
+                        {
+                            Id = 126u,
+                            Name = "Category: Event"
+                        },
+                        new
+                        {
+                            Id = 127u,
+                            Name = "Category: EventLiveEvent"
+                        },
+                        new
+                        {
+                            Id = 128u,
+                            Name = "Command: EventLiveEventStart"
+                        },
+                        new
+                        {
+                            Id = 129u,
+                            Name = "Command: EventLiveEventStop"
                         },
                         new
                         {
