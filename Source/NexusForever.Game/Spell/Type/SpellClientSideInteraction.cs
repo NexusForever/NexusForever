@@ -65,10 +65,7 @@ namespace NexusForever.Game.Spell.Type
         {
             Execute();
 
-            // the Activate effect reports success, but it can't apply to a target that isn't a unit
-            bool activateEffect = Parameters.SpellInfo.Effects.FirstOrDefault(x => x.EffectType == SpellEffectType.Activate) != null;
-            bool unitTarget     = Parameters.PrimaryTargetId == 0 || Caster.GetVisible<IGridEntity>(Parameters.PrimaryTargetId) is IUnitEntity;
-            if (!activateEffect || !unitTarget)
+            if (Parameters.SpellInfo.Effects.FirstOrDefault(x => x.EffectType == SpellEffectType.Activate) == null)
                 Parameters.ClientSideInteraction?.HandleSuccess(this);
         }
 
