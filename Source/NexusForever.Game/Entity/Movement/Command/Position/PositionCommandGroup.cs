@@ -7,7 +7,6 @@ using NexusForever.Game.Static.Entity.Movement.Command.Mode;
 using NexusForever.Game.Static.Entity.Movement.Spline;
 using NexusForever.Network.World.Entity;
 using NexusForever.Shared;
-using NexusForever.Shared.Game;
 
 namespace NexusForever.Game.Entity.Movement.Command.Position
 {
@@ -86,7 +85,11 @@ namespace NexusForever.Game.Entity.Movement.Command.Position
             {
                 IWorldEntity platformEntity = movementManager.Owner.Map.GetEntity<IWorldEntity>(platformUnitId.Value);
                 if (platformEntity != null)
-                    position += platformEntity.Position;
+                {
+                    // the position is relative to the platform, in its own turned frame
+                    Matrix4x4 rotation = Matrix4x4.CreateRotationY(platformEntity.Rotation.X);
+                    position = Vector3.Transform(position, rotation) + platformEntity.Position;
+                }
             }
 
             if (lastPosition == position)
