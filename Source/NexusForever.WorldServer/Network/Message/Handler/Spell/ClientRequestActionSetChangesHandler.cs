@@ -77,6 +77,11 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
             // set, so a change made to another one leaves them where they are.
             int abilityPointsBefore = spellManager.AbilityPoints;
 
+            // an accepted commit is answered in a fixed order: the clear first, then the tier
+            // changes as they are applied below, then the counts if they moved, then the action
+            // set itself and last the AMP list when the selection changed
+            session.EnqueueMessageEncrypted(new ServerActionSetClearCache());
+
             for (UILocation i = 0; i < (UILocation)requestActionSetChanges.Actions.Count; i++)
             {
                 IActionSetShortcut shortcut = actionSet.GetShortcut(i);
@@ -104,13 +109,13 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
                     actionSet.AddAmp(id);
             }
 
-            session.EnqueueMessageEncrypted(actionSet.BuildServerActionSet(LimitedActionSetResult.Ok));
-
             // the counts only go out when the commit moved them: the client keeps the balance it
             // staged until it is given another, and a commit that changes no tier changes neither
             // count. A tier raised and another lowered to the same total is the same case.
             if (spellManager.AbilityPoints != abilityPointsBefore)
                 spellManager.SendServerAbilityPoints();
+
+            session.EnqueueMessageEncrypted(actionSet.BuildServerActionSet(LimitedActionSetResult.Ok));
 
             if (ampsAccepted)
             {
