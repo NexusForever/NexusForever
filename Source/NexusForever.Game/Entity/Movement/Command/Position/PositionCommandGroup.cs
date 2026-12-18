@@ -7,7 +7,6 @@ using NexusForever.Game.Static.Entity.Movement.Command.Mode;
 using NexusForever.Game.Static.Entity.Movement.Spline;
 using NexusForever.Network.World.Entity;
 using NexusForever.Shared;
-using NexusForever.Shared.Game;
 
 namespace NexusForever.Game.Entity.Movement.Command.Position
 {
@@ -88,13 +87,8 @@ namespace NexusForever.Game.Entity.Movement.Command.Position
                 if (platformEntity != null)
                 {
                     // the position is relative to the platform, in its own turned frame
-                    float yaw = platformEntity.Rotation.X;
-                    float sin = MathF.Sin(yaw);
-                    float cos = MathF.Cos(yaw);
-                    position = new Vector3(
-                        position.X * cos + position.Z * sin,
-                        position.Y,
-                        -position.X * sin + position.Z * cos) + platformEntity.Position;
+                    Matrix4x4 rotation = Matrix4x4.CreateRotationY(platformEntity.Rotation.X);
+                    position = Vector3.Transform(position, rotation) + platformEntity.Position;
                 }
             }
 
