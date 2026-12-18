@@ -5,6 +5,8 @@ using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Info;
 using NexusForever.Game.Spell;
 using NexusForever.Game.Static.Spell;
+using NexusForever.GameTable;
+using NexusForever.GameTable.Model;
 using NexusForever.Network.Message;
 using NexusForever.Network.World.Message.Model.Abilities;
 using NexusForever.Network.World.Message.Static;
@@ -16,11 +18,14 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
         #region Dependency Injection
 
         private readonly ISpellInfoManager spellInfoManager;
+        private readonly IGameTableManager gameTableManager;
 
         public ClientRequestActionSetChangesHandler(
-            ISpellInfoManager spellInfoManager)
+            ISpellInfoManager spellInfoManager,
+            IGameTableManager gameTableManager)
         {
             this.spellInfoManager = spellInfoManager;
+            this.gameTableManager = gameTableManager;
         }
 
         #endregion
@@ -77,9 +82,10 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
             // set, so a change made to another one leaves them where they are.
             int abilityPointsBefore = spellManager.AbilityPoints;
 
-            // an accepted commit is answered in a fixed order: the clear first, then the tier
-            // changes as they are applied below, then the counts if they moved, then the action
-            // set itself and last the AMP list when the selection changed
+            // an accepted commit is answered in a fixed order: the cast of the action set update
+            // spell, the clear, then the tier changes as they are applied below, then the counts if
+            // they moved, then the action set itself and last the AMP list when the selection changed
+            CastActionSetUpdateSpell(session.Player);
             session.EnqueueMessageEncrypted(new ServerActionSetClearCache());
 
             for (UILocation i = 0; i < (UILocation)requestActionSetChanges.Actions.Count; i++)
@@ -246,6 +252,26 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
                 return LimitedActionSetResult.InsufficientAbilityPoints;
 
             return LimitedActionSetResult.Ok;
+        }
+
+        /// <summary>
+        /// Cast the spell game formula 1054 names on supplied player, the one an accepted action set
+        /// change is applied under.
+        /// </summary>
+        /// <remarks>
+        /// It is cast by the server rather than the player, so no cooldown or cast already in
+        /// progress stands in its way, and its only effect changes nothing on this side.
+        /// </remarks>
+        private void CastActionSetUpdateSpell(IPlayer player)
+        {
+            GameFormulaEntry entry = gameTableManager.GameFormula.GetEntry(1054);
+            if (entry == null || gameTableManager.Spell4.GetEntry(entry.Dataint0) == null)
+                return;
+
+            player.CastSpell(entry.Dataint0, new SpellParameters
+            {
+                UserInitiatedSpellCast = false
+            });
         }
 
         /// <summary>
