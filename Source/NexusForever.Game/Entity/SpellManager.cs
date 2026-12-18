@@ -387,8 +387,6 @@ namespace NexusForever.Game.Entity
             if (player.IsLoading)
                 return;
 
-            var serverAbilities = new ServerAbilities();
-
             foreach ((uint spell4BaseId, uint prerequisiteId) in gatedSpells)
             {
                 ICharacterSpell spell = GetSpell(spell4BaseId);
@@ -421,17 +419,18 @@ namespace NexusForever.Game.Entity
                     else if (!wasUnlocked)
                         ResetTier(spell4BaseId, i, notify: false);
 
-                    serverAbilities.Spells.Add(new ServerAbilities.Spell
+                    // a lock is tier 0 and not activated, which keeps the spellbook entry and the
+                    // ability item and only closes that action set's cell
+                    byte tier = unlocked ? GetAchievedTier(spell4BaseId, i, spell) : (byte)0;
+                    player.Session.EnqueueMessageEncrypted(new ServerSpellUpdate
                     {
-                        Spell4BaseId      = spell4BaseId,
-                        TierIndexAchieved = unlocked ? GetAchievedTier(spell4BaseId, i, spell) : (byte)0,
-                        SpecIndex         = i
+                        Spell4BaseId = spell4BaseId,
+                        TierIndex    = tier,
+                        SpecIndex    = i,
+                        Activated    = unlocked
                     });
                 }
             }
-
-            if (serverAbilities.Spells.Count > 0)
-                player.Session.EnqueueMessageEncrypted(serverAbilities);
 
             // a gate that locks an ability takes its tier to 0 and with it the points that tier
             // accounted for, and a gate that unlocks one puts them back, so the counts can move
