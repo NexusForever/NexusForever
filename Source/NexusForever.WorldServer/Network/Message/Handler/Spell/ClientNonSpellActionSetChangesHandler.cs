@@ -45,6 +45,14 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
                 case ShortcutType.GameCommand:
                     // TODO: Is any validation required here?
                     break;
+                case ShortcutType.Spell:
+                {
+                    // a spell shortcut outside the limited action set: its object id is a
+                    // Spell4Base id and it has no inventory or spellbook backing.
+                    if (gameTableManager.Spell4Base.GetEntry(requestActionSetChanges.ObjectId) == null)
+                        throw new InvalidPacketValueException();
+                    break;
+                }
                 default:
                     throw new NotImplementedException();
             }
