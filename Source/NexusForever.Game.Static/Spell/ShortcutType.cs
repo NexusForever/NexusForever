@@ -11,6 +11,10 @@
         VehicleSpell   = 7,
         UnitSpell      = 10,
         UnitPetCommand = 11,
-        PetCommand     = 12
+        PetCommand     = 12,
+        // A spell shortcut with no spellbook entry and no inventory backing: the object id is a
+        // Spell4Base id, and the shipped content behind it is mounts, vanity pets, vehicles and
+        // housing spells. The name is ours; the client publishes no enum member for it.
+        Spell          = 13,
     }
 }

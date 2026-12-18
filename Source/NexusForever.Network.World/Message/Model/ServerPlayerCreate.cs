@@ -70,8 +70,16 @@ namespace NexusForever.Network.World.Message.Model
         public uint ElderPoints { get; set; }
         public uint DailyElderPoints { get; set; }
         public byte SpecIndex { get; set; }
-        public ushort BonusPower { get; set; }
-        public uint UnknownA0 { get; set; }
+        /// <summary>
+        /// AMP points granted by <c>AMP Power Upgrade</c> items, 0..10. Signed, and never negative:
+        /// see <see cref="Abilities.ServerAmpPowerUpdate.BonusPower"/>.
+        /// </summary>
+        public short BonusPower { get; set; }
+        /// <summary>
+        /// Ability tier points granted by <c>Ability Tier Point Unlock</c> items, 0..7: see
+        /// <see cref="Abilities.ServerBonusAbilityPoints.BonusAbilityPoints"/>.
+        /// </summary>
+        public uint BonusAbilityPoints { get; set; }
         public Faction FactionData { get; set; }
         public List<Pet> Pets { get; } = new();
         public uint InputKeySet { get; set; }
@@ -100,8 +108,8 @@ namespace NexusForever.Network.World.Message.Model
             writer.Write(ElderPoints);
             writer.Write(DailyElderPoints);
             writer.Write(SpecIndex, 3u);
-            writer.Write(BonusPower);
-            writer.Write(UnknownA0);
+            writer.Write((ushort)BonusPower);
+            writer.Write(BonusAbilityPoints);
 
             FactionData.Write(writer);
 
