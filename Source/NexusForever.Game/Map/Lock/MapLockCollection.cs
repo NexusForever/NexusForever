@@ -11,9 +11,9 @@ namespace NexusForever.Game.Map.Lock
         /// <summary>
         /// Return <see cref="IMapLock"/> for supplied world id.
         /// </summary>
-        public IMapLock GetMapLock<T>(uint worldId) where T : IMapLock
+        public T GetMapLock<T>(uint worldId) where T : IMapLock
         {
-            return locks.TryGetValue(worldId, out IMapLock mapLock) ? mapLock : null;
+            return locks.TryGetValue(worldId, out IMapLock mapLock) ? (T)mapLock : default;
         }
 
         /// <summary>

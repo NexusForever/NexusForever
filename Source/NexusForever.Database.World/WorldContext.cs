@@ -6,6 +6,7 @@ using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Entity.Movement.Command.Mode;
 using NexusForever.Game.Static.Entity.Movement.Spline;
 using NexusForever.Game.Static.Loot;
+using NexusForever.Game.Static.Setting;
 
 namespace NexusForever.Database.World
 {
@@ -26,6 +27,7 @@ namespace NexusForever.Database.World
         public DbSet<EntityVendorCategoryModel> EntityVendorCategory { get; set; }
         public DbSet<EntityVendorItemModel> EntityVendorItem { get; set; }
         public DbSet<EventScheduleModel> EventSchedule { get; set; }
+        public DbSet<InstancePortalEntranceModel> InstancePortal { get; set; }
         public DbSet<ItemLootModel> ItemLoot { get; set; }
         public DbSet<LootGroupModel> LootGroup { get; set; }
         public DbSet<LootItemModel> LootItem { get; set; }
@@ -614,6 +616,21 @@ namespace NexusForever.Database.World
                 entity.Property(e => e.Description)
                     .HasColumnName("description")
                     .HasColumnType("varchar(512)");
+            });
+
+            modelBuilder.Entity<InstancePortalEntranceModel>(entity =>
+            {
+                entity.ToTable("instance_portal_entrance");
+
+                entity.HasKey(e => e.Id);
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("int(10) unsigned");
+
+                entity.Property(e => e.WorldId)
+                    .HasColumnName("worldId")
+                    .HasColumnType("smallint(5) unsigned");
             });
 
             modelBuilder.Entity<ItemLootModel>(entity =>

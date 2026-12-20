@@ -5,6 +5,8 @@ using NexusForever.Game.Abstract.Map;
 using NexusForever.Game.Abstract.Map.Instance;
 using NexusForever.Game.Abstract.Matching.Match;
 using NexusForever.Game.Abstract.PublicEvent;
+using NexusForever.Game.Static.Setting;
+using NexusForever.Network.World.Message.Model;
 using NexusForever.Script;
 using NexusForever.Script.Template;
 
@@ -12,6 +14,10 @@ namespace NexusForever.Game.Map.Instance
 {
     public class ContentMapInstance : MapInstance, IContentMapInstance
     {
+        public WorldDifficulty Difficulty { get; private set; }
+        public byte? PrimeLevel { get; private set; }
+        public byte? ScalingLevel { get; private set; }
+
         /// <summary>
         /// Active <see cref="IMatch"/> for map.
         /// </summary>
@@ -73,17 +79,32 @@ namespace NexusForever.Game.Map.Instance
             return null;
         }
 
-        protected override void AddEntity(IGridEntity entity, Vector3 vector, OnAddDelegate add = null)
+        protected override void OnAddToMap(IGridEntity entity)
         {
-            base.AddEntity(entity, vector, add);
+            base.OnAddToMap(entity);
 
             if (entity is IPlayer player)
                 Match?.MatchEnter(player);
         }
 
-        protected override void RemoveEntity(IGridEntity entity, OnRemoveDelegate remove = null)
+        protected override void SendPacketsAfterAddToMap(IPlayer player)
         {
-            base.RemoveEntity(entity, remove);
+            WorldSettingFlags flags = WorldSettingFlags.None;
+            if (ScalingLevel != null)
+                flags |= WorldSettingFlags.WorldForcesLevelScaling;
+
+            player.Session.EnqueueMessageEncrypted(new ServerInstanceSettings
+            {
+                Difficulty                     = Difficulty,
+                PrimeLevel                     = PrimeLevel ?? 0,
+                Flags                          = flags,
+                ClientEntitySendUpdateInterval = clientEntitySendUpdateInterval
+            });
+        }
+
+        protected override void OnRemoveFromMap(IGridEntity entity)
+        {
+            base.OnRemoveFromMap(entity);
 
             if (entity is IPlayer player)
                 Match?.MatchExit(player, false);
@@ -99,6 +120,27 @@ namespace NexusForever.Game.Map.Instance
 
             Match = match;
             Match.SetMap(this);
+        }
+
+        public void SetDifficulty(WorldDifficulty difficulty)
+        {
+            Difficulty = difficulty;
+        }
+
+        public void SetPrimeLevel(byte level)
+        {
+            if (PrimeLevel != null)
+                throw new InvalidOperationException();
+
+            PrimeLevel = level;
+        }
+
+        public void SetScalingLevel(byte level)
+        {
+            if (ScalingLevel != null)
+                throw new InvalidOperationException();
+
+            ScalingLevel = level;
         }
 
         /// <summary>

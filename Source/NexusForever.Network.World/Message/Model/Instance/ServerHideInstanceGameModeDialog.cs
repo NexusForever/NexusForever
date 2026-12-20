@@ -6,9 +6,11 @@ namespace NexusForever.Network.World.Message.Model.Instance
     [Message(GameMessageOpcode.ServerHideInstanceGameModeDialog)]
     public class ServerHideInstanceGameModeDialog : IWritable
     {
+        public uint InstancePortalUnitId { get; set; }
+
         public void Write(GamePacketWriter writer)
         {
-            // Zero byte message
+            writer.Write(InstancePortalUnitId);
         }
     }
 }

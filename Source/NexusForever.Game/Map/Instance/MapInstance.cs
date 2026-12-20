@@ -53,8 +53,6 @@ namespace NexusForever.Game.Map.Instance
 
         private IMapPosition unloadPosition;
 
-        private readonly HashSet<uint> playerEntities = [];
-
         private uint instanceLimit;
 
         private readonly UpdateTimer unloadTimer

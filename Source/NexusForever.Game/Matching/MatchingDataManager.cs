@@ -34,6 +34,7 @@ namespace NexusForever.Game.Matching
         private ImmutableDictionary<uint, IMatchingMap> matchingMap;
         private ImmutableDictionary<uint, ImmutableList<IMatchingMap>> matchingMapXGameType;
         private ImmutableDictionary<Static.Matching.MatchType, ImmutableList<IMatchingMap>> matchingMapXMatchType;
+        private ImmutableDictionary<uint, ImmutableList<IMatchingMap>> matchingMapXWorld;
 
         private ImmutableDictionary<(uint, byte), MapEntrance> mapEntrance;
 
@@ -71,11 +72,16 @@ namespace NexusForever.Game.Matching
             var matchingMapBuilder          = ImmutableDictionary.CreateBuilder<uint, IMatchingMap>();
             var matchingMapXGameTypeBuilder = new Dictionary<uint, List<IMatchingMap>>();
             var matchingMapXTypeBuilder     = new Dictionary<Static.Matching.MatchType, List<IMatchingMap>>();
+            var matchingMapXWorldBuilder    = new Dictionary<uint, List<IMatchingMap>>();
 
             foreach (MatchingGameMapEntry mapEntry in gameTableManager.MatchingGameMap.Entries)
             {
                 MatchingGameTypeEntry typeEntry = gameTableManager.MatchingGameType.GetEntry(mapEntry.MatchingGameTypeId);
                 if (typeEntry == null)
+                    continue;
+
+                if ((mapEntry.MatchingGameMapEnumFlags & MatchingGameTypeFlags.Enabled) == 0
+                    || (typeEntry.MatchingGameTypeEnumFlags & MatchingGameTypeFlags.Enabled) == 0)
                     continue;
 
                 var matchingMap = new MatchingMap()
@@ -101,11 +107,20 @@ namespace NexusForever.Game.Matching
                 }
 
                 matchingMapXTypeBuilder[typeEntry.MatchTypeEnum].Add(matchingMap);
+
+                if (!matchingMapXWorldBuilder.TryGetValue(mapEntry.WorldId, out List<IMatchingMap> worldMatchingMaps))
+                {
+                    worldMatchingMaps = [];
+                    matchingMapXWorldBuilder.Add(mapEntry.WorldId, worldMatchingMaps);
+                }
+
+                matchingMapXWorldBuilder[mapEntry.WorldId].Add(matchingMap);
             }
 
             matchingMap           = matchingMapBuilder.ToImmutable();
             matchingMapXGameType  = matchingMapXGameTypeBuilder.ToImmutableDictionary(t => t.Key, t => t.Value.ToImmutableList());
             matchingMapXMatchType = matchingMapXTypeBuilder.ToImmutableDictionary(t => t.Key, t => t.Value.ToImmutableList());
+            matchingMapXWorld     = matchingMapXWorldBuilder.ToImmutableDictionary(t => t.Key, t => t.Value.ToImmutableList());
         }
 
         private void InitialiseMapEntrances()
@@ -154,6 +169,11 @@ namespace NexusForever.Game.Matching
         public IEnumerable<IMatchingMap> GetMatchingMaps(Static.Matching.MatchType matchType)
         {
             return matchingMapXMatchType.TryGetValue(matchType, out ImmutableList<IMatchingMap> maps) ? maps : Enumerable.Empty<IMatchingMap>();
+        }
+
+        public IEnumerable<IMatchingMap> GetMatchingMapsForWorld(uint worldId)
+        {
+            return matchingMapXWorld.TryGetValue(worldId, out ImmutableList<IMatchingMap> maps) ? maps : [];
         }
 
         /// <summary>

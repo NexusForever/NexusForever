@@ -1,3 +1,5 @@
+using NexusForever.Game.Static.Setting;
+
 namespace NexusForever.GameTable.Model
 {
     public class InstancePortalEntry
@@ -7,6 +9,6 @@ namespace NexusForever.GameTable.Model
         public uint MinLevel;
         public uint MaxLevel;
         public uint ExpectedCompletionTime;
-        public uint InstancePortalTypeEnum;
+        public InstancePortalType InstancePortalTypeEnum;
     }
 }

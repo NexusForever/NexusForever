@@ -8,6 +8,7 @@ using NexusForever.Database.Configuration.Model;
 using NexusForever.Game;
 using NexusForever.Game.Abstract.Chat.Format;
 using NexusForever.Game.Abstract.Entity.Creature;
+using NexusForever.Game.Abstract.Map.Instance;
 using NexusForever.Game.Abstract.Matching.Match;
 using NexusForever.Game.Abstract.Matching.Queue;
 using NexusForever.Game.Abstract.PublicEvent;
@@ -20,6 +21,7 @@ using NexusForever.Game.Entity;
 using NexusForever.Game.Guild;
 using NexusForever.Game.Housing;
 using NexusForever.Game.Map;
+using NexusForever.Game.Map.Instance;
 using NexusForever.Game.Quest;
 using NexusForever.Game.RBAC;
 using NexusForever.Game.Reputation;
@@ -56,6 +58,7 @@ namespace NexusForever.WorldServer.Service
         private readonly ICreatureInfoManager creatureInfoManager;
         private readonly IChatFormatManager chatFormatManager;
         private readonly IPeriodicQuestManager periodicQuestManager;
+        private readonly IInstancePortalManager instancePortalManager;
         private readonly IWorldManager worldManager;
 
         // TODO: this really should be split into multiple HostedServices
@@ -72,23 +75,25 @@ namespace NexusForever.WorldServer.Service
             ICreatureInfoManager creatureInfoManager,
             IChatFormatManager chatFormatManager,
             IPeriodicQuestManager periodicQuestManager,
+            IInstancePortalManager instancePortalManager,
             IWorldManager worldManager)
         {
             this.log = log;
 
             LegacyServiceProvider.Provider = serviceProvider;
 
-            this.scriptManager        = scriptManager;
-            this.loginQueueManager    = loginQueueManager;
-            this.networkManager       = networkManager;
-            this.messageManager       = messageManager;
-            this.matchingManager      = matchingManager;
-            this.matchManager         = matchManager;
-            this.publicEventManager   = publicEventManager;
-            this.creatureInfoManager  = creatureInfoManager;
-            this.chatFormatManager    = chatFormatManager;
-            this.periodicQuestManager = periodicQuestManager;
-            this.worldManager         = worldManager;
+            this.scriptManager         = scriptManager;
+            this.loginQueueManager     = loginQueueManager;
+            this.networkManager        = networkManager;
+            this.messageManager        = messageManager;
+            this.matchingManager       = matchingManager;
+            this.matchManager          = matchManager;
+            this.publicEventManager    = publicEventManager;
+            this.creatureInfoManager   = creatureInfoManager;
+            this.chatFormatManager     = chatFormatManager;
+            this.periodicQuestManager  = periodicQuestManager;
+            this.instancePortalManager = instancePortalManager;
+            this.worldManager          = worldManager;
         }
 
         #endregion
@@ -144,6 +149,7 @@ namespace NexusForever.WorldServer.Service
             ShutdownManager.Instance.Initialise(WorldServer.Shutdown);
 
             matchingManager.Initialise();
+            instancePortalManager.Initialise();
 
             messageManager.RegisterNetworkManagerMessagesAndHandlers();
             messageManager.RegisterNetworkManagerWorldMessages();

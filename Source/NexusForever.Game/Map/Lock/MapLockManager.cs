@@ -1,10 +1,12 @@
 ﻿using System.Collections.Concurrent;
 using NexusForever.Game.Abstract;
+using NexusForever.Game.Abstract.Group;
 using NexusForever.Game.Abstract.Housing;
 using NexusForever.Game.Abstract.Map.Lock;
 using NexusForever.Game.Abstract.Matching.Match;
 using NexusForever.Game.Static.Map.Lock;
 using NexusForever.Game.Static.Reputation;
+using NexusForever.Game.Static.Setting;
 using NexusForever.Shared;
 
 namespace NexusForever.Game.Map.Lock
@@ -13,6 +15,7 @@ namespace NexusForever.Game.Map.Lock
     public class MapLockManager : Singleton<IMapLockManager>, IMapLockManager
     {
         private readonly ConcurrentDictionary<Identity, IMapLockCollection> soloLocks = [];
+        private readonly ConcurrentDictionary<ulong, IMapLockCollection> groupLocks = [];
         private readonly ConcurrentDictionary<Guid, IMapLockCollection> matchLocks = [];
         private readonly ConcurrentDictionary<Identity, IResidenceMapLock> residenceLocks = [];
         private readonly ConcurrentDictionary<Faction, ITutorialMapLock> tutorialLocks = [];
@@ -40,15 +43,38 @@ namespace NexusForever.Game.Map.Lock
         /// <summary>
         /// Create a new solo <see cref="IMapLock"/> for supplied character id and world id.
         /// </summary>
-        public IMapLock CreateSoloLock(Identity identity, uint worldId)
+        public IContentMapLock CreateSoloLock(Identity identity, uint worldId, WorldDifficulty difficulty, byte? primeLevel, byte? scalingLevel)
         {
-            IMapLock mapLock = CreateLock<IMapLock>(MapLockType.Solo, worldId);
+            IContentMapLock mapLock = CreateLock<IContentMapLock>(MapLockType.Solo, worldId);
+            mapLock.Initialise(difficulty, primeLevel, scalingLevel);
+
             mapLock.AddCharacer(identity);
 
             if (!soloLocks.TryGetValue(identity, out IMapLockCollection mapLockCollection))
             {
                 mapLockCollection = mapLockCollectionFactory.Resolve();
                 soloLocks[identity] = mapLockCollection;
+            }
+
+            mapLockCollection.AddMapLock(mapLock);
+            return mapLock;
+        }
+
+        /// <summary>
+        /// Create a new group <see cref="IMapLock"/> for supplied group id and world id.
+        /// </summary>
+        public IContentMapLock CreateGroupLock(IGroup group, uint worldId, WorldDifficulty difficulty, byte? primeLevel, byte? scalingLevel)
+        {
+            IContentMapLock mapLock = CreateLock<IContentMapLock>(MapLockType.Group, worldId);
+            mapLock.Initialise(difficulty, primeLevel, scalingLevel);
+
+            foreach (IGroupMember groupMember in group)
+                mapLock.AddCharacer(groupMember.Identity);
+
+            if (!groupLocks.TryGetValue(group.Id, out IMapLockCollection mapLockCollection))
+            {
+                mapLockCollection = mapLockCollectionFactory.Resolve();
+                groupLocks[group.Id] = mapLockCollection;
             }
 
             mapLockCollection.AddMapLock(mapLock);
@@ -86,10 +112,17 @@ namespace NexusForever.Game.Map.Lock
         /// <summary>
         /// Return <see cref="IMapLock"/> for supplied character id and world id.
         /// </summary>
-        public IMapLock GetSoloLock(Identity identity, uint worldId)
+        public IContentMapLock GetSoloLock(Identity identity, uint worldId)
         {
             return soloLocks.TryGetValue(identity, out IMapLockCollection mapLockCollection)
-                ? mapLockCollection.GetMapLock<IMapLock>(worldId)
+                ? mapLockCollection.GetMapLock<IContentMapLock>(worldId)
+                : null;
+        }
+
+        public IContentMapLock GetGroupLock(ulong id, uint worldId)
+        {
+            return groupLocks.TryGetValue(id, out IMapLockCollection mapLockCollection)
+                ? mapLockCollection.GetMapLock<IContentMapLock>(worldId)
                 : null;
         }
 

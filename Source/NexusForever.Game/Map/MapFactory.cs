@@ -31,6 +31,7 @@ namespace NexusForever.Game.Map
                 case MapType.MiniDungeon:
                 case MapType.Adventure:
                 case MapType.Dungeon:
+                case MapType.Raid:
                     return factory.Resolve<ContentInstancedMap<IContentMapInstance>>();
                 case MapType.Pvp:
                     return factory.Resolve<ContentInstancedMap<IContentPvpMapInstance>>();

@@ -218,5 +218,13 @@ namespace NexusForever.Database.World
                 .AsNoTracking()
                 .ToImmutableList();
         }
+
+        public ImmutableList<InstancePortalEntranceModel> GetInstancePortalEntrances()
+        {
+            using var context = new WorldContext(config);
+            return context.InstancePortal
+                .AsNoTracking()
+                .ToImmutableList();
+        }
     }
 }

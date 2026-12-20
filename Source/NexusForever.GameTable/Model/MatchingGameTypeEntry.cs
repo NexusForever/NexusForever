@@ -8,7 +8,7 @@ namespace NexusForever.GameTable.Model
         public uint LocalizedTextIdName;
         public uint LocalizedTextIdDescription;
         public Game.Static.Matching.MatchType MatchTypeEnum;
-        public uint MatchingGameTypeEnumFlags;
+        public MatchingGameTypeFlags MatchingGameTypeEnumFlags;
         public uint TeamSize;
         public uint MinLevel;
         public uint MaxLevel;

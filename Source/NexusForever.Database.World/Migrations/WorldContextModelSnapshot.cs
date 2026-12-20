@@ -609,6 +609,24 @@ namespace NexusForever.Database.World.Migrations
                     b.ToTable("event_schedule", (string)null);
                 });
 
+            modelBuilder.Entity("NexusForever.Database.World.Model.InstancePortalEntranceModel", b =>
+                {
+                    b.Property<uint>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<uint>("Id"));
+
+                    b.Property<ushort>("WorldId")
+                        .HasColumnType("smallint(5) unsigned")
+                        .HasColumnName("worldId");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("instance_portal_entrance", (string)null);
+                });
+
             modelBuilder.Entity("NexusForever.Database.World.Model.ItemLootModel", b =>
                 {
                     b.Property<uint>("Id")

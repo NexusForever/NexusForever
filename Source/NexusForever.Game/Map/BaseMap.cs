@@ -18,6 +18,7 @@ using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable.Model;
 using NexusForever.IO.Format.NexusForever.Map;
 using NexusForever.Network.Message;
+using NexusForever.Network.World.Message.Model;
 using NexusForever.Network.World.Message.Static;
 using NexusForever.Script;
 using NexusForever.Script.Template;
@@ -58,6 +59,8 @@ namespace NexusForever.Game.Map
         private IEntityCache entityCache;
 
         protected IScriptCollection scriptCollection;
+
+        protected uint clientEntitySendUpdateInterval = 125;
 
         #region Dependency Injection
 
@@ -524,13 +527,16 @@ namespace NexusForever.Game.Map
 
             entities.Add(guid, entity);
 
-            if (entity is IPlayer player)
+            IPlayer player = entity as IPlayer;
+            if (player != null)
                 PlayerManager.AddPlayer(player);
 
             add?.Invoke();
+            if (player != null)
+                SendPacketsAfterAddToMap(player);
 
             PublicEventManager.OnAddToMap(entity);
-            scriptCollection?.Invoke<IMapScript>(s => s.OnAddToMap(entity));
+            OnAddToMap(entity);
 
             log.Trace($"Added entity {entity.Guid} to map {Entry.Id} at {vector.X},{vector.Y},{vector.Z}.");
         }
@@ -550,9 +556,9 @@ namespace NexusForever.Game.Map
             if (entity is IPlayer player)
                 PlayerManager.RemovePlayer(player);
 
-            scriptCollection?.Invoke<IMapScript>(s => s.OnRemoveFromMap(entity));
             PublicEventManager.OnRemoveFromMap(entity);
 
+            OnRemoveFromMap(entity);
             remove?.Invoke();
 
             uint guid = entity.Guid;
@@ -579,6 +585,24 @@ namespace NexusForever.Game.Map
                 oldGrid.RelocateEntity(entity, vector);
 
             callback?.Invoke(vector);
+        }
+
+        protected virtual void OnAddToMap(IGridEntity entity)
+        {
+            scriptCollection?.Invoke<IMapScript>(s => s.OnAddToMap(entity));
+        }
+
+        protected virtual void SendPacketsAfterAddToMap(IPlayer player)
+        {
+            player.Session.EnqueueMessageEncrypted(new ServerInstanceSettings
+            {
+                ClientEntitySendUpdateInterval = clientEntitySendUpdateInterval
+            });
+        }
+
+        protected virtual void OnRemoveFromMap(IGridEntity entity)
+        {
+            scriptCollection?.Invoke<IMapScript>(s => s.OnRemoveFromMap(entity));
         }
 
         /// <summary>
