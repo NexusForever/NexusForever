@@ -6,5 +6,6 @@
         None        = 0x00,
         TravelDelay = 0x01,
         CancelOnly  = 0x02,
+        NoVariance  = 0x10,
     }
 }

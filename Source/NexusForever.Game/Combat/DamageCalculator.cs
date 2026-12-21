@@ -70,8 +70,6 @@ namespace NexusForever.Game.Combat
             damageDescription.RawDamage       = damage;
             damageDescription.RawScaledDamage = damage;
 
-            damage = CalculateBaseDamageVariance(damage);
-
             damage = GetDamageAfterArmorMitigation(victim, executorContext.SpellTargetEffectInfo.Entry.DamageType, damage);
 
             // TODO: Add in other attacking modifiers like Armor Pierce, Strikethrough, Multi-Hit, etc.
@@ -156,12 +154,31 @@ namespace NexusForever.Game.Combat
                 _                  => 1f
             };
 
-            // Intensity of the caster raises the damage by its percentage. It is applied as a
-            // product with the other multipliers; that it is not a sum with them is an assumption.
-            float intensity = GetRatingPercentMod(Property.RatingIntensity, caster);
+            // Intensity and Vigor of the caster add to each other and raise the damage by their percentage.
+            // Vigor scales with the caster's current share of health. The bonus is applied as a product
+            // with the other multipliers; that it is not a sum with them is an assumption.
+            float intensity   = GetRatingPercentMod(Property.RatingIntensity, caster);
+            float vigor       = GetVigor(caster);
+            float healthShare = caster.MaxHealth > 0u ? (float)caster.Health / caster.MaxHealth : 0f;
+
+            float damage = propertyMultiplier * schoolMultiplier * baseDamage * (1f + intensity + vigor * healthShare);
+
+            if ((entry.Flags & SpellEffectFlags.NoVariance) == 0)
+                damage *= 0.95f + Random.Shared.NextSingle() * 0.1f;
 
             // A hit deals at least 1, also for effects whose multiplier is 0.
-            return (uint)MathF.Max(1f, propertyMultiplier * schoolMultiplier * baseDamage * (1f + intensity));
+            return (uint)MathF.Max(1f, damage);
+        }
+
+        /// <summary>
+        /// Returns the Vigor bonus of the <see cref="IUnitEntity"/> at full health.
+        /// </summary>
+        /// <remarks>
+        /// The Vigor rating curve starts at 100 percent, which is not part of the bonus.
+        /// </remarks>
+        private float GetVigor(IUnitEntity entity)
+        {
+            return GetRatingPercentMod(Property.RatingVigor, entity) - 1f;
         }
 
         private float CalculateBasePropertyDamage(IUnitEntity caster, Spell4EffectsEntry entry)
@@ -271,11 +288,6 @@ namespace NexusForever.Game.Combat
             }
 
             return value;
-        }
-
-        private uint CalculateBaseDamageVariance(uint damage)
-        {
-            return (uint)(damage * (Random.Shared.Next(95, 103) / 100f));
         }
 
         private uint GetDamageAfterArmorMitigation(IUnitEntity victim, DamageType damageType, uint damage)
