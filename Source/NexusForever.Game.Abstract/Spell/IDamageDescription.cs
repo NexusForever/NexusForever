@@ -15,5 +15,10 @@ namespace NexusForever.Game.Abstract.Spell
         bool KilledTarget { get; set; }
         CombatResult CombatResult { get; set; }
         DamageType DamageType { get; set; }
+
+        /// <summary>
+        /// Second hit of a multi-hit, null if the hit did not multi-hit.
+        /// </summary>
+        IDamageDescription MultiHit { get; set; }
     }
 }

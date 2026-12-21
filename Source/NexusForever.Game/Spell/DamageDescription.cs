@@ -15,10 +15,11 @@ namespace NexusForever.Game.Spell
         public bool KilledTarget { get; set; }
         public CombatResult CombatResult { get; set; }
         public DamageType DamageType { get; set; }
+        public IDamageDescription MultiHit { get; set; }
 
         public SpellEffectResult Build()
         {
-            return new SpellEffectResult
+            var result = new SpellEffectResult
             {
                 RawDamage          = RawDamage,
                 RawScaledDamage    = RawScaledDamage,
@@ -30,6 +31,21 @@ namespace NexusForever.Game.Spell
                 CombatResult       = CombatResult,
                 DamageType         = DamageType
             };
+
+            if (MultiHit != null)
+            {
+                result.AdditionaEffectResults.Add(new SpellEffectResult.AdditionalEffectResult
+                {
+                    RawDamage    = MultiHit.RawDamage,
+                    Amount       = MultiHit.AdjustedDamage,
+                    Absorption   = MultiHit.AbsorbedAmount,
+                    Shield       = MultiHit.ShieldAbsorbAmount,
+                    Overkill     = MultiHit.OverkillAmount,
+                    CombatResult = MultiHit.CombatResult
+                });
+            }
+
+            return result;
         }
     }
 }

@@ -9,6 +9,7 @@ using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
 using NexusForever.GameTable.Static;
+using NexusForever.Shared;
 using NexusForever.Network.World.Combat;
 
 namespace NexusForever.Game.Combat
@@ -20,15 +21,18 @@ namespace NexusForever.Game.Combat
         private readonly ILogger<DamageCalculator> log;
         private readonly IGameTableManager gameTableManager;
         private readonly IDamageDescription damageDescription;
+        private readonly IFactory<IDamageDescription> damageDescriptionFactory;
 
         public DamageCalculator(
             ILogger<DamageCalculator> log,
             IGameTableManager gameTableManager,
-            IDamageDescription damageDescription)
+            IDamageDescription damageDescription,
+            IFactory<IDamageDescription> damageDescriptionFactory)
         {
-            this.log               = log;
-            this.gameTableManager  = gameTableManager;
-            this.damageDescription = damageDescription;
+            this.log                      = log;
+            this.gameTableManager         = gameTableManager;
+            this.damageDescription        = damageDescription;
+            this.damageDescriptionFactory = damageDescriptionFactory;
         }
 
         #endregion
@@ -65,44 +69,109 @@ namespace NexusForever.Game.Combat
                 return;
             }
 
-            uint damage = CalculateBaseDamage(executorContext.SpellExecutorContext.Spell.Caster, victim, executorContext.SpellTargetEffectInfo.Entry,
-                executorContext.SpellExecutorContext.Spell.Parameters.SpellInfo.BaseInfo.Entry.School);
+            IUnitEntity caster         = executorContext.SpellExecutorContext.Spell.Caster;
+            Spell4EffectsEntry entry   = executorContext.SpellTargetEffectInfo.Entry;
+            Spell4BaseEntry spellBase  = executorContext.SpellExecutorContext.Spell.Parameters.SpellInfo.BaseInfo.Entry;
+
+            uint damage = CalculateBaseDamage(caster, victim, entry, spellBase.School);
             damageDescription.RawDamage       = damage;
             damageDescription.RawScaledDamage = damage;
 
-            damage = GetDamageAfterArmorMitigation(victim, executorContext.SpellTargetEffectInfo.Entry.DamageType, damage);
+            CalculateHit(damageDescription, damage, hitResultFlags, caster, victim, victim.Shield);
 
-            // TODO: Add in other attacking modifiers like Armor Pierce, Strikethrough, Multi-Hit, etc.
+            if (CalculateMultiHit((SpellType)spellBase.Spell4SpellTypesIdSpellType, caster))
+            {
+                uint multiHitDamage = CalculateMultiHitDamage(damage, entry, caster);
 
-            if (CalculateCrit(ref damage, hitResultFlags, executorContext.SpellExecutorContext.Spell.Caster, victim))
-                damageDescription.CombatResult = CombatResult.Critical;
+                IDamageDescription multiHit = damageDescriptionFactory.Resolve();
+                multiHit.DamageType      = damageDescription.DamageType;
+                multiHit.CombatResult    = CombatResult.Hit;
+                multiHit.RawDamage       = multiHitDamage;
+                multiHit.RawScaledDamage = multiHitDamage;
+
+                // Armor, crit, glance and shield act on the second hit the same way as on the first; this is an assumption.
+                // The shield left after the first hit is what the second hit can use.
+                CalculateHit(multiHit, multiHitDamage, hitResultFlags, caster, victim, victim.Shield - damageDescription.ShieldAbsorbAmount);
+                damageDescription.MultiHit = multiHit;
+            }
+
+            executorContext.SetDamage(damageDescription);
+
+            // TODO: Queue Proc Events*/
+        }
+
+        /// <summary>
+        /// Apply armor, crit, glance and shield to the raw damage of a hit and store the result in the supplied <see cref="IDamageDescription"/>.
+        /// </summary>
+        private void CalculateHit(IDamageDescription description, uint damage, Spell4HitResultFlags hitResultFlags, IUnitEntity caster, IUnitEntity victim, uint availableShield)
+        {
+            damage = GetDamageAfterArmorMitigation(victim, description.DamageType, damage);
+
+            // TODO: Add in other attacking modifiers like Armor Pierce, Strikethrough, etc.
+
+            if (CalculateCrit(ref damage, hitResultFlags, caster, victim))
+                description.CombatResult = CombatResult.Critical;
 
             uint preGlanceDamage = damage;
-            if (CalculateGlance(ref damage, executorContext.SpellExecutorContext.Spell.Caster, victim))
+            if (CalculateGlance(ref damage, caster, victim))
             {
                 uint glanceDamage = preGlanceDamage - damage;
                 // TODO: Add CombatLog
             }
 
-            uint shieldedAmount = CalculateShieldAmount(damage, victim);
+            uint shieldedAmount = CalculateShieldAmount(damage, victim, availableShield);
             if (shieldedAmount > damage)
             {
-                damageDescription.ShieldAbsorbAmount = damage;
+                description.ShieldAbsorbAmount = damage;
                 damage = 0;
             }
             else
             {
-                damageDescription.ShieldAbsorbAmount = shieldedAmount;
+                description.ShieldAbsorbAmount = shieldedAmount;
                 damage -= shieldedAmount;
             }
 
             // TODO: Add in other defensive modifiers
 
-            damageDescription.AdjustedDamage = damage;
+            description.AdjustedDamage = damage;
+        }
 
-            executorContext.SetDamage(damageDescription);
+        /// <summary>
+        /// Returns whether a hit of a spell of the supplied <see cref="SpellType"/> rolls a second hit.
+        /// </summary>
+        private bool CalculateMultiHit(SpellType spellType, IUnitEntity caster)
+        {
+            switch (spellType)
+            {
+                case SpellType.ClassAbility:
+                case SpellType.ClassAMP:
+                case SpellType.EconConsumable:
+                case SpellType.PathGeneral:
+                case SpellType.CombatMomentumBuff:
+                // most creature spells multi-hit, a few never do
+                case SpellType.Creature:
+                    break;
+                default:
+                    return false;
+            }
 
-            // TODO: Queue Proc Events*/
+            float multiHitChance = GetRatingPercentMod(Property.RatingMultiHitChance, caster);
+            return multiHitChance > 0f && IsSuccessfulChance(multiHitChance);
+        }
+
+        /// <summary>
+        /// Returns the raw damage of the second hit of a multi-hit.
+        /// </summary>
+        /// <remarks>
+        /// The second hit is a share of the raw damage of the first hit, before its crit, and rolls its own variance.
+        /// </remarks>
+        private uint CalculateMultiHitDamage(uint damage, Spell4EffectsEntry entry, IUnitEntity caster)
+        {
+            float multiHitDamage = damage * GetRatingPercentMod(Property.RatingMultiHitAmount, caster);
+            if ((entry.Flags & SpellEffectFlags.NoVariance) == 0)
+                multiHitDamage *= 0.95f + Random.Shared.NextSingle() * 0.1f;
+
+            return (uint)MathF.Max(1f, multiHitDamage);
         }
 
         /// <summary>
@@ -317,10 +386,10 @@ namespace NexusForever.Game.Combat
         /// <summary>
         /// Calculates and returns the shielded amount of damage.
         /// </summary>
-        private uint CalculateShieldAmount(uint damage, IUnitEntity victim)
+        private uint CalculateShieldAmount(uint damage, IUnitEntity victim, uint availableShield)
         {
             uint maxShieldAmount = (uint)(damage * victim.GetPropertyValue(Property.ShieldMitigationMax));
-            uint shieldedAmount = Math.Min(victim.Shield, maxShieldAmount);
+            uint shieldedAmount = Math.Min(availableShield, maxShieldAmount);
 
             return shieldedAmount;
         }

@@ -55,7 +55,7 @@ namespace NexusForever.Game.Spell.Effect.Handler
             target.TakeDamage(executorContext.SpellExecutorContext.Spell.Caster, executorContext.DamageDescription);
 
             if (executorContext.SpellExecutorContext.Spell.Caster is IPlayer player)
-                player.Map.PublicEventManager.UpdateStat(player, PublicEventStat.Damage, executorContext.DamageDescription.AdjustedDamage);
+                player.Map.PublicEventManager.UpdateStat(player, PublicEventStat.Damage, executorContext.DamageDescription.AdjustedDamage + (executorContext.DamageDescription.MultiHit?.AdjustedDamage ?? 0u));
 
             return SpellEffectExecutionResult.Ok;
         }
