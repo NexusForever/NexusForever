@@ -65,7 +65,8 @@ namespace NexusForever.Game.Combat
                 return;
             }
 
-            uint damage = CalculateBaseDamage(executorContext.SpellExecutorContext.Spell.Caster, victim, executorContext.SpellTargetEffectInfo.Entry);
+            uint damage = CalculateBaseDamage(executorContext.SpellExecutorContext.Spell.Caster, victim, executorContext.SpellTargetEffectInfo.Entry,
+                executorContext.SpellExecutorContext.Spell.Parameters.SpellInfo.BaseInfo.Entry.School);
             damageDescription.RawDamage       = damage;
             damageDescription.RawScaledDamage = damage;
 
@@ -109,7 +110,7 @@ namespace NexusForever.Game.Combat
         /// <summary>
         /// Get base damage value for the given <see cref="IUnitEntity"/> with the provided parameter data from the <see cref="Spell4EffectsEntry"/>.
         /// </summary>
-        private uint CalculateBaseDamage(IUnitEntity caster, IUnitEntity target, Spell4EffectsEntry entry)
+        private uint CalculateBaseDamage(IUnitEntity caster, IUnitEntity target, Spell4EffectsEntry entry, SpellSchool school)
         {
             float basePropertyDamage = CalculateBasePropertyDamage(caster, entry);
             float baseEntityDamage   = CalculateBaseEntityDamage(caster, target, entry);
@@ -142,15 +143,25 @@ namespace NexusForever.Game.Combat
                 // TODO: some client code specific to non player entities
             }
 
-            float baseDamage = basePropertyDamage + ((typeBaseDamage + baseEntityDamage) * typeMultiplier);
+            float baseDamage = (basePropertyDamage + typeBaseDamage + baseEntityDamage) * typeMultiplier;
 
             float propertyMultiplier = caster.GetProperty((Property)(entry.DamageType + 140)).Value;
+
+            // Schools other than spell, melee and ranged have no known multiplier.
+            float schoolMultiplier = school switch
+            {
+                SpellSchool.Spell  => caster.GetPropertyValue(Property.DamageDealtMultiplierSpell),
+                SpellSchool.Melee  => caster.GetPropertyValue(Property.DamageDealtMultiplierMelee),
+                SpellSchool.Ranged => caster.GetPropertyValue(Property.DamageDealtMultiplierRanged),
+                _                  => 1f
+            };
 
             // Intensity of the caster raises the damage by its percentage. It is applied as a
             // product with the other multipliers; that it is not a sum with them is an assumption.
             float intensity = GetRatingPercentMod(Property.RatingIntensity, caster);
 
-            return (uint)(propertyMultiplier * baseDamage * (1f + intensity));
+            // A hit deals at least 1, also for effects whose multiplier is 0.
+            return (uint)MathF.Max(1f, propertyMultiplier * schoolMultiplier * baseDamage * (1f + intensity));
         }
 
         private float CalculateBasePropertyDamage(IUnitEntity caster, Spell4EffectsEntry entry)
@@ -361,7 +372,7 @@ namespace NexusForever.Game.Combat
         private float GetRatingPercentMod(Property property, IUnitEntity entity)
         {
             GameFormulaEntry gameFormula = null;
-
+            // TODO: Check if all properties have the same formula applied to them
             switch (property)
             {
                 case Property.Armor:
