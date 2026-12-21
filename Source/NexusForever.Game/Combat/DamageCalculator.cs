@@ -424,9 +424,23 @@ namespace NexusForever.Game.Combat
                     break;
             }
 
+            // Rating curve of the client: linear up to the point where it reaches Datafloat02,
+            // then a cosine soft cap that flattens with Datafloat03. The curve is in percent.
+            float rating = entity.GetPropertyValue(property);
+            float slope  = gameFormula.Datafloat0 / entity.Level * gameFormula.Datafloat01;
+            float knee   = (gameFormula.Datafloat02 - gameFormula.Dataint0) / slope;
+
+            float ratingPercent;
+            if (rating < knee)
+                ratingPercent = slope * rating + gameFormula.Dataint0;
+            else
+            {
+                float overKnee = rating - knee;
+                ratingPercent = MathF.Cos(overKnee / (overKnee + gameFormula.Datafloat03) * MathF.PI / 2f) * overKnee * slope + gameFormula.Datafloat02;
+            }
+
             // Return a decimal representing the % applied by this rating.
-            float ratingMod = ((gameFormula.Datafloat0 / entity.Level) * gameFormula.Datafloat01) * entity.GetPropertyValue(property);
-            return Math.Min((GetBasePercentMod(property, entity) + ratingMod) * 100f, gameFormula.Dataint01) / 100f;
+            return Math.Min(GetBasePercentMod(property, entity) + ratingPercent / 100f, gameFormula.Dataint01 / 100f);
         }
 
         private float GetBasePercentMod(Property property, IUnitEntity entity)
@@ -459,8 +473,8 @@ namespace NexusForever.Game.Combat
                     baseValue = entity.GetPropertyValue(Property.BaseCritChance);
                     break;
                 case Property.RatingCritSeverityIncrease:
-                    // TODO: Confirm Property below
-                    // baseValue = entity.GetPropertyValue(Property.CriticalHitSeverityMultiplier);
+                case Property.CriticalHitSeverityMultiplier:
+                    baseValue = entity.GetPropertyValue(Property.CriticalHitSeverityMultiplier);
                     break;
                 case Property.RatingDamageReflectAmount:
                 case Property.BaseDamageReflectAmount:
