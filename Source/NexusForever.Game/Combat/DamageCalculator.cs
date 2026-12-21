@@ -8,6 +8,7 @@ using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
+using NexusForever.GameTable.Static;
 using NexusForever.Network.World.Combat;
 
 namespace NexusForever.Game.Combat
@@ -51,7 +52,9 @@ namespace NexusForever.Game.Combat
                 CombatResult = damageDescription.CombatResult
             };
 
-            if (CalculateDeflect(executorContext.SpellExecutorContext.Spell.Caster, victim))
+            Spell4HitResultFlags hitResultFlags = executorContext.SpellExecutorContext.Spell.Parameters.SpellInfo.BaseInfo.HitResult?.Flags ?? Spell4HitResultFlags.None;
+
+            if (CalculateDeflect(hitResultFlags, executorContext.SpellExecutorContext.Spell.Caster, victim))
             {
                 damageDescription.CombatResult = CombatResult.Avoid;
                 executorContext.SpellExecutorContext.AddCombatLog(new CombatLogDeflect
@@ -72,7 +75,7 @@ namespace NexusForever.Game.Combat
 
             // TODO: Add in other attacking modifiers like Armor Pierce, Strikethrough, Multi-Hit, etc.
 
-            if (CalculateCrit(ref damage, executorContext.SpellExecutorContext.Spell.Caster, victim))
+            if (CalculateCrit(ref damage, hitResultFlags, executorContext.SpellExecutorContext.Spell.Caster, victim))
                 damageDescription.CombatResult = CombatResult.Critical;
 
             uint preGlanceDamage = damage;
@@ -299,8 +302,11 @@ namespace NexusForever.Game.Combat
         /// Returns whether this attack was deflected.
         /// </summary>
         /// <remarks>Calculates chance to deflect an attack, avoiding all damage from that attack.</remarks>
-        private bool CalculateDeflect(IUnitEntity attacker, IUnitEntity victim)
+        private bool CalculateDeflect(Spell4HitResultFlags hitResultFlags, IUnitEntity attacker, IUnitEntity victim)
         {
+            if ((hitResultFlags & (Spell4HitResultFlags.NoDeflect | Spell4HitResultFlags.AlwaysCritNoDeflect | Spell4HitResultFlags.NoCritOrDeflect)) != 0)
+                return false;
+
             // TODO: Add in Strikethrough Calculations (and that increases Armor Pierce)
 
             float deflectChance = GetRatingPercentMod(Property.RatingAvoidIncrease, victim);
@@ -310,15 +316,22 @@ namespace NexusForever.Game.Combat
         /// <summary>
         /// Returns whether this attack crit, and if so, modifies the referenced damage value appropriately.
         /// </summary>
-        private bool CalculateCrit(ref uint damage, IUnitEntity attacker, IUnitEntity victim)
+        private bool CalculateCrit(ref uint damage, Spell4HitResultFlags hitResultFlags, IUnitEntity attacker, IUnitEntity victim)
         {
-            // TODO: Add in Crit Deflect and Critical Mitigation calculations
-
-            float critRate = GetRatingPercentMod(Property.RatingCritChanceIncrease, attacker);
-            if (critRate <= 0f)
+            if ((hitResultFlags & (Spell4HitResultFlags.NoCrit | Spell4HitResultFlags.NoCritOrDeflect)) != 0)
                 return false;
 
-            bool crit = IsSuccessfulChance(critRate);
+            // TODO: Add in Crit Deflect and Critical Mitigation calculations
+
+            bool crit;
+            if ((hitResultFlags & Spell4HitResultFlags.AlwaysCritNoDeflect) != 0)
+                crit = true;
+            else
+            {
+                float critRate = GetRatingPercentMod(Property.RatingCritChanceIncrease, attacker);
+                crit = critRate > 0f && IsSuccessfulChance(critRate);
+            }
+
             if (crit)
                 damage = (uint)Math.Round(damage * GetRatingPercentMod(Property.RatingCritSeverityIncrease, attacker));
 
