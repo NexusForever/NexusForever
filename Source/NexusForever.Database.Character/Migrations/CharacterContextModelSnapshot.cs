@@ -17,7 +17,7 @@ namespace NexusForever.Database.Character.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -2200,11 +2200,65 @@ namespace NexusForever.Database.Character.Migrations
                         new
                         {
                             Type = 1u,
+                            Subtype = 3u,
+                            Property = 5u,
+                            ModType = (ushort)0,
+                            Note = "Class - Esper - Base Focus Pool",
+                            Value = 1000f
+                        },
+                        new
+                        {
+                            Type = 1u,
+                            Subtype = 3u,
+                            Property = 107u,
+                            ModType = (ushort)0,
+                            Note = "Class - Esper - Base Focus Recovery In Combat",
+                            Value = 0.005f
+                        },
+                        new
+                        {
+                            Type = 1u,
+                            Subtype = 3u,
+                            Property = 108u,
+                            ModType = (ushort)0,
+                            Note = "Class - Esper - Base Focus Recovery Out of Combat",
+                            Value = 0.02f
+                        },
+                        new
+                        {
+                            Type = 1u,
                             Subtype = 4u,
                             Property = 10u,
                             ModType = (ushort)0,
                             Note = "Class - Medic - Base Medic Core Cap",
                             Value = 4f
+                        },
+                        new
+                        {
+                            Type = 1u,
+                            Subtype = 4u,
+                            Property = 5u,
+                            ModType = (ushort)0,
+                            Note = "Class - Medic - Base Focus Pool",
+                            Value = 1000f
+                        },
+                        new
+                        {
+                            Type = 1u,
+                            Subtype = 4u,
+                            Property = 107u,
+                            ModType = (ushort)0,
+                            Note = "Class - Medic - Base Focus Recovery In Combat",
+                            Value = 0.005f
+                        },
+                        new
+                        {
+                            Type = 1u,
+                            Subtype = 4u,
+                            Property = 108u,
+                            ModType = (ushort)0,
+                            Note = "Class - Medic - Base Focus Recovery Out of Combat",
+                            Value = 0.02f
                         },
                         new
                         {
@@ -2232,6 +2286,33 @@ namespace NexusForever.Database.Character.Migrations
                             ModType = (ushort)0,
                             Note = "Class - Spellslinger - Base Spell Power Cap",
                             Value = 100f
+                        },
+                        new
+                        {
+                            Type = 1u,
+                            Subtype = 7u,
+                            Property = 5u,
+                            ModType = (ushort)0,
+                            Note = "Class - Spellslinger - Base Focus Pool",
+                            Value = 1000f
+                        },
+                        new
+                        {
+                            Type = 1u,
+                            Subtype = 7u,
+                            Property = 107u,
+                            ModType = (ushort)0,
+                            Note = "Class - Spellslinger - Base Focus Recovery In Combat",
+                            Value = 0.005f
+                        },
+                        new
+                        {
+                            Type = 1u,
+                            Subtype = 7u,
+                            Property = 108u,
+                            ModType = (ushort)0,
+                            Note = "Class - Spellslinger - Base Focus Recovery Out of Combat",
+                            Value = 0.02f
                         });
                 });
 

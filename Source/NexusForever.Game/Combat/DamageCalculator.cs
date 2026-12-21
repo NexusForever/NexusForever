@@ -448,7 +448,10 @@ namespace NexusForever.Game.Combat
             return glance;
         }
 
-        private float GetRatingPercentMod(Property property, IUnitEntity entity)
+        /// <summary>
+        /// Returns the total of a rating <see cref="Property"/> and its base property for <see cref="IUnitEntity"/>, as a fraction.
+        /// </summary>
+        public float GetRatingPercentMod(Property property, IUnitEntity entity)
         {
             GameFormulaEntry gameFormula = null;
             // TODO: Check if all properties have the same formula applied to them

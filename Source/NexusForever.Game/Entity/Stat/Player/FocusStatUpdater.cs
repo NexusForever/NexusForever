@@ -1,4 +1,5 @@
-﻿using NexusForever.Game.Abstract.Entity;
+﻿using NexusForever.Game.Abstract.Combat;
+using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Entity.Stat;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Shared.Game;
@@ -10,6 +11,18 @@ namespace NexusForever.Game.Entity.Stat.Player
         private readonly UpdateTimer updateTimer = new(TimeSpan.FromSeconds(1f));
 
         private IPlayer player;
+
+        #region Dependency Injection
+
+        private readonly IDamageCalculator damageCalculator;
+
+        public FocusStatUpdater(
+            IDamageCalculator damageCalculator)
+        {
+            this.damageCalculator = damageCalculator;
+        }
+
+        #endregion
 
         public void Initialise(IPlayer entity)
         {
@@ -30,7 +43,10 @@ namespace NexusForever.Game.Entity.Stat.Player
 
             updateTimer.Reset();
 
-            float recoveryRate = player.GetPropertyValue(player.InCombat ? Property.BaseFocusRecoveryInCombat : Property.BaseFocusRecoveryOutofCombat);
+            // the focus recovery rating only adds to the recovery in combat
+            float recoveryRate = player.InCombat
+                ? damageCalculator.GetRatingPercentMod(Property.RatingFocusRecovery, player)
+                : player.GetPropertyValue(Property.BaseFocusRecoveryOutofCombat);
             player.Focus += player.GetPropertyValue(Property.BaseFocusPool) * recoveryRate;
         }
     }
