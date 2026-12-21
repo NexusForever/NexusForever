@@ -146,7 +146,11 @@ namespace NexusForever.Game.Combat
 
             float propertyMultiplier = caster.GetProperty((Property)(entry.DamageType + 140)).Value;
 
-            return (uint)(propertyMultiplier * baseDamage);
+            // Intensity of the caster raises the damage by its percentage. It is applied as a
+            // product with the other multipliers; that it is not a sum with them is an assumption.
+            float intensity = GetRatingPercentMod(Property.RatingIntensity, caster);
+
+            return (uint)(propertyMultiplier * baseDamage * (1f + intensity));
         }
 
         private float CalculateBasePropertyDamage(IUnitEntity caster, Spell4EffectsEntry entry)
