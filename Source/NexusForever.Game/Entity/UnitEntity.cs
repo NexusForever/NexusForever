@@ -557,10 +557,16 @@ namespace NexusForever.Game.Entity
                 return;
 
             // TODO: Calculate Threat properly
-            ThreatManager.UpdateThreat(attacker, (int)damageDescription.RawDamage);
+            ThreatManager.UpdateThreat(attacker, (int)(damageDescription.RawDamage + (damageDescription.MultiHit?.RawDamage ?? 0u)));
 
             Shield -= damageDescription.ShieldAbsorbAmount;
             ModifyHealth(damageDescription.AdjustedDamage, damageDescription.DamageType, attacker);
+
+            if (damageDescription.MultiHit != null && IsAlive)
+            {
+                Shield -= damageDescription.MultiHit.ShieldAbsorbAmount;
+                ModifyHealth(damageDescription.MultiHit.AdjustedDamage, damageDescription.MultiHit.DamageType, attacker);
+            }
         }
 
         /// <summary>
