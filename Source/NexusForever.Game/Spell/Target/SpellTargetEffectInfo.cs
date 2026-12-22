@@ -8,7 +8,6 @@ using NexusForever.Game.Static.Spell;
 using NexusForever.Game.Static.Spell.Effect;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Model.Shared;
-using NexusForever.Shared.Game;
 
 namespace NexusForever.Game.Spell.Target
 {
@@ -26,12 +25,14 @@ namespace NexusForever.Game.Spell.Target
         public uint EffectId { get; private set; }
         public Spell4EffectsEntry Entry { get; private set; }
         public IDamageDescription Damage { get; private set; }
-        public TimeSpan? Delay => delayTimer != null ? TimeSpan.FromSeconds(delayTimer.Time) : null;
-        public TimeSpan? Duration => durationTimer != null ? TimeSpan.FromSeconds(durationTimer.Time) : null;
+        public TimeSpan? Delay => GetRemaining(delayTime);
+        public TimeSpan? Duration => GetRemaining(endTime);
 
-        private UpdateTimer delayTimer;
-        private UpdateTimer durationTimer;
-        private UpdateTimer periodicTimer;
+        // all times are in milliseconds since the effect was initialised
+        private double elapsedTime;
+        private double? delayTime;
+        private double? nextTickTime;
+        private double? endTime;
 
         #region Dependency Injection
 
@@ -63,19 +64,14 @@ namespace NexusForever.Game.Spell.Target
             Target    = target;
             Entry     = entry;
 
-            if (delay != null)
-                delayTimer = new UpdateTimer(delay.Value);
-            else
-                ResetTick();
+            delayTime = delay?.TotalMilliseconds;
+
+            double startTime = delayTime ?? 0d;
+            if (entry.TickTime != 0)
+                nextTickTime = startTime + entry.TickTime;
 
             if (!entry.Flags.HasFlag(SpellEffectFlags.CancelOnly))
-            {
-                TimeSpan duration = TimeSpan.FromMilliseconds(entry.DurationTime);
-                if (delay != null)
-                    duration += delay.Value;
-
-                durationTimer = new UpdateTimer(duration);
-            }
+                endTime = startTime + entry.DurationTime;
 
             log.LogTrace($"Initalised effect {Entry.EffectType} for target {Target.Guid} for spell {Target.Collection.Spell.Spell4Id}");
         }
@@ -88,22 +84,31 @@ namespace NexusForever.Game.Spell.Target
             if (IsFinalised)
                 return;
 
-            UpdateTimer(context, ref delayTimer, context.AddExecution);
-            UpdateTimer(context, ref periodicTimer, context.AddExecution);
-            UpdateTimer(context, ref durationTimer, context.AddRemoval);
+            elapsedTime += context.LastTick * 1000d;
+
+            if (elapsedTime >= delayTime)
+            {
+                context.AddExecution(this);
+                delayTime = null;
+            }
+
+            // a long update can contain more than one tick, a tick at the end of the duration still executes
+            while (elapsedTime >= nextTickTime && (endTime == null || nextTickTime <= endTime))
+            {
+                context.AddExecution(this);
+                nextTickTime += Entry.TickTime;
+            }
+
+            if (elapsedTime >= endTime)
+            {
+                context.AddRemoval(this);
+                endTime = null;
+            }
         }
 
-        private void UpdateTimer(ISpellTargetUpdateContext context, ref UpdateTimer timer, Action<ISpellTargetEffectInfo> callback)
+        private TimeSpan? GetRemaining(double? time)
         {
-            if (timer == null)
-                return;
-
-            timer.Update(context.LastTick);
-            if (!timer.HasElapsed)
-                return;
-
-            callback.Invoke(this);
-            timer = null;
+            return time != null ? TimeSpan.FromMilliseconds(time.Value - elapsedTime) : null;
         }
 
         public EffectInfo Build()
@@ -178,7 +183,7 @@ namespace NexusForever.Game.Spell.Target
         private void HandleSpellEffectRemove()
         {
             // don't execute remove effect if apply effect was not executed
-            if (delayTimer != null)
+            if (delayTime != null)
                 return;
 
             try
@@ -209,16 +214,7 @@ namespace NexusForever.Game.Spell.Target
         /// </remarks>
         public void SetDuration(TimeSpan? timeSpan)
         {
-            if (timeSpan != null)
-                durationTimer = new UpdateTimer(timeSpan.Value);
-            else
-                durationTimer = null;
-        }
-
-        public void ResetTick()
-        {
-            if (Entry.TickTime != 0)
-                periodicTimer = new UpdateTimer(TimeSpan.FromMilliseconds(Entry.TickTime));
+            endTime = elapsedTime + timeSpan?.TotalMilliseconds;
         }
     }
 }

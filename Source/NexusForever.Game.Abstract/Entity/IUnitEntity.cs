@@ -69,6 +69,11 @@ namespace NexusForever.Game.Abstract.Entity
         ISpell GetSpellByBaseSpellId(uint baseSpellId);
 
         /// <summary>
+        /// Return a collection of <see cref="ISpell"/> with the supplied base spell id.
+        /// </summary>
+        IEnumerable<ISpell> GetSpellsByBaseSpellId(uint baseSpellId);
+
+        /// <summary>
         /// Return a collection of <see cref="ISpell"/> that are part of the supplied spell group id.
         /// </summary>
         IEnumerable<ISpell> GetSpellsByGroupId(uint spellGroupId);
