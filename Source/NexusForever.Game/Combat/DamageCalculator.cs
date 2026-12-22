@@ -70,7 +70,7 @@ namespace NexusForever.Game.Combat
                 return;
             }
 
-            float baseDamage = CalculateBaseDamage(caster, victim, entry, spellBase.School);
+            float baseDamage = CalculateBaseDamage(caster, victim, entry, spellBase.School, executorContext.SpellExecutorContext.Spell.Parameters.ItemInfo);
             CalculateHit(damageDescription, baseDamage, entry, caster, victim, victim.Shield);
 
             if (CalculateMultiHit(entry, caster))
@@ -101,6 +101,101 @@ namespace NexusForever.Game.Combat
             executorContext.SetDamage(damageDescription);
 
             // TODO: Queue Proc Events*/
+        }
+
+        /// <summary>
+        /// Returns the heal of a <see cref="Spell4EffectsEntry"/> on the supplied target, before crit and variance.
+        /// </summary>
+        /// <remarks>
+        /// This is calculated once per cast, every tick of a heal over time uses the same amount.
+        /// </remarks>
+        public float CalculateBaseHeal(ISpell spell, IUnitEntity target, Spell4EffectsEntry entry)
+        {
+            IUnitEntity caster = spell.Caster;
+
+            float heal = CalculateBaseAmount(caster, target, entry, spell.Parameters.ItemInfo);
+
+            // Intensity adds to the outgoing healing multiplier, it is not a factor of its own.
+            if ((entry.Flags & SpellEffectFlags.NoHealingMultiplier) == 0)
+                heal *= caster.GetPropertyValue(Property.HealingMultiplierOutgoing) + GetRatingPercentMod(Property.RatingIntensity, caster);
+
+            // Hope scales with the missing share of the target's health.
+            float healthShare = target.MaxHealth > 0u ? (float)target.Health / target.MaxHealth : 1f;
+            heal *= 1f + GetRatingPercentMod(Property.RatingHope, caster) * (1f - healthShare);
+
+            return heal;
+        }
+
+        /// <summary>
+        /// Calculate a single application of a heal or shield heal on the supplied target and add the result to the <see cref="ISpellEffectExecutorContext"/>.
+        /// </summary>
+        public void CalculateHeal(ISpellEffectExecutorContext executorContext, IUnitEntity target)
+        {
+            ISpell spell             = executorContext.SpellExecutorContext.Spell;
+            Spell4EffectsEntry entry = executorContext.SpellTargetEffectInfo.Entry;
+            float heal               = executorContext.SpellTargetEffectInfo.BaseHeal;
+
+            uint missingHealth = target.MaxHealth - Math.Min(target.Health, target.MaxHealth);
+            uint missingShield = target.MaxShieldCapacity - Math.Min(target.Shield, target.MaxShieldCapacity);
+
+            CalculateHealHit(damageDescription, heal, missingHealth, missingShield, spell, target, entry);
+
+            if (CalculateMultiHit(entry, spell.Caster))
+            {
+                // the second heal is a share of the first one before its crit and can only restore what the first one left
+                float multiHitHeal = heal * GetRatingPercentMod(Property.RatingMultiHitAmount, spell.Caster);
+
+                IDamageDescription multiHit = damageDescriptionFactory.Resolve();
+                if (entry.EffectType == SpellEffectType.HealShields)
+                    missingShield -= damageDescription.AdjustedDamage;
+                else
+                {
+                    missingHealth -= damageDescription.AdjustedDamage;
+                    missingShield -= damageDescription.HealToShieldAmount;
+                }
+
+                CalculateHealHit(multiHit, multiHitHeal, missingHealth, missingShield, spell, target, entry);
+                damageDescription.MultiHit = multiHit;
+            }
+
+            executorContext.SetDamage(damageDescription);
+        }
+
+        /// <summary>
+        /// Apply crit, the healing multiplier of the target and variance to a heal and store the result in the supplied <see cref="IDamageDescription"/>.
+        /// </summary>
+        private void CalculateHealHit(IDamageDescription description, float heal, uint missingHealth, uint missingShield, ISpell spell, IUnitEntity target, Spell4EffectsEntry entry)
+        {
+            // The client expects this damage type for the result of a heal, not Heal or HealShields.
+            description.DamageType   = DamageType.Physical;
+            description.CombatResult = CombatResult.Hit;
+
+            Spell4HitResultFlags hitResultFlags = spell.Parameters.SpellInfo.BaseInfo.HitResult?.Flags ?? Spell4HitResultFlags.None;
+            if (IsCrit(hitResultFlags, spell.Caster))
+            {
+                description.CombatResult = CombatResult.Critical;
+                heal *= GetRatingPercentMod(Property.RatingCritSeverityIncrease, spell.Caster);
+            }
+
+            description.RawDamage = (uint)MathF.Max(1f, heal);
+
+            float amount = description.RawDamage * target.GetPropertyValue(Property.HealingMultiplierIncoming);
+            if ((entry.Flags & SpellEffectFlags.NoVariance) == 0)
+                amount *= 0.95f + Random.Shared.NextSingle() * 0.1f;
+
+            // TODO: healing absorption
+            uint total = (uint)MathF.Max(0f, amount);
+            if (entry.EffectType == SpellEffectType.HealShields)
+                description.AdjustedDamage = Math.Min(total, missingShield);
+            else
+            {
+                // The converted part is taken out of the heal, what does not fit into the shield stays a normal heal.
+                float healToShield = Math.Clamp(target.GetPropertyValue(Property.HealToShieldConversion), 0f, 1f);
+                description.HealToShieldAmount = Math.Min((uint)(total * healToShield), missingShield);
+                description.AdjustedDamage     = Math.Min(total - description.HealToShieldAmount, missingHealth);
+            }
+
+            description.OverhealAmount = total - description.AdjustedDamage - description.HealToShieldAmount;
         }
 
         /// <summary>
@@ -201,15 +296,12 @@ namespace NexusForever.Game.Combat
         }
 
         /// <summary>
-        /// Get base damage value for the given <see cref="IUnitEntity"/> with the provided parameter data from the <see cref="Spell4EffectsEntry"/>.
+        /// Returns the damage or heal of a <see cref="Spell4EffectsEntry"/> before any multiplier of the caster or target.
         /// </summary>
-        /// <remarks>
-        /// Both hits of a multi-hit share this value, it does not contain the variance.
-        /// </remarks>
-        private float CalculateBaseDamage(IUnitEntity caster, IUnitEntity target, Spell4EffectsEntry entry, SpellSchool school)
+        private float CalculateBaseAmount(IUnitEntity caster, IUnitEntity target, Spell4EffectsEntry entry, IItemInfo item)
         {
             float basePropertyDamage = CalculateBasePropertyDamage(caster, entry);
-            float baseEntityDamage   = CalculateBaseEntityDamage(caster, target, entry);
+            float baseEntityDamage   = CalculateBaseEntityDamage(caster, target, entry, item);
 
             float typeMultiplier = 1f;
             float typeBaseDamage = 0;
@@ -239,7 +331,18 @@ namespace NexusForever.Game.Combat
                 // TODO: some client code specific to non player entities
             }
 
-            float baseDamage = (basePropertyDamage + typeBaseDamage + baseEntityDamage) * typeMultiplier;
+            return (basePropertyDamage + typeBaseDamage + baseEntityDamage) * typeMultiplier;
+        }
+
+        /// <summary>
+        /// Get base damage value for the given <see cref="IUnitEntity"/> with the provided parameter data from the <see cref="Spell4EffectsEntry"/>.
+        /// </summary>
+        /// <remarks>
+        /// Both hits of a multi-hit share this value, it does not contain the variance.
+        /// </remarks>
+        private float CalculateBaseDamage(IUnitEntity caster, IUnitEntity target, Spell4EffectsEntry entry, SpellSchool school, IItemInfo item)
+        {
+            float baseDamage = CalculateBaseAmount(caster, target, entry, item);
 
             float propertyMultiplier = caster.GetProperty((Property)(entry.DamageType + 140)).Value;
 
@@ -321,7 +424,7 @@ namespace NexusForever.Game.Combat
             return MathF.Round(value, MidpointRounding.AwayFromZero);
         }
 
-        private float CalculateBaseEntityDamage(IUnitEntity caster, IUnitEntity target, Spell4EffectsEntry entry)
+        private float CalculateBaseEntityDamage(IUnitEntity caster, IUnitEntity target, Spell4EffectsEntry entry, IItemInfo item)
         {
             float value = 0f;
             for (int i = 0; i < 4; i++)
@@ -348,7 +451,10 @@ namespace NexusForever.Game.Combat
                         intermediateValue = target.MaxShieldCapacity;
                         break;
                     case SpellEffectParameterType.ItemBudget:
-                        intermediateValue = entry.ParameterValue[i];
+                        if (item == null)
+                            log.LogWarning($"Spell effect {entry.Id} scales with an item but spell {entry.SpellId} was not cast from one!");
+
+                        intermediateValue = item?.SpellBudget ?? 0f;
                         break;
                     case SpellEffectParameterType.TargetCurrentHealth:
                         intermediateValue = target.Health;
@@ -438,6 +544,21 @@ namespace NexusForever.Game.Combat
         }
 
         /// <summary>
+        /// Returns whether a heal of the <see cref="IUnitEntity"/> is a crit.
+        /// </summary>
+        private bool IsCrit(Spell4HitResultFlags hitResultFlags, IUnitEntity caster)
+        {
+            if ((hitResultFlags & (Spell4HitResultFlags.NoCrit | Spell4HitResultFlags.ForceHit)) != 0)
+                return false;
+
+            if ((hitResultFlags & Spell4HitResultFlags.ForceCritical) != 0)
+                return true;
+
+            float critRate = GetRatingPercentMod(Property.RatingCritChanceIncrease, caster);
+            return critRate > 0f && IsSuccessfulChance(critRate);
+        }
+
+        /// <summary>
         /// Returns whether this attack was glanced, and if so, modifies the referenced damage value appropriately.
         /// </summary>
         private bool CalculateGlance(ref uint damage, IUnitEntity attacker, IUnitEntity victim)
@@ -517,6 +638,10 @@ namespace NexusForever.Game.Combat
                 case Property.RatingIntensity:
                 case Property.BaseIntensity:
                     gameFormula = gameTableManager.GameFormula.GetEntry(1243);
+                    break;
+                case Property.RatingHope:
+                case Property.BaseHope:
+                    gameFormula = gameTableManager.GameFormula.GetEntry(2379);
                     break;
                 case Property.RatingLifesteal:
                 case Property.BaseLifesteal:
@@ -619,6 +744,10 @@ namespace NexusForever.Game.Combat
                 case Property.RatingIntensity:
                 case Property.BaseIntensity:
                     baseValue = entity.GetPropertyValue(Property.BaseIntensity);
+                    break;
+                case Property.RatingHope:
+                case Property.BaseHope:
+                    baseValue = entity.GetPropertyValue(Property.BaseHope);
                     break;
                 case Property.RatingLifesteal:
                 case Property.BaseLifesteal:

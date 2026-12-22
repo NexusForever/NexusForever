@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Abstract.Prerequisite;
 using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
@@ -25,8 +26,9 @@ namespace NexusForever.Game.Spell.Execute
             ILogger<AuraSpellExecutor> log,
             IFactory<ISpellEffectExecutorContext> effectExecutorContextFactory,
             IFactory<ISpellTargetEffectInfo> spellTargetEffectInfoFactory,
-            IPrerequisiteManager prerequisiteManager)
-            : base(prerequisiteManager, spellTargetEffectInfoFactory)
+            IPrerequisiteManager prerequisiteManager,
+            IDamageCalculator damageCalculator)
+            : base(prerequisiteManager, spellTargetEffectInfoFactory, damageCalculator)
         {
             this.log                          = log;
             this.effectExecutorContextFactory = effectExecutorContextFactory;

@@ -1,5 +1,6 @@
 ﻿using System.Numerics;
 using Microsoft.Extensions.Logging;
+using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Prerequisite;
 using NexusForever.Game.Abstract.Spell;
@@ -35,8 +36,9 @@ namespace NexusForever.Game.Spell.Execute
             IEnumerable<ISpellTargetSelector> spellTargetSelectors,
             IFactory<ISpellEffectExecutorContext> effectExecutorContextFactory,
             IFactory<ISpellTargetEffectInfo> spellTargetEffectInfoFactory,
-            IPrerequisiteManager prerequisiteManager)
-            : base(prerequisiteManager, spellTargetEffectInfoFactory)
+            IPrerequisiteManager prerequisiteManager,
+            IDamageCalculator damageCalculator)
+            : base(prerequisiteManager, spellTargetEffectInfoFactory, damageCalculator)
         {
             this.log                          = log;
             this.spellTargetSelectorContext   = spellTargetSelectorContext;
