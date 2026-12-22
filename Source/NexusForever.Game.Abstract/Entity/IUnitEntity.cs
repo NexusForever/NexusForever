@@ -154,6 +154,16 @@ namespace NexusForever.Game.Abstract.Entity
         void TakeDamage(IUnitEntity attacker, IDamageDescription damageDescription);
 
         /// <summary>
+        /// Restore health of this <see cref="IUnitEntity"/> from the supplied <see cref="IUnitEntity"/>.
+        /// </summary>
+        void TakeHeal(IUnitEntity healer, IDamageDescription healDescription);
+
+        /// <summary>
+        /// Restore shield of this <see cref="IUnitEntity"/> from the supplied <see cref="IUnitEntity"/>.
+        /// </summary>
+        void TakeShieldHeal(IUnitEntity healer, IDamageDescription healDescription);
+
+        /// <summary>
         /// Modify the health of this <see cref="IUnitEntity"/> by the supplied amount.
         /// </summary>
         /// <remarks>

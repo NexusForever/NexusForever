@@ -29,7 +29,8 @@ namespace NexusForever.Game.Spell
                 RootSpellInfo = parentSpell.Parameters.RootSpellInfo,
                 PrimaryTargetId = Target.Guid,
                 UserInitiatedSpellCast = parentSpell.Parameters.UserInitiatedSpellCast,
-                IsProxy = true
+                IsProxy = true,
+                ItemInfo = parentSpell.Parameters.ItemInfo
             };
         }
 

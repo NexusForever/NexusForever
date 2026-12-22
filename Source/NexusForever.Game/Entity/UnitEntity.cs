@@ -578,6 +578,38 @@ namespace NexusForever.Game.Entity
         }
 
         /// <summary>
+        /// Restore health of this <see cref="IUnitEntity"/> from the supplied <see cref="IUnitEntity"/>.
+        /// </summary>
+        public void TakeHeal(IUnitEntity healer, IDamageDescription healDescription)
+        {
+            ModifyHealth(healDescription.AdjustedDamage + (healDescription.MultiHit?.AdjustedDamage ?? 0u), DamageType.Heal, healer);
+
+            uint converted = healDescription.HealToShieldAmount + (healDescription.MultiHit?.HealToShieldAmount ?? 0u);
+            if (converted > 0u)
+                Shield += converted;
+
+            OnHeal(healer, healDescription);
+        }
+
+        /// <summary>
+        /// Restore shield of this <see cref="IUnitEntity"/> from the supplied <see cref="IUnitEntity"/>.
+        /// </summary>
+        public void TakeShieldHeal(IUnitEntity healer, IDamageDescription healDescription)
+        {
+            Shield += healDescription.AdjustedDamage + (healDescription.MultiHit?.AdjustedDamage ?? 0u);
+
+            OnHeal(healer, healDescription);
+        }
+
+        /// <summary>
+        /// Invoked when this <see cref="IUnitEntity"/> has its health or shield restored by the supplied <see cref="IUnitEntity"/>.
+        /// </summary>
+        private void OnHeal(IUnitEntity healer, IDamageDescription healDescription)
+        {
+            // TODO: Add threat for the healer to the units in combat with it, this also needs the threat multiplier of the spell effect
+        }
+
+        /// <summary>
         /// Modify the health of this <see cref="IUnitEntity"/> by the supplied amount.
         /// </summary>
         /// <remarks>

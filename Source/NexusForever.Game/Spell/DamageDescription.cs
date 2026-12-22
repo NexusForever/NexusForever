@@ -12,6 +12,8 @@ namespace NexusForever.Game.Spell
         public uint ShieldAbsorbAmount { get; set; }
         public uint AdjustedDamage { get; set; }
         public uint OverkillAmount { get; set; }
+        public uint OverhealAmount { get; set; }
+        public uint HealToShieldAmount { get; set; }
         public bool KilledTarget { get; set; }
         public CombatResult CombatResult { get; set; }
         public DamageType DamageType { get; set; }
@@ -26,7 +28,8 @@ namespace NexusForever.Game.Spell
                 AbsorbedAmount     = AbsorbedAmount,
                 ShieldAbsorbAmount = ShieldAbsorbAmount,
                 AdjustedDamage     = AdjustedDamage,
-                OverkillAmount     = OverkillAmount,
+                // the main result has no field of its own for overheal, the client expects the part converted to shield in it as well
+                OverkillAmount     = OverkillAmount + OverhealAmount + HealToShieldAmount,
                 KilledTarget       = KilledTarget,
                 CombatResult       = CombatResult,
                 DamageType         = DamageType
@@ -40,6 +43,7 @@ namespace NexusForever.Game.Spell
                     Amount       = MultiHit.AdjustedDamage,
                     Absorption   = MultiHit.AbsorbedAmount,
                     Shield       = MultiHit.ShieldAbsorbAmount,
+                    Overheal     = MultiHit.OverhealAmount + MultiHit.HealToShieldAmount,
                     Overkill     = MultiHit.OverkillAmount,
                     CombatResult = MultiHit.CombatResult == CombatResult.Critical ? AdditionalCombatResult.Critical : AdditionalCombatResult.Hit
                 });

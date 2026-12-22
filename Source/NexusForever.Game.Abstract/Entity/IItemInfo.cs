@@ -23,6 +23,12 @@ namespace NexusForever.Game.Abstract.Entity
         Quality Quality { get; }
 
         float ItemPower { get; }
+
+        /// <summary>
+        /// Budget for the effects of a spell cast from this <see cref="IItemInfo"/>.
+        /// </summary>
+        float SpellBudget { get; }
+
         ImmutableDictionary<Property, float> Properties { get; }
 
         /// <summary>

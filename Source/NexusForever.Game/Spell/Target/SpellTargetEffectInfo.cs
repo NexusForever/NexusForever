@@ -25,6 +25,7 @@ namespace NexusForever.Game.Spell.Target
         public uint EffectId { get; private set; }
         public Spell4EffectsEntry Entry { get; private set; }
         public IDamageDescription Damage { get; private set; }
+        public float BaseHeal { get; private set; }
         public TimeSpan? Delay => GetRemaining(delayTime);
         public TimeSpan? Duration => GetRemaining(endTime);
 
@@ -204,6 +205,14 @@ namespace NexusForever.Game.Spell.Target
         public void AddDamage(IDamageDescription damage)
         {
             Damage = damage;
+        }
+
+        /// <summary>
+        /// Set the heal of a single application before crit and variance.
+        /// </summary>
+        public void SetBaseHeal(float heal)
+        {
+            BaseHeal = heal;
         }
 
         /// <summary>
