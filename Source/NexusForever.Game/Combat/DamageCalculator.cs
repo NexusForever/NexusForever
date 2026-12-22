@@ -164,6 +164,7 @@ namespace NexusForever.Game.Combat
         /// </summary>
         /// <remarks>
         /// The second hit is a share of the raw damage of the first hit, before its crit, and rolls its own variance.
+        /// It keeps the Tenacity bonus of the first hit; that the health lost to the first hit does not raise it is an assumption.
         /// </remarks>
         private uint CalculateMultiHitDamage(uint damage, Spell4EffectsEntry entry, IUnitEntity caster)
         {
@@ -223,14 +224,14 @@ namespace NexusForever.Game.Combat
                 _                  => 1f
             };
 
-            // Intensity and Vigor of the caster add to each other and raise the damage by their percentage.
-            // Vigor scales with the caster's current share of health. The bonus is applied as a product
-            // with the other multipliers; that it is not a sum with them is an assumption.
-            float intensity   = GetRatingPercentMod(Property.RatingIntensity, caster);
-            float vigor       = GetVigor(caster);
-            float healthShare = caster.MaxHealth > 0u ? (float)caster.Health / caster.MaxHealth : 0f;
+            // Vigor scales with the caster's current share of health, Tenacity with the missing share of the target's health.
+            // That both multiply the damage type and school multipliers instead of adding to them is an assumption.
+            float casterHealthShare  = caster.MaxHealth > 0u ? (float)caster.Health / caster.MaxHealth : 0f;
+            float targetHealthShare  = target.MaxHealth > 0u ? (float)target.Health / target.MaxHealth : 1f;
+            float vigorMultiplier    = 1f + GetVigor(caster) * casterHealthShare;
+            float tenacityMultiplier = 1f + GetRatingPercentMod(Property.RatingTenacity, caster) * (1f - targetHealthShare);
 
-            float damage = propertyMultiplier * schoolMultiplier * baseDamage * (1f + intensity + vigor * healthShare);
+            float damage = propertyMultiplier * schoolMultiplier * baseDamage * vigorMultiplier * tenacityMultiplier;
 
             if ((entry.Flags & SpellEffectFlags.NoVariance) == 0)
                 damage *= 0.95f + Random.Shared.NextSingle() * 0.1f;
@@ -295,10 +296,7 @@ namespace NexusForever.Game.Combat
                 value += intermediateValue * entry.ParameterValue[i];
             }
 
-            if (value >= 0f)
-                return MathF.Ceiling(value);
-            else
-                return MathF.Floor(value);
+            return MathF.Round(value, MidpointRounding.AwayFromZero);
         }
 
         private float CalculateBaseEntityDamage(IUnitEntity caster, IUnitEntity target, Spell4EffectsEntry entry)
@@ -524,6 +522,10 @@ namespace NexusForever.Game.Combat
                 case Property.BaseMultiHitChance:
                     gameFormula = gameTableManager.GameFormula.GetEntry(1240);
                     break;
+                case Property.RatingTenacity:
+                case Property.BaseTenacity:
+                    gameFormula = gameTableManager.GameFormula.GetEntry(2378);
+                    break;
                 case Property.RatingVigor:
                 case Property.BaseVigor:
                     gameFormula = gameTableManager.GameFormula.GetEntry(1244);
@@ -620,6 +622,10 @@ namespace NexusForever.Game.Combat
                 case Property.RatingMultiHitChance:
                 case Property.BaseMultiHitChance:
                     baseValue = entity.GetPropertyValue(Property.BaseMultiHitChance);
+                    break;
+                case Property.RatingTenacity:
+                case Property.BaseTenacity:
+                    baseValue = entity.GetPropertyValue(Property.BaseTenacity);
                     break;
                 case Property.RatingVigor:
                 case Property.BaseVigor:
