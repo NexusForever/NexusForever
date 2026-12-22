@@ -621,6 +621,24 @@ namespace NexusForever.Game.Spell
             log.LogTrace($"Spell {Parameters.SpellInfo.Entry.Id} is finishing.");
         }
 
+        /// <summary>
+        /// Finish all effects of this <see cref="ISpell"/> on the supplied <see cref="IUnitEntity"/>, other targets are not changed.
+        /// </summary>
+        public void FinishTarget(IUnitEntity entity)
+        {
+            ISpellTargetInfo targetInfo = GetTarget(entity);
+            if (targetInfo == null || targetInfo.IsFinalised)
+                return;
+
+            targetInfo.Finish();
+
+            Caster.EnqueueToVisible(new ServerSpellBuffRemove
+            {
+                ServerUniqueId = CastingId,
+                Targets        = [entity.Guid]
+            }, true);
+        }
+
         private bool PassEntityChecks()
         {
             if (Caster is IPlayer)

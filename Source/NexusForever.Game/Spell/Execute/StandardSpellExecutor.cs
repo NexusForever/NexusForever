@@ -95,11 +95,51 @@ namespace NexusForever.Game.Spell.Execute
                 if (!CheckEffectApplyPrerequisites(spell4EffectsEntry, spellTarget.Entity, spellTarget.Flags))
                     continue;
 
-                ISpellTargetInfo spellTargetInfo =
-                    executorContext.SpellTargets.GetSpellTargetInfo(spellTarget) ??
-                    executorContext.SpellTargets.CreateSpellTargetInfo(spellTarget);
+                ISpellTargetInfo spellTargetInfo = executorContext.SpellTargets.GetSpellTargetInfo(spellTarget);
+                if (spellTargetInfo == null)
+                {
+                    FinishPreviousCasts(spellTarget.Entity);
+                    spellTargetInfo = executorContext.SpellTargets.CreateSpellTargetInfo(spellTarget);
+                }
 
                 Execute(spell4EffectsEntry, spellTargetInfo);
+            }
+        }
+
+        /// <summary>
+        /// Finish previous casts of the same base spell on the target if the stack group only allows a single one.
+        /// </summary>
+        /// <remarks>
+        /// TODO: Other spells of the same stack group, stack caps above 1 and the other stack types are not handled.
+        /// </remarks>
+        private void FinishPreviousCasts(IUnitEntity target)
+        {
+            ISpell spell = executorContext.Spell;
+
+            Spell4StackGroupEntry stackGroup = spell.Parameters.SpellInfo.StackGroup;
+            if (stackGroup == null || stackGroup.StackCap != 1)
+                return;
+
+            List<IUnitEntity> casters = stackGroup.StackTypeEnum switch
+            {
+                SpellStackType.PerTarget => target.GetVisible().OfType<IUnitEntity>().ToList(),
+                SpellStackType.PerCaster => [spell.Caster],
+                _                        => []
+            };
+
+            foreach (IUnitEntity caster in casters)
+            {
+                foreach (ISpell previousSpell in caster.GetSpellsByBaseSpellId(spell.Parameters.SpellInfo.BaseInfo.Entry.Id))
+                {
+                    if (previousSpell.CastingId >= spell.CastingId)
+                        continue;
+
+                    // a proxy can be another tier of its parent, it must not finish the cast it belongs to
+                    if (previousSpell.Parameters.SpellInfo == spell.Parameters.ParentSpellInfo)
+                        continue;
+
+                    previousSpell.FinishTarget(target);
+                }
             }
         }
 

@@ -49,6 +49,10 @@ namespace NexusForever.Game.Spell.Execute
 
         private void Execute(ISpellTargetEffectInfo spellTargetEffectInfo)
         {
+            // an earlier execution of this update can finish the effect
+            if (spellTargetEffectInfo.IsFinalised)
+                return;
+
             ISpellEffectExecutorContext effectExecutorContext = effectExecutorContextFactory.Resolve();
             effectExecutorContext.Initialise(executorContext, spellTargetEffectInfo);
 
@@ -94,8 +98,6 @@ namespace NexusForever.Game.Spell.Execute
                     SpellEffectUniqueId = spellTargetEffectInfo.EffectId
                 }, true);
             }
-
-            spellTargetEffectInfo.ResetTick();
         }
     }
 }

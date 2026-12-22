@@ -52,6 +52,11 @@ namespace NexusForever.Game.Abstract.Spell
         /// </summary>
         void Finish();
 
+        /// <summary>
+        /// Finish all effects of this <see cref="ISpell"/> on the supplied <see cref="IUnitEntity"/>, other targets are not changed.
+        /// </summary>
+        void FinishTarget(IUnitEntity entity);
+
         bool IsMovingInterrupted();
 
         SpellInit BuildSpellInit();
