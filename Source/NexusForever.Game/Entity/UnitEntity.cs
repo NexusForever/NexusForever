@@ -99,6 +99,8 @@ namespace NexusForever.Game.Entity
         private readonly Dictionary<Property, Dictionary</*spell4Id*/uint, ISpellPropertyModifier>> spellProperties = [];
         private readonly Dictionary</*effectId*/uint, (uint CasterGuid, float Multiplier)> personalHealingModifiers = [];
 
+        private uint previousGuid;
+
         #region Dependency Injection
 
         private readonly ISpellFactory spellFactory;
@@ -188,6 +190,49 @@ namespace NexusForever.Game.Entity
         {
             scriptCollection = ScriptManager.Instance.InitialiseOwnedCollection<IUnitEntity>(this);
             ScriptManager.Instance.InitialiseEntityScripts<IUnitEntity>(scriptCollection, this, names);
+        }
+
+        /// <summary>
+        /// Invoked when <see cref="IUnitEntity"/> is added to <see cref="IBaseMap"/>.
+        /// </summary>
+        protected override void OnAddToMap()
+        {
+            // this must come before OnAddToMap
+            // the create packet contains the active spells and their targets
+            if (previousGuid != 0u)
+                UpdateSpellGuids();
+
+            SpellModificationManager.OnAddToMap();
+
+            base.OnAddToMap();
+        }
+
+        /// <summary>
+        /// Invoked when <see cref="IUnitEntity"/> is removed from <see cref="IBaseMap"/>.
+        /// </summary>
+        protected override void OnRemoveFromMap()
+        {
+            previousGuid = Guid;
+            base.OnRemoveFromMap();
+        }
+
+        private void UpdateSpellGuids()
+        {
+            foreach (ISpell spell in spells.Values.Concat(pendingSpells))
+                spell.UpdateCasterGuid(previousGuid);
+
+            foreach ((uint effectId, (uint casterGuid, float multiplier)) in personalHealingModifiers)
+                if (casterGuid == previousGuid)
+                    personalHealingModifiers[effectId] = (Guid, multiplier);
+        }
+
+        /// <summary>
+        /// Finish the effects of all active <see cref="ISpell"/>'s on other units.
+        /// </summary>
+        protected void FinishSpellsOnOtherTargets()
+        {
+            foreach (ISpell spell in spells.Values)
+                spell.FinishOtherTargets();
         }
 
         /// <summary>

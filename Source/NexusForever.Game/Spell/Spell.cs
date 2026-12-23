@@ -646,6 +646,36 @@ namespace NexusForever.Game.Spell
             }, true);
         }
 
+        /// <summary>
+        /// Finish all effects of this <see cref="ISpell"/> on every target except the caster.
+        /// </summary>
+        public void FinishOtherTargets()
+        {
+            foreach (ISpellTargetInfo targetInfo in spellTargets.GetSpellTargetInfo())
+            {
+                if (targetInfo.Guid == Caster.Guid)
+                    continue;
+
+                IUnitEntity target = targetInfo.GetTarget();
+                if (target != null)
+                    FinishTarget(target);
+            }
+        }
+
+        /// <summary>
+        /// Update the guid of the caster after it was added to another map.
+        /// </summary>
+        /// <remarks>
+        /// Targets other than the caster are removed, they are still on the previous map.
+        /// </remarks>
+        public virtual void UpdateCasterGuid(uint previousGuid)
+        {
+            spellTargets.UpdateCasterGuid(previousGuid, Caster.Guid);
+
+            if (Parameters.PrimaryTargetId == previousGuid)
+                Parameters.PrimaryTargetId = Caster.Guid;
+        }
+
         private bool PassEntityChecks()
         {
             if (Caster is IPlayer)

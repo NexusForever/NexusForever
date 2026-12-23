@@ -196,6 +196,23 @@ namespace NexusForever.Game.Spell.Type
             return true;
         }
 
+        /// <summary>
+        /// Update the guid of the caster after it was added to another map.
+        /// </summary>
+        /// <remarks>
+        /// Targets other than the caster are removed, they are still on the previous map.
+        /// </remarks>
+        public override void UpdateCasterGuid(uint previousGuid)
+        {
+            base.UpdateCasterGuid(previousGuid);
+
+            bool isTarget = auraTargets.Contains(previousGuid);
+            auraTargets.Clear();
+
+            if (isTarget)
+                auraTargets.Add(Caster.Guid);
+        }
+
         protected override bool _IsCasting()
         {
             return base._IsCasting() && status == SpellStatus.Casting;

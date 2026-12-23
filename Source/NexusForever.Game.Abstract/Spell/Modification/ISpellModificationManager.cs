@@ -14,6 +14,11 @@ namespace NexusForever.Game.Abstract.Spell.Modification
         void Initialise(IUnitEntity owner);
 
         /// <summary>
+        /// Invoked when the owner is added to a map.
+        /// </summary>
+        void OnAddToMap();
+
+        /// <summary>
         /// Add the modifications of a spell effect that changes other spells of the owner.
         /// </summary>
         void AddSpellModification(uint effectId, ISpellEffectModifySpellData data);

@@ -46,5 +46,10 @@
         ISpellTargetInfo GetSpellTargetInfo(uint guid);
 
         IEnumerable<ISpellTargetInfo> GetSpellTargetInfo();
+
+        /// <summary>
+        /// Update the guid of the caster after it was added to another map and remove every other target.
+        /// </summary>
+        void UpdateCasterGuid(uint previousGuid, uint guid);
     }
 }

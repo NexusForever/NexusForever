@@ -64,6 +64,19 @@ namespace NexusForever.Game.Abstract.Spell
         /// </summary>
         void FinishTarget(IUnitEntity entity);
 
+        /// <summary>
+        /// Finish all effects of this <see cref="ISpell"/> on every target except the caster.
+        /// </summary>
+        void FinishOtherTargets();
+
+        /// <summary>
+        /// Update the guid of the caster after it was added to another map.
+        /// </summary>
+        /// <remarks>
+        /// Targets other than the caster are removed, they are still on the previous map.
+        /// </remarks>
+        void UpdateCasterGuid(uint previousGuid);
+
         bool IsMovingInterrupted();
 
         SpellInit BuildSpellInit();
