@@ -132,7 +132,7 @@ namespace NexusForever.Network.Message
         ServerPvpCooldownUpdate         = 0x013E,
         ServerPvpRatingUpdate           = 0x0140,
         ClientRapidTransport            = 0x0141,
-        ServerSpell0x143                = 0x0143,
+        ServerSpellModificationUpdate   = 0x0143,
         ClientCharacterAppearanceChange = 0x0144,
         ServerCharacterAppearanceResult = 0x0145,
         ServerItemDelete                = 0x0148,

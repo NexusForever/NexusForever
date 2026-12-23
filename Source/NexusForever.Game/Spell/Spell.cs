@@ -33,6 +33,12 @@ namespace NexusForever.Game.Spell
         public IUnitEntity Caster { get; private set; }
         public uint CastingId { get; private set; }
         public uint Spell4Id => Parameters.SpellInfo.Entry.Id;
+
+        /// <summary>
+        /// <see cref="Spell4Entry"/> of this <see cref="ISpell"/> with the spell modifications the caster had when it was initialised.
+        /// </summary>
+        public Spell4Entry Entry { get; private set; }
+
         public byte Phase { get; protected set; } = 255;
 
         public bool IsCasting => _IsCasting();
@@ -110,6 +116,7 @@ namespace NexusForever.Game.Spell
 
             Caster     = caster;
             Parameters = parameters;
+            Entry      = caster.SpellModificationManager.GetSpellEntry(parameters.SpellInfo);
             CastingId  = globalSpellManager.NextCastingId;
 
             status = SpellStatus.Initiating;
@@ -408,7 +415,7 @@ namespace NexusForever.Game.Spell
                 switch (Parameters.SpellInfo.Entry.CasterInnateRequirementEval[i])
                 {
                     case 2:
-                        if (Caster.GetVitalValue((Vital)innateRequirement) < Parameters.SpellInfo.Entry.CasterInnateRequirementValues[i])
+                        if (Caster.GetVitalValue((Vital)innateRequirement) < Entry.CasterInnateRequirementValues[i])
                             return GlobalSpellManager.Instance.GetFailedCastResultForVital((Vital)innateRequirement);
                         break;
                 }
@@ -420,7 +427,7 @@ namespace NexusForever.Game.Spell
                 if (innateCostType == 0)
                     continue;
 
-                if (Caster.GetVitalValue((Vital)innateCostType) < Parameters.SpellInfo.Entry.InnateCosts[i])
+                if (Caster.GetVitalValue((Vital)innateCostType) < Entry.InnateCosts[i])
                     return GlobalSpellManager.Instance.GetFailedCastResultForVital((Vital)innateCostType);
             }
 
@@ -503,7 +510,7 @@ namespace NexusForever.Game.Spell
 
             foreach (Spell4EffectsEntry entry in Parameters.SpellInfo.Effects)
                 if (CanExecuteEffect(entry))
-                    executorContext.AddSpellEffect(entry);
+                    executorContext.AddSpellEffect(Caster.SpellModificationManager.GetSpellEffectEntry(Parameters.SpellInfo, entry));
 
             InitialiseTelegraphs();
             foreach (ITelegraph telegraph in telegraphs)
@@ -580,8 +587,8 @@ namespace NexusForever.Game.Spell
             if (Caster is not IPlayer player)
                 return;
 
-            if (Parameters.SpellInfo.Entry.SpellCoolDown != 0u)
-                player.SpellManager.SetSpellCooldown(Parameters.SpellInfo, Parameters.SpellInfo.Entry.SpellCoolDown / 1000d, true);
+            if (Entry.SpellCoolDown != 0u)
+                player.SpellManager.SetSpellCooldown(Parameters.SpellInfo, Entry.SpellCoolDown / 1000d, true);
         }
 
         private void CostSpell()
@@ -595,14 +602,14 @@ namespace NexusForever.Game.Spell
                 if (innateCostType == 0)
                     continue;
 
-                Caster.ModifyVital((Vital)innateCostType, Parameters.SpellInfo.Entry.InnateCosts[i] * -1f);
+                Caster.ModifyVital((Vital)innateCostType, Entry.InnateCosts[i] * -1f);
             }
         }
 
         public bool IsMovingInterrupted()
         {
             // TODO: implement correctly
-            return Parameters.UserInitiatedSpellCast && Parameters.SpellInfo.BaseInfo.SpellType.Id != 5 && Parameters.SpellInfo.Entry.CastTime > 0;
+            return Parameters.UserInitiatedSpellCast && Parameters.SpellInfo.BaseInfo.SpellType.Id != 5 && Entry.CastTime > 0;
         }
 
         /// <summary>

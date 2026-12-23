@@ -38,7 +38,7 @@ namespace NexusForever.Game.Spell.Target.Implicit
             var implicitTargets = new List<ISpellTargetImplicit>();
 
             // Targeting First Pass: Do Basic Checks to get targets for spell as needed, nearby.
-            spellTargetImplicitSearcher.Initialise(context.Spell.Caster, context.Spell.Parameters);
+            spellTargetImplicitSearcher.Initialise(context.Spell);
             spellTargetImplicitSearcher.SelectTargets(implicitTargets);
 
             foreach (ITelegraph telegraph in context.Telegraphs)

@@ -1,5 +1,6 @@
 using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Abstract.Spell.Modification;
 using NexusForever.Game.Abstract.Spell.Proc;
 using NexusForever.Game.Combat.CrowdControl;
 using NexusForever.Game.Static.Entity;
@@ -31,6 +32,7 @@ namespace NexusForever.Game.Abstract.Entity
 
         public IThreatManager ThreatManager { get; }
         public IProcManager ProcManager { get; }
+        public ISpellModificationManager SpellModificationManager { get; }
         public ICrowdControlManager CrowdControlManager { get; }
 
         /// <summary>

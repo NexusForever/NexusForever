@@ -5,6 +5,7 @@ using NexusForever.Game.Abstract.Entity.Movement;
 using NexusForever.Game.Abstract.Entity.Stat;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Info;
+using NexusForever.Game.Abstract.Spell.Modification;
 using NexusForever.Game.Abstract.Spell.Proc;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Combat;
@@ -87,6 +88,7 @@ namespace NexusForever.Game.Entity
 
         public IThreatManager ThreatManager { get; private set; }
         public IProcManager ProcManager { get; private set; }
+        public ISpellModificationManager SpellModificationManager { get; private set; }
         public ICrowdControlManager CrowdControlManager { get; private set; }
 
         private IStatUpdateManager statUpdateManager;
@@ -114,6 +116,8 @@ namespace NexusForever.Game.Entity
             ThreatManager = new ThreatManager(this);
             ProcManager   = LegacyServiceProvider.Provider.GetService<IProcManager>();
             ProcManager.Initialise(this);
+            SpellModificationManager = LegacyServiceProvider.Provider.GetService<ISpellModificationManager>();
+            SpellModificationManager.Initialise(this);
             CrowdControlManager = LegacyServiceProvider.Provider.GetService<ICrowdControlManager>();
             CrowdControlManager.Initialise(this);
 
@@ -158,6 +162,7 @@ namespace NexusForever.Game.Entity
             statUpdateManager.Update(lastTick);
 
             ProcManager.Update(lastTick);
+            SpellModificationManager.Update(lastTick);
         }
 
         public override ServerEntityCreate BuildCreatePacket(bool initialCommands)
