@@ -43,6 +43,21 @@ namespace NexusForever.Game.Abstract.Entity
         /// </summary>
         void RemoveSpellProperty(Property property, uint spell4Id);
 
+        /// <summary>
+        /// Add a multiplier for the healing this <see cref="IUnitEntity"/> receives from the supplied caster.
+        /// </summary>
+        void AddPersonalHealingModifier(uint effectId, uint casterGuid, float multiplier);
+
+        /// <summary>
+        /// Remove the personal healing multiplier that was added by the supplied spell effect.
+        /// </summary>
+        void RemovePersonalHealingModifier(uint effectId);
+
+        /// <summary>
+        /// Returns the multiplier for the healing this <see cref="IUnitEntity"/> receives from the supplied caster.
+        /// </summary>
+        float GetPersonalHealingMultiplier(uint casterGuid);
+
         /// Checks if this <see cref="IUnitEntity"/> is currently casting a spell.
         /// </summary>
         /// <returns></returns>
