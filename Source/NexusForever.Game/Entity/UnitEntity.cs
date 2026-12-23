@@ -95,6 +95,7 @@ namespace NexusForever.Game.Entity
         private readonly Dictionary<uint, ISpell> spells = [];
 
         private readonly Dictionary<Property, Dictionary</*spell4Id*/uint, ISpellPropertyModifier>> spellProperties = [];
+        private readonly Dictionary</*effectId*/uint, (uint CasterGuid, float Multiplier)> personalHealingModifiers = [];
 
         #region Dependency Injection
 
@@ -229,6 +230,35 @@ namespace NexusForever.Game.Entity
                 spellDict.Remove(spell4Id);
 
             CalculateProperty(property);
+        }
+
+        /// <summary>
+        /// Add a multiplier for the healing this <see cref="IUnitEntity"/> receives from the supplied caster.
+        /// </summary>
+        public void AddPersonalHealingModifier(uint effectId, uint casterGuid, float multiplier)
+        {
+            personalHealingModifiers[effectId] = (casterGuid, multiplier);
+        }
+
+        /// <summary>
+        /// Remove the personal healing multiplier that was added by the supplied spell effect.
+        /// </summary>
+        public void RemovePersonalHealingModifier(uint effectId)
+        {
+            personalHealingModifiers.Remove(effectId);
+        }
+
+        /// <summary>
+        /// Returns the multiplier for the healing this <see cref="IUnitEntity"/> receives from the supplied caster.
+        /// </summary>
+        public float GetPersonalHealingMultiplier(uint casterGuid)
+        {
+            float multiplier = 1f;
+            foreach ((uint modifierCasterGuid, float modifierMultiplier) in personalHealingModifiers.Values)
+                if (modifierCasterGuid == casterGuid)
+                    multiplier *= modifierMultiplier;
+
+            return multiplier;
         }
 
         /// <summary>

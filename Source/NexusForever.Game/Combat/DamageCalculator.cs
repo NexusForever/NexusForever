@@ -116,6 +116,12 @@ namespace NexusForever.Game.Combat
             if ((entry.Flags & SpellEffectFlags.NoHealingMultiplier) == 0)
                 heal *= caster.GetPropertyValue(Property.HealingMultiplierOutgoing) + GetRatingPercentMod(Property.RatingIntensity, caster);
 
+            heal *= target.GetPersonalHealingMultiplier(caster.Guid);
+
+            // A summoned unit also receives the bonus its owner has.
+            if (target.SummonerGuid != null && target.Map.GetEntity<IWorldEntity>(target.SummonerGuid.Value) is IUnitEntity owner)
+                heal *= owner.GetPersonalHealingMultiplier(caster.Guid);
+
             // Hope scales with the missing share of the target's health.
             float healthShare = target.MaxHealth > 0u ? (float)target.Health / target.MaxHealth : 1f;
             heal *= 1f + GetRatingPercentMod(Property.RatingHope, caster) * (1f - healthShare);
