@@ -219,7 +219,7 @@ namespace NexusForever.Database.World
                 .ToImmutableList();
         }
 
-        public ImmutableList<InstancePortalEntranceModel> GetInstancePortalEntrances()
+        public ImmutableList<InstancePortalModel> GetInstancePortals()
         {
             using var context = new WorldContext(config);
             return context.InstancePortal

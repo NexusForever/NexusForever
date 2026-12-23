@@ -1,5 +1,4 @@
 ﻿using System.Linq;
-using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Group;
 using NexusForever.Game.Abstract.Map.Instance;
 using NexusForever.Game.Abstract.Map.Lock;
@@ -24,12 +23,13 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Instance
 
         public void HandleMessage(IWorldSession session, ClientSetInstanceSettings setInstanceSettings)
         {
-            IInstancePortalEntity instancePortalEntity = session.Player.GetVisible<IInstancePortalEntity>(setInstanceSettings.InstancePortalUnitId);
-            if (instancePortalEntity == null)
+            IInstancePortalEntrance instancePortalEntrance = session.Player.InstancePortalManager.GetActiveEntrance(setInstanceSettings.InstancePortalUnitId);
+            if (instancePortalEntrance == null)
                 return;
 
-            if (instancePortalEntity.InstancePortal is not IInstancePortalEntrance instancePortalEntrance)
-                return;
+            // client clears the portal locally right after submitting the request
+            // even if the player fails validation we need to clear this first
+            session.Player.InstancePortalManager.RemoveActiveEntrance(setInstanceSettings.InstancePortalUnitId);
 
             IContentMapLock mapLock;
             if (session.Player.GroupAssociation != 0)

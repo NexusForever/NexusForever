@@ -81,6 +81,7 @@ namespace NexusForever.Game.Entity
 
             sc.AddTransient<ITriggerVolumeBoundManager, TriggerVolumeBoundManager>();
             sc.AddTransient<ITriggerVolumeBoundDebugManager, TriggerVolumeBoundDebugManager>();
+            sc.AddTransient<IPlayerInstancePortalManager, PlayerInstancePortalManager>();
         }
     }
 }

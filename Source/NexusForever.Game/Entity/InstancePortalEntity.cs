@@ -75,12 +75,10 @@ namespace NexusForever.Game.Entity
         }
 
         /// <summary>
-        /// Invoked when <see cref="IInstancePortalEntity"/> is activated.
+        /// Invoked when <see cref="IPlayer"/> enters trigger volume for <see cref="IInstancePortalEntity"/>.
         /// </summary>
-        public override void OnActivate(IPlayer activator)
+        public void OnEnterTriggerVolume(IPlayer activator)
         {
-            base.OnActivate(activator);
-
             if (InstancePortal == null)
                 return;
 
@@ -136,6 +134,11 @@ namespace NexusForever.Game.Entity
             else
                 mapLock = mapLockManager.GetSoloLock(activator.Identity, instancePortalEntrance.WorldEntry.Id);
 
+            if (!activator.InstancePortalManager.SetActiveEntrance(this))
+                return;
+
+            // TODO: some instance portals don't send this, they just send ServerHideInstanceGameModeDialog and teleport the player
+            // identify how to determine which portals do this and which don't
             activator.Session.EnqueueMessageEncrypted(
                 new ServerShowInstanceGameModeDialog
                 {

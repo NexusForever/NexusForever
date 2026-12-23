@@ -98,6 +98,7 @@ namespace NexusForever.Game.Abstract.Entity
         IResurrectionManager ResurrectionManager { get; }
         IActionBarManager ActionBarManager { get; }
         ITriggerVolumeBoundManager TriggerVolumeBoundManager { get; }
+        IPlayerInstancePortalManager InstancePortalManager { get; }
 
         IVendorInfo SelectedVendorInfo { get; set; }
 

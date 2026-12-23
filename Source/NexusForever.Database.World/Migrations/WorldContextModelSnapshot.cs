@@ -609,7 +609,7 @@ namespace NexusForever.Database.World.Migrations
                     b.ToTable("event_schedule", (string)null);
                 });
 
-            modelBuilder.Entity("NexusForever.Database.World.Model.InstancePortalEntranceModel", b =>
+            modelBuilder.Entity("NexusForever.Database.World.Model.InstancePortalModel", b =>
                 {
                     b.Property<uint>("Id")
                         .ValueGeneratedOnAdd()
@@ -618,13 +618,20 @@ namespace NexusForever.Database.World.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<uint>("Id"));
 
-                    b.Property<ushort>("WorldId")
+                    b.Property<uint?>("TriggerVolumeId")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("triggerVolumeId");
+
+                    b.Property<ushort?>("WorldId")
                         .HasColumnType("smallint(5) unsigned")
                         .HasColumnName("worldId");
 
                     b.HasKey("Id");
 
-                    b.ToTable("instance_portal_entrance", (string)null);
+                    b.HasIndex("TriggerVolumeId")
+                        .IsUnique();
+
+                    b.ToTable("instance_portal", (string)null);
                 });
 
             modelBuilder.Entity("NexusForever.Database.World.Model.ItemLootModel", b =>
@@ -1311,6 +1318,14 @@ namespace NexusForever.Database.World.Migrations
                         .HasConstraintName("FK__entity_vendor_id__entity_id");
 
                     b.Navigation("Entity");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.InstancePortalModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.World.Model.TriggerVolumeModel", null)
+                        .WithMany()
+                        .HasForeignKey("TriggerVolumeId")
+                        .HasConstraintName("FK__instance_portal_triggerVolumeId__trigger_volume_id");
                 });
 
             modelBuilder.Entity("NexusForever.Database.World.Model.ItemLootModel", b =>

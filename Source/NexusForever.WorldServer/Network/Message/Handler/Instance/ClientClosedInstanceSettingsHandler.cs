@@ -7,10 +7,11 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Instance
     {
         public void HandleMessage(IWorldSession session, ClientClosedInstanceSettings closedInstanceSettings)
         {
-            session.EnqueueMessageEncrypted(new ServerHideInstanceGameModeDialog
-            {
-                InstancePortalUnitId = closedInstanceSettings.InstancePortalUnitId
-            });
+            // the client clears the portal guid after submitting instance settings, the subsequent close notification contains no guid
+            if (closedInstanceSettings.InstancePortalUnitId == 0)
+                return;
+
+            session.Player.InstancePortalManager.RemoveActiveEntrance(closedInstanceSettings.InstancePortalUnitId);
         }
     }
 }

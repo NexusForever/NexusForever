@@ -27,7 +27,7 @@ namespace NexusForever.Database.World
         public DbSet<EntityVendorCategoryModel> EntityVendorCategory { get; set; }
         public DbSet<EntityVendorItemModel> EntityVendorItem { get; set; }
         public DbSet<EventScheduleModel> EventSchedule { get; set; }
-        public DbSet<InstancePortalEntranceModel> InstancePortal { get; set; }
+        public DbSet<InstancePortalModel> InstancePortal { get; set; }
         public DbSet<ItemLootModel> ItemLoot { get; set; }
         public DbSet<LootGroupModel> LootGroup { get; set; }
         public DbSet<LootItemModel> LootItem { get; set; }
@@ -620,11 +620,14 @@ namespace NexusForever.Database.World
                     .HasColumnType("varchar(512)");
             });
 
-            modelBuilder.Entity<InstancePortalEntranceModel>(entity =>
+            modelBuilder.Entity<InstancePortalModel>(entity =>
             {
-                entity.ToTable("instance_portal_entrance");
+                entity.ToTable("instance_portal");
 
                 entity.HasKey(e => e.Id);
+
+                entity.HasIndex(e => e.TriggerVolumeId)
+                    .IsUnique();
 
                 entity.Property(e => e.Id)
                     .HasColumnName("id")
@@ -632,7 +635,18 @@ namespace NexusForever.Database.World
 
                 entity.Property(e => e.WorldId)
                     .HasColumnName("worldId")
-                    .HasColumnType("smallint(5) unsigned");
+                    .HasColumnType("smallint(5) unsigned")
+                    .HasDefaultValue(null);
+
+                entity.Property(e => e.TriggerVolumeId)
+                    .HasColumnName("triggerVolumeId")
+                    .HasColumnType("int(10) unsigned")
+                    .HasDefaultValue(null);
+
+                entity.HasOne<TriggerVolumeModel>()
+                    .WithMany()
+                    .HasForeignKey(e => e.TriggerVolumeId)
+                    .HasConstraintName("FK__instance_portal_triggerVolumeId__trigger_volume_id");
             });
 
             modelBuilder.Entity<ItemLootModel>(entity =>

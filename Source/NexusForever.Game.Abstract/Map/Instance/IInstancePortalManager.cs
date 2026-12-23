@@ -12,7 +12,7 @@ namespace NexusForever.Game.Abstract.Map.Instance
         /// <remarks>
         /// This will build an <see cref="IInstancePortal"/> for each <see cref="InstancePortalEntry"/>.
         /// For <see cref="InstancePortalType.Entrance"/> or <see cref="InstancePortalType.EntranceInteract"/> an <see cref="IInstancePortalEntrance"/>
-        /// will also be built if a defined <see cref="InstancePortalEntranceModel"/> from the database also exists. 
+        /// will also be built if a defined <see cref="InstancePortalModel"/> from the database also exists. 
         /// </remarks>
         void Initialise();
 
@@ -20,5 +20,10 @@ namespace NexusForever.Game.Abstract.Map.Instance
         /// Return <see cref="IInstancePortal"/> with the supplied instance portal id.
         /// </summary>
         IInstancePortal GetInstancePortal(uint id);
+
+        /// <summary>
+        /// Return <see cref="IInstancePortal"/> with the supplied trigger volume id.
+        /// </summary>
+        IInstancePortal GetInstancePortalByTriggerVolume(uint triggerVolumeId);
     }
 }

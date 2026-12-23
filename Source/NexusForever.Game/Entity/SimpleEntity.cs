@@ -39,7 +39,6 @@ namespace NexusForever.Game.Entity
 
         public override void OnActivate(IPlayer activator)
         {
-
             if (CreatureInfo.Entry.DatacubeId != 0u)
                 activator.DatacubeManager.AddDatacube((ushort)CreatureInfo.Entry.DatacubeId, int.MaxValue);
 

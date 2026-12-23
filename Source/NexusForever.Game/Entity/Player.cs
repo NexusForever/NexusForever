@@ -257,6 +257,7 @@ namespace NexusForever.Game.Entity
         public IResurrectionManager ResurrectionManager { get; private set; }
         public IActionBarManager ActionBarManager { get; private set; }
         public ITriggerVolumeBoundManager TriggerVolumeBoundManager { get; private set; }
+        public IPlayerInstancePortalManager InstancePortalManager { get; private set; }
 
         public IVendorInfo SelectedVendorInfo { get; set; } // TODO unset this when too far away from vendor
 
@@ -294,18 +295,19 @@ namespace NexusForever.Game.Entity
             IGuildManager guildManager,
             IResidenceManager residenceManager,
             IActionBarManager actionBarManager,
-            ITriggerVolumeBoundManager triggerVolumeBoundManager)
+            ITriggerVolumeBoundManager triggerVolumeBoundManager,
+            IPlayerInstancePortalManager instancePortalManager)
             : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory)
         {
-            this.messagePublisher    = messagePublisher;
+            this.messagePublisher     = messagePublisher;
 
             // TODO: can this be replaced by IEntitySummonFactory?
-            this.entityFactory       = entityFactory;
-            this.creatureInfoManager = creatureInfoManager;
-            this.matchingManager     = matchingManager;
-            this.matchManager        = matchManager;
+            this.entityFactory        = entityFactory;
+            this.creatureInfoManager  = creatureInfoManager;
+            this.matchingManager      = matchingManager;
+            this.matchManager         = matchManager;
 
-            this.statUpdateManager   = statUpdateManager;
+            this.statUpdateManager    = statUpdateManager;
 
             // managers
             CurrencyManager           = currencyManager;
@@ -316,6 +318,7 @@ namespace NexusForever.Game.Entity
             ResidenceManager          = residenceManager;
             ActionBarManager          = actionBarManager;
             TriggerVolumeBoundManager = triggerVolumeBoundManager;
+            InstancePortalManager     = instancePortalManager;
         }
 
         #endregion
@@ -396,7 +399,9 @@ namespace NexusForever.Game.Entity
             AppearanceManager       = new AppearanceManager(this, model);
             ResurrectionManager.Initalise(this);
             ActionBarManager.Initialise(this);
+
             TriggerVolumeBoundManager.Initialise(this);
+            InstancePortalManager.Initialise(this);
 
             // do dependant stat balance after all stats and properties have been set
             SetDependantStatBalance(true);
@@ -843,6 +848,7 @@ namespace NexusForever.Game.Entity
             base.OnRemoveFromMap();
 
             TriggerVolumeBoundManager.OnRemoveFromMap();
+            InstancePortalManager.OnRemoveFromMap();
         }
 
         /// <summary>
@@ -899,6 +905,9 @@ namespace NexusForever.Game.Entity
                     InCombat = unitEntity.InCombat
                 });
             }
+
+            if (entity is IInstancePortalEntity instancePortalEntity)
+                InstancePortalManager.AddVisible(instancePortalEntity);
         }
 
         /// <summary>
@@ -907,6 +916,9 @@ namespace NexusForever.Game.Entity
         protected override void RemoveVisible(IGridEntity entity)
         {
             base.RemoveVisible(entity);
+
+            if (entity is IInstancePortalEntity instancePortalEntity)
+                InstancePortalManager.RemoveVisible(instancePortalEntity);
 
             if (entity is IWorldEntity && entity != this)
             {
@@ -1672,6 +1684,8 @@ namespace NexusForever.Game.Entity
 
             Map.PublicEventManager.UpdateObjective(this, PublicEventObjectiveType.ParticipantsInTriggerVolume, triggerVolume.Id, 1);
             Map.PublicEventManager.UpdateObjective(this, PublicEventObjectiveType.Turnstile, triggerVolume.Id, 1);
+
+            InstancePortalManager.OnEnterTriggerVolume(triggerVolume);
         }
 
         /// <summary>
@@ -1680,6 +1694,8 @@ namespace NexusForever.Game.Entity
         public void OnLeaveTriggerVolume(ITriggerVolume triggerVolume)
         {
             Map.PublicEventManager.UpdateObjective(this, PublicEventObjectiveType.ParticipantsInTriggerVolume, triggerVolume.Id, -1);
+
+            InstancePortalManager.OnLeaveTriggerVolume(triggerVolume);
         }
     }
 }
