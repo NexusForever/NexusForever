@@ -55,6 +55,16 @@ namespace NexusForever.Game.Spell.Modification
         }
 
         /// <summary>
+        /// Invoked when the owner is added to a map.
+        /// </summary>
+        public void OnAddToMap()
+        {
+            // the client creates the owner again on every map and loses the modified values of its spells
+            if (spellModifications.Count > 0 || spellEffectModifications.Count > 0)
+                changed = true;
+        }
+
+        /// <summary>
         /// Add the modifications of a spell effect that changes other spells of the owner.
         /// </summary>
         public void AddSpellModification(uint effectId, ISpellEffectModifySpellData data)

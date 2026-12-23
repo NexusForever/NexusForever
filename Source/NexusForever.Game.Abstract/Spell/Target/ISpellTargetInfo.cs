@@ -29,6 +29,11 @@ namespace NexusForever.Game.Abstract.Spell.Target
         void Initialise(ISpellTargetInfoCollection collection, byte index, ISpellTarget target);
 
         /// <summary>
+        /// Update the guid of the target after it was added to another map.
+        /// </summary>
+        void UpdateGuid(uint guid);
+
+        /// <summary>
         /// Invoked each world tick with the delta since the previous tick occurred.
         /// </summary>
         /// <remarks>
