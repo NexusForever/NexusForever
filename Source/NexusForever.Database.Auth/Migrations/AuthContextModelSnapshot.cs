@@ -1039,6 +1039,21 @@ namespace NexusForever.Database.Auth.Migrations
                         },
                         new
                         {
+                            Id = 130u,
+                            Name = "Category: Debug"
+                        },
+                        new
+                        {
+                            Id = 131u,
+                            Name = "Command: DebugEnable"
+                        },
+                        new
+                        {
+                            Id = 132u,
+                            Name = "Command: DebugDisable"
+                        },
+                        new
+                        {
                             Id = 10000u,
                             Name = "Other: InstantLogout"
                         },

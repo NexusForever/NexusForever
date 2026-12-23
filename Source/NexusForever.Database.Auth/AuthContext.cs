@@ -1062,6 +1062,21 @@ namespace NexusForever.Database.Auth
                     },
                     new PermissionModel
                     {
+                        Id   = 130,
+                        Name = "Category: Debug"
+                    },
+                    new PermissionModel
+                    {
+                        Id   = 131,
+                        Name = "Command: DebugEnable"
+                    },
+                    new PermissionModel
+                    {
+                        Id   = 132,
+                        Name = "Command: DebugDisable"
+                    },
+                    new PermissionModel
+                    {
                         Id   = 10000,
                         Name = "Other: InstantLogout"
                     },

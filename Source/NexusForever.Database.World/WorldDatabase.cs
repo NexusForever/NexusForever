@@ -226,5 +226,14 @@ namespace NexusForever.Database.World
                 .AsNoTracking()
                 .ToImmutableList();
         }
+
+        public ImmutableList<TriggerVolumeModel> GetTriggerVolumes()
+        {
+            using var context = new WorldContext(config);
+            return context.TriggerVolume
+                .Include(t => t.Bounds)
+                .AsNoTracking()
+                .ToImmutableList();
+        }
     }
 }

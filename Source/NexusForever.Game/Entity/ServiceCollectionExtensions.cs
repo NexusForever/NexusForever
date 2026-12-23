@@ -78,6 +78,9 @@ namespace NexusForever.Game.Entity
             sc.AddTransient<IResurrectionManager, ResurrectionManager>();
             sc.AddTransient<IGuildManager, GuildManager>();
             sc.AddTransient<IQuestManager, QuestManager>();
+
+            sc.AddTransient<ITriggerVolumeBoundManager, TriggerVolumeBoundManager>();
+            sc.AddTransient<ITriggerVolumeBoundDebugManager, TriggerVolumeBoundDebugManager>();
         }
     }
 }

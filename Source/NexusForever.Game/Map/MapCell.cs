@@ -34,6 +34,11 @@ namespace NexusForever.Game.Map
             return ((uint)x & MapDefines.GridCellCount - 1, (uint)z & MapDefines.GridCellCount - 1);
         }
 
+        public static (int cellX, int cellZ) GetWorldCellCoord(Vector3 vector)
+        {
+            return ((int)MathF.Floor(vector.X / MapDefines.GridCellSize), (int)MathF.Floor(vector.Z / MapDefines.GridCellSize));
+        }
+
         /// <summary>
         /// Initialise new <see cref="IMapCell"/> at the supplied position.
         /// </summary>

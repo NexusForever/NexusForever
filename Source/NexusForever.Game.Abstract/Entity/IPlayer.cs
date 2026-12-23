@@ -10,6 +10,7 @@ using NexusForever.Game.Abstract.Housing;
 using NexusForever.Game.Abstract.Map;
 using NexusForever.Game.Abstract.Map.Lock;
 using NexusForever.Game.Abstract.Reputation;
+using NexusForever.Game.Abstract.Volume;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Option;
 using NexusForever.Game.Static.PVP;
@@ -96,6 +97,7 @@ namespace NexusForever.Game.Abstract.Entity
         IAppearanceManager AppearanceManager { get; }
         IResurrectionManager ResurrectionManager { get; }
         IActionBarManager ActionBarManager { get; }
+        ITriggerVolumeBoundManager TriggerVolumeBoundManager { get; }
 
         IVendorInfo SelectedVendorInfo { get; set; }
 
@@ -213,5 +215,15 @@ namespace NexusForever.Game.Abstract.Entity
         /// Remove a <see cref="Property"/> modifier by a item that is currently affecting this <see cref="IPlayer"/>.
         /// </summary>
         void RemoveItemProperty(Property property, ItemSlot itemSlot);
+
+        /// <summary>
+        /// Invoked when <see cref="IPlayer"/> enters a new <see cref="ITriggerVolume"/>.
+        /// </summary>
+        void OnEnterTriggerVolume(ITriggerVolume triggerVolume);
+
+        /// <summary>
+        /// Invoked when <see cref="IPlayer"/> leaves an existing <see cref="ITriggerVolume"/>.
+        /// </summary>
+        void OnLeaveTriggerVolume(ITriggerVolume triggerVolume);
     }
 }

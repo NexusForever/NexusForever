@@ -194,6 +194,11 @@
         EventLiveEventStart         = 128,
         EventLiveEventStop          = 129,
 
+        // debug
+        Debug                       = 130,
+        DebugEnable                 = 131,
+        DebugDisable                = 132,
+
         // non command permissions
         InstantLogout               = 10000,
         Signature                   = 10001,

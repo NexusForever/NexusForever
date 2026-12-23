@@ -85,6 +85,7 @@ namespace NexusForever.WorldServer
                     sc.AddHostedService<OnlineHostedService>();
                     sc.AddHostedService<HostedService>();
                     sc.AddHostedService<LootHostedService>();
+                    sc.AddHostedService<TriggerVolumeHostedService>();
 
                     sc.AddOptions<NetworkConfig>()
                         .Bind(hb.Configuration.GetSection("Network"));

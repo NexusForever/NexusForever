@@ -6,7 +6,7 @@ using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Entity.Movement.Command.Mode;
 using NexusForever.Game.Static.Entity.Movement.Spline;
 using NexusForever.Game.Static.Loot;
-using NexusForever.Game.Static.Setting;
+using NexusForever.Game.Static.Volume;
 
 namespace NexusForever.Database.World
 {
@@ -38,6 +38,8 @@ namespace NexusForever.Database.World
         public DbSet<StoreOfferItemModel> StoreOfferItem { get; set; }
         public DbSet<StoreOfferItemDataModel> StoreOfferItemData { get; set; }
         public DbSet<StoreOfferItemPriceModel> StoreOfferItemPrice { get; set; }
+        public DbSet<TriggerVolumeModel> TriggerVolume { get; set; }
+        public DbSet<TriggerVolumeBoundModel> TriggerVolumeBound { get; set; }
         public DbSet<TutorialModel> Tutorial { get; set; }
         public DbSet<VersionModel> Version { get; set; }
 
@@ -1038,6 +1040,87 @@ namespace NexusForever.Database.World
                     .HasPrincipalKey(p => p.Id)
                     .HasForeignKey(d => d.Id)
                     .HasConstraintName("FK__store_offer_item_price_id__store_offer_item_id");
+            });
+
+            modelBuilder.Entity<TriggerVolumeModel>(entity =>
+            {
+                entity.ToTable("trigger_volume");
+
+                entity.HasKey(e => e.Id)
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("int(10) unsigned");
+
+                entity.Property(e => e.Description)
+                    .HasColumnName("description")
+                    .HasColumnType("varchar(512)");
+            });
+
+            modelBuilder.Entity<TriggerVolumeBoundModel>(entity =>
+            {
+                entity.ToTable("trigger_volume_bound");
+
+                entity.HasKey(e => new { e.Id, e.Index })
+                    .HasName("PRIMARY");
+
+                entity.Property(e => e.Id)
+                    .HasColumnName("id")
+                    .HasColumnType("int(10) unsigned");
+
+                entity.Property(e => e.Index)
+                    .HasColumnName("index")
+                    .HasColumnType("tinyint(3) unsigned");
+
+                entity.Property(e => e.Type)
+                    .HasColumnName("type")
+                    .HasColumnType("tinyint(3) unsigned")
+                    .HasConversion<EnumToNumberConverter<TriggerVolumeBoundType, byte>>();
+
+                entity.Property(e => e.WorldId)
+                    .HasColumnName("worldId")
+                    .HasColumnType("smallint(5) unsigned");
+
+                entity.Property(e => e.MinX)
+                    .HasColumnName("minX")
+                    .HasColumnType("float")
+                    .HasDefaultValue(0f);
+
+                entity.Property(e => e.MinY)
+                    .HasColumnName("minY")
+                    .HasColumnType("float")
+                    .HasDefaultValue(0f);
+
+                entity.Property(e => e.MinZ)
+                    .HasColumnName("minZ")
+                    .HasColumnType("float")
+                    .HasDefaultValue(0f);
+
+                entity.Property(e => e.MaxX)
+                    .HasColumnName("maxX")
+                    .HasColumnType("float")
+                    .HasDefaultValue(0f);
+
+                entity.Property(e => e.MaxY)
+                    .HasColumnName("maxY")
+                    .HasColumnType("float")
+                    .HasDefaultValue(0f);
+
+                entity.Property(e => e.MaxZ)
+                    .HasColumnName("maxZ")
+                    .HasColumnType("float")
+                    .HasDefaultValue(0f);
+
+                entity.Property(e => e.Radius)
+                    .HasColumnName("radius")
+                    .HasColumnType("float")
+                    .HasDefaultValue(0f);
+
+                entity.HasOne(b => b.Volume)
+                    .WithMany(v => v.Bounds)
+                    .HasForeignKey(b => b.Id)
+                    .HasConstraintName("FK__trigger_volume_bound_id__trigger_volume_id");
             });
 
             modelBuilder.Entity<TutorialModel>(entity =>

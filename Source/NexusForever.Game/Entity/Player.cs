@@ -21,8 +21,8 @@ using NexusForever.Game.Abstract.Matching.Match;
 using NexusForever.Game.Abstract.Matching.Queue;
 using NexusForever.Game.Abstract.Reputation;
 using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Abstract.Volume;
 using NexusForever.Game.Achievement;
-using NexusForever.Game.ActionBar;
 using NexusForever.Game.Character;
 using NexusForever.Game.Chat;
 using NexusForever.Game.Configuration.Model;
@@ -256,6 +256,7 @@ namespace NexusForever.Game.Entity
         public IAppearanceManager AppearanceManager { get; private set; }
         public IResurrectionManager ResurrectionManager { get; private set; }
         public IActionBarManager ActionBarManager { get; private set; }
+        public ITriggerVolumeBoundManager TriggerVolumeBoundManager { get; private set; }
 
         public IVendorInfo SelectedVendorInfo { get; set; } // TODO unset this when too far away from vendor
 
@@ -292,7 +293,8 @@ namespace NexusForever.Game.Entity
             IQuestManager questManager,
             IGuildManager guildManager,
             IResidenceManager residenceManager,
-            IActionBarManager actionBarManager)
+            IActionBarManager actionBarManager,
+            ITriggerVolumeBoundManager triggerVolumeBoundManager)
             : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory)
         {
             this.messagePublisher    = messagePublisher;
@@ -306,13 +308,14 @@ namespace NexusForever.Game.Entity
             this.statUpdateManager   = statUpdateManager;
 
             // managers
-            CurrencyManager     = currencyManager;
-            GuildManager        = guildManager;
-            ResurrectionManager = resurrectionManager;
-            QuestManager        = questManager;
-            GuildManager        = guildManager;
-            ResidenceManager    = residenceManager;
-            ActionBarManager    = actionBarManager;
+            CurrencyManager           = currencyManager;
+            GuildManager              = guildManager;
+            ResurrectionManager       = resurrectionManager;
+            QuestManager              = questManager;
+            GuildManager              = guildManager;
+            ResidenceManager          = residenceManager;
+            ActionBarManager          = actionBarManager;
+            TriggerVolumeBoundManager = triggerVolumeBoundManager;
         }
 
         #endregion
@@ -393,6 +396,7 @@ namespace NexusForever.Game.Entity
             AppearanceManager       = new AppearanceManager(this, model);
             ResurrectionManager.Initalise(this);
             ActionBarManager.Initialise(this);
+            TriggerVolumeBoundManager.Initialise(this);
 
             // do dependant stat balance after all stats and properties have been set
             SetDependantStatBalance(true);
@@ -691,6 +695,8 @@ namespace NexusForever.Game.Entity
                 Identity    = Identity.ToInternalIdentity(),
                 WorldId     = Map.Entry.Id
             }).FireAndForgetAsync();
+
+            TriggerVolumeBoundManager.OnAddToMap();
         }
 
         /// <summary>
@@ -702,6 +708,7 @@ namespace NexusForever.Game.Entity
             saveMask |= PlayerSaveMask.Location;
 
             ZoneMapManager.OnRelocate(vector);
+            TriggerVolumeBoundManager.OnRelocate(vector);
 
             if (!relocationTimer.IsTicking)
                 relocationTimer.Resume();
@@ -834,6 +841,8 @@ namespace NexusForever.Game.Entity
         {
             DestroyDependents();
             base.OnRemoveFromMap();
+
+            TriggerVolumeBoundManager.OnRemoveFromMap();
         }
 
         /// <summary>
@@ -1652,6 +1661,25 @@ namespace NexusForever.Game.Entity
             RemoveControlUnit();
 
             UpdateRangeChecks();
+        }
+
+        /// <summary>
+        /// Invoked when <see cref="IPlayer"/> enters a new <see cref="ITriggerVolume"/>.
+        /// </summary>
+        public void OnEnterTriggerVolume(ITriggerVolume triggerVolume)
+        {
+            QuestManager.ObjectiveUpdate(QuestObjectiveType.EnterArea, triggerVolume.Id, 1);
+
+            Map.PublicEventManager.UpdateObjective(this, PublicEventObjectiveType.ParticipantsInTriggerVolume, triggerVolume.Id, 1);
+            Map.PublicEventManager.UpdateObjective(this, PublicEventObjectiveType.Turnstile, triggerVolume.Id, 1);
+        }
+
+        /// <summary>
+        /// Invoked when <see cref="IPlayer"/> leaves an existing <see cref="ITriggerVolume"/>.
+        /// </summary>
+        public void OnLeaveTriggerVolume(ITriggerVolume triggerVolume)
+        {
+            Map.PublicEventManager.UpdateObjective(this, PublicEventObjectiveType.ParticipantsInTriggerVolume, triggerVolume.Id, -1);
         }
     }
 }

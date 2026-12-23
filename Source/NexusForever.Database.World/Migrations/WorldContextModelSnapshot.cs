@@ -1055,6 +1055,91 @@ namespace NexusForever.Database.World.Migrations
                     b.ToTable("store_offer_item_price", (string)null);
                 });
 
+            modelBuilder.Entity("NexusForever.Database.World.Model.TriggerVolumeBoundModel", b =>
+                {
+                    b.Property<uint>("Id")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<byte>("Index")
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasColumnName("index");
+
+                    b.Property<float>("MaxX")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("maxX");
+
+                    b.Property<float>("MaxY")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("maxY");
+
+                    b.Property<float>("MaxZ")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("maxZ");
+
+                    b.Property<float>("MinX")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("minX");
+
+                    b.Property<float>("MinY")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("minY");
+
+                    b.Property<float>("MinZ")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("minZ");
+
+                    b.Property<float>("Radius")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("radius");
+
+                    b.Property<byte>("Type")
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasColumnName("type");
+
+                    b.Property<ushort>("WorldId")
+                        .HasColumnType("smallint(5) unsigned")
+                        .HasColumnName("worldId");
+
+                    b.HasKey("Id", "Index")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("trigger_volume_bound", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.TriggerVolumeModel", b =>
+                {
+                    b.Property<uint>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<uint>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("varchar(512)")
+                        .HasColumnName("description");
+
+                    b.HasKey("Id")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("trigger_volume", (string)null);
+                });
+
             modelBuilder.Entity("NexusForever.Database.World.Model.TutorialModel", b =>
                 {
                     b.Property<uint>("Id")
@@ -1320,6 +1405,18 @@ namespace NexusForever.Database.World.Migrations
                     b.Navigation("OfferItem");
                 });
 
+            modelBuilder.Entity("NexusForever.Database.World.Model.TriggerVolumeBoundModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.World.Model.TriggerVolumeModel", "Volume")
+                        .WithMany("Bounds")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__trigger_volume_bound_id__trigger_volume_id");
+
+                    b.Navigation("Volume");
+                });
+
             modelBuilder.Entity("NexusForever.Database.World.Model.EntityModel", b =>
                 {
                     b.Navigation("EntityEmote");
@@ -1365,6 +1462,11 @@ namespace NexusForever.Database.World.Migrations
                     b.Navigation("StoreOfferItemData");
 
                     b.Navigation("StoreOfferItemPrice");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.TriggerVolumeModel", b =>
+                {
+                    b.Navigation("Bounds");
                 });
 #pragma warning restore 612, 618
         }
