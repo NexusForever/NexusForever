@@ -2,7 +2,6 @@
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Map.Search;
 using NexusForever.Game.Abstract.Spell;
-using NexusForever.Game.Abstract.Spell.Info;
 using NexusForever.Game.Abstract.Spell.Target.Implicit;
 using NexusForever.Shared;
 
@@ -12,7 +11,7 @@ namespace NexusForever.Game.Spell.Target.Implicit
     {
         private IUnitEntity caster;
         private Vector3 initialPosition;
-        private ISpellInfo info;
+        private float maxRange;
 
         #region Dependency Injection
 
@@ -29,31 +28,31 @@ namespace NexusForever.Game.Spell.Target.Implicit
 
         #endregion
 
-        public void Initialise(IUnitEntity caster, ISpellParameters parameters)
+        public void Initialise(ISpell spell)
         {
-            if (this.caster != null)
+            if (caster != null)
                 throw new InvalidOperationException();
 
-            this.caster = caster;
-            info = parameters.SpellInfo;
+            caster   = spell.Caster;
+            maxRange = spell.Entry.TargetMaxRange;
 
             initialPosition = caster.Position;
-            if (parameters.PositionalUnitId > 0)
+            if (spell.Parameters.PositionalUnitId > 0)
             {
-                IWorldEntity positionalUnit = caster.GetVisible<IWorldEntity>(parameters.PositionalUnitId);
+                IWorldEntity positionalUnit = caster.GetVisible<IWorldEntity>(spell.Parameters.PositionalUnitId);
                 if (positionalUnit == null)
                     throw new InvalidOperationException();
 
                 initialPosition = positionalUnit.Position;
             }
 
-            searchCheck.Initialise(caster, initialPosition, info.Entry.TargetMaxRange, info.BaseInfo.TargetMechanics.Flags);
+            searchCheck.Initialise(caster, initialPosition, maxRange, spell.Parameters.SpellInfo.BaseInfo.TargetMechanics.Flags);
         }
 
         public void SelectTargets(List<ISpellTargetImplicit> implicitTargets)
         {
             // TODO: Use Target Type to calculate positions
-            foreach (IUnitEntity target in caster.Map.Search(initialPosition, info.Entry.TargetMaxRange, searchCheck))
+            foreach (IUnitEntity target in caster.Map.Search(initialPosition, maxRange, searchCheck))
             {
                 ISpellTargetImplicit spellTarget = spellTargetFactory.Resolve();
                 spellTarget.Initialise(target);

@@ -42,5 +42,13 @@ namespace NexusForever.GameTable.Model
         public float[] ParameterValue;
         public uint PhaseFlags;
         public uint OrderIndex;
+
+        /// <summary>
+        /// Return a copy that can be changed without changing the game table.
+        /// </summary>
+        public Spell4EffectsEntry Clone()
+        {
+            return (Spell4EffectsEntry)MemberwiseClone();
+        }
     }
 }

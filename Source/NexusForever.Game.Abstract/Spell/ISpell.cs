@@ -1,6 +1,7 @@
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.Spell;
+using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Model.Spell;
 using NexusForever.Shared;
 
@@ -14,6 +15,12 @@ namespace NexusForever.Game.Abstract.Spell
         IUnitEntity Caster { get; }
         uint CastingId { get; }
         uint Spell4Id { get; }
+
+        /// <summary>
+        /// <see cref="Spell4Entry"/> of this <see cref="ISpell"/> with the spell modifications the caster had when it was initialised.
+        /// </summary>
+        Spell4Entry Entry { get; }
+
         byte Phase { get; }
 
         bool IsCasting { get; }

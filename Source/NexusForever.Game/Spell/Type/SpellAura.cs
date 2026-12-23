@@ -108,7 +108,7 @@ namespace NexusForever.Game.Spell.Type
 
             foreach (Spell4EffectsEntry entry in Parameters.SpellInfo.Effects)
                 if (CanExecuteEffect(entry))
-                    executorContext.AddSpellEffect(entry);
+                    executorContext.AddSpellEffect(Caster.SpellModificationManager.GetSpellEffectEntry(Parameters.SpellInfo, entry));
 
             var executor = spellExecutorFactory.GetSpellExecutor<IAuraSpellExecutor>();
             executor.Initialise(executorContext);
@@ -155,7 +155,7 @@ namespace NexusForever.Game.Spell.Type
             if (!base.Cast())
                 return false;
 
-            uint castTime = Parameters.CastTimeOverride > -1 ? (uint)Parameters.CastTimeOverride : Parameters.SpellInfo.Entry.CastTime;
+            uint castTime = Parameters.CastTimeOverride > -1 ? (uint)Parameters.CastTimeOverride : Entry.CastTime;
             events.EnqueueEvent(new SpellEvent(castTime / 1000d, () =>
             {
                 SpellStatus previousStatus = status;
