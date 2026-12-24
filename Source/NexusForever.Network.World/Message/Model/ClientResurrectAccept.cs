@@ -7,14 +7,14 @@ namespace NexusForever.Network.World.Message.Model
     public class ClientResurrectAccept : IReadable
     {
         public uint UnitId { get; private set; }
-        public byte Unknown1 { get; private set; } // 7 bits between UnitId and RezType; purpose unknown
         public ResurrectionType RezType { get; private set; }
+        public uint RezData { get; private set; }
 
         public void Read(GamePacketReader reader)
         {
             UnitId  = reader.ReadUInt();
-            Unknown1 = reader.ReadByte(7u);
-            RezType = reader.ReadEnum<ResurrectionType>(32u);
+            RezType = reader.ReadEnum<ResurrectionType>(7u);
+            RezData = reader.ReadUInt();
         }
     }
 }
