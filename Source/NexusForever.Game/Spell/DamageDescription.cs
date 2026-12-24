@@ -12,24 +12,44 @@ namespace NexusForever.Game.Spell
         public uint ShieldAbsorbAmount { get; set; }
         public uint AdjustedDamage { get; set; }
         public uint OverkillAmount { get; set; }
+        public uint OverhealAmount { get; set; }
+        public uint HealToShieldAmount { get; set; }
         public bool KilledTarget { get; set; }
         public CombatResult CombatResult { get; set; }
         public DamageType DamageType { get; set; }
+        public IDamageDescription MultiHit { get; set; }
 
         public SpellEffectResult Build()
         {
-            return new SpellEffectResult
+            var result = new SpellEffectResult
             {
                 RawDamage          = RawDamage,
                 RawScaledDamage    = RawScaledDamage,
                 AbsorbedAmount     = AbsorbedAmount,
                 ShieldAbsorbAmount = ShieldAbsorbAmount,
                 AdjustedDamage     = AdjustedDamage,
-                OverkillAmount     = OverkillAmount,
+                // the main result has no field of its own for overheal, the client expects the part converted to shield in it as well
+                OverkillAmount     = OverkillAmount + OverhealAmount + HealToShieldAmount,
                 KilledTarget       = KilledTarget,
                 CombatResult       = CombatResult,
                 DamageType         = DamageType
             };
+
+            if (MultiHit != null)
+            {
+                result.AdditionaEffectResults.Add(new SpellEffectResult.AdditionalEffectResult
+                {
+                    RawDamage    = MultiHit.RawDamage,
+                    Amount       = MultiHit.AdjustedDamage,
+                    Absorption   = MultiHit.AbsorbedAmount,
+                    Shield       = MultiHit.ShieldAbsorbAmount,
+                    Overheal     = MultiHit.OverhealAmount + MultiHit.HealToShieldAmount,
+                    Overkill     = MultiHit.OverkillAmount,
+                    CombatResult = MultiHit.CombatResult == CombatResult.Critical ? AdditionalCombatResult.Critical : AdditionalCombatResult.Hit
+                });
+            }
+
+            return result;
         }
     }
 }

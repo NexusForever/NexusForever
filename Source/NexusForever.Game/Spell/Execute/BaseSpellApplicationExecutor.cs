@@ -1,4 +1,5 @@
-﻿using NexusForever.Game.Abstract.Entity;
+﻿using NexusForever.Game.Abstract.Combat;
+using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Prerequisite;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Static.Spell;
@@ -13,13 +14,16 @@ namespace NexusForever.Game.Spell.Execute
 
         private readonly IPrerequisiteManager prerequisiteManager;
         private readonly IFactory<ISpellTargetEffectInfo> spellTargetEffectInfoFactory;
+        private readonly IDamageCalculator damageCalculator;
 
         public BaseSpellApplicationExecutor(
             IPrerequisiteManager prerequisiteManager,
-            IFactory<ISpellTargetEffectInfo> spellTargetEffectInfoFactory)
+            IFactory<ISpellTargetEffectInfo> spellTargetEffectInfoFactory,
+            IDamageCalculator damageCalculator)
         {
             this.prerequisiteManager          = prerequisiteManager;
             this.spellTargetEffectInfoFactory = spellTargetEffectInfoFactory;
+            this.damageCalculator             = damageCalculator;
         }
 
         #endregion
@@ -31,6 +35,14 @@ namespace NexusForever.Game.Spell.Execute
 
             ISpellTargetEffectInfo spellTargetEffectInfo = spellTargetEffectInfoFactory.Resolve();
             spellTargetEffectInfo.Initialise(targetInfo, spell4EffectsEntry, effectDelay.TotalMilliseconds > 0 ? effectDelay : null);
+
+            // a heal is fixed at the cast, also when its first application is delayed
+            if (spell4EffectsEntry.EffectType is SpellEffectType.Heal or SpellEffectType.HealShields)
+            {
+                IUnitEntity target = targetInfo.GetTarget();
+                if (target != null)
+                    spellTargetEffectInfo.SetBaseHeal(damageCalculator.CalculateBaseHeal(targetInfo.Collection.Spell, target, spell4EffectsEntry));
+            }
 
             return spellTargetEffectInfo;
         }

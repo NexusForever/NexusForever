@@ -21,6 +21,12 @@ namespace NexusForever.Game.Abstract.Spell.Target
         uint EffectId { get; }
         Spell4EffectsEntry Entry { get; }
         IDamageDescription Damage { get; }
+
+        /// <summary>
+        /// Heal of a single application before crit and variance, calculated at the cast.
+        /// </summary>
+        float BaseHeal { get; }
+
         TimeSpan? Delay { get; }
         TimeSpan? Duration { get; }
 
@@ -56,14 +62,16 @@ namespace NexusForever.Game.Abstract.Spell.Target
         void AddDamage(IDamageDescription damage);
 
         /// <summary>
+        /// Set the heal of a single application before crit and variance.
+        /// </summary>
+        void SetBaseHeal(float heal);
+
+        /// <summary>
         /// Set the effect duration.
         /// </summary>
         /// <remarks>
         /// This will overwrite the default duration.
         /// </remarks>
         void SetDuration(TimeSpan? timeSpan);
-
-
-        void ResetTick();
     }
 }

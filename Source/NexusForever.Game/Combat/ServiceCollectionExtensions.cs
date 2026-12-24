@@ -14,7 +14,7 @@ namespace NexusForever.Game.Combat
             sc.AddGameCombatCrowdControl();
 
             sc.AddTransientFactory<IDamageCalculator, DamageCalculator>();
-            sc.AddTransient<IDamageDescription, DamageDescription>();
+            sc.AddTransientFactory<IDamageDescription, DamageDescription>();
         }
     }
 }

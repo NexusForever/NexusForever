@@ -5,6 +5,7 @@ using NexusForever.Game.Abstract.Entity.Movement;
 using NexusForever.Game.Abstract.Entity.Stat;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Info;
+using NexusForever.Game.Abstract.Spell.Modification;
 using NexusForever.Game.Abstract.Spell.Proc;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Combat;
@@ -87,6 +88,7 @@ namespace NexusForever.Game.Entity
 
         public IThreatManager ThreatManager { get; private set; }
         public IProcManager ProcManager { get; private set; }
+        public ISpellModificationManager SpellModificationManager { get; private set; }
         public ICrowdControlManager CrowdControlManager { get; private set; }
 
         private IStatUpdateManager statUpdateManager;
@@ -95,6 +97,9 @@ namespace NexusForever.Game.Entity
         private readonly Dictionary<uint, ISpell> spells = [];
 
         private readonly Dictionary<Property, Dictionary</*spell4Id*/uint, ISpellPropertyModifier>> spellProperties = [];
+        private readonly Dictionary</*effectId*/uint, (uint CasterGuid, float Multiplier)> personalHealingModifiers = [];
+
+        private uint previousGuid;
 
         #region Dependency Injection
 
@@ -113,6 +118,8 @@ namespace NexusForever.Game.Entity
             ThreatManager = new ThreatManager(this);
             ProcManager   = LegacyServiceProvider.Provider.GetService<IProcManager>();
             ProcManager.Initialise(this);
+            SpellModificationManager = LegacyServiceProvider.Provider.GetService<ISpellModificationManager>();
+            SpellModificationManager.Initialise(this);
             CrowdControlManager = LegacyServiceProvider.Provider.GetService<ICrowdControlManager>();
             CrowdControlManager.Initialise(this);
 
@@ -157,6 +164,7 @@ namespace NexusForever.Game.Entity
             statUpdateManager.Update(lastTick);
 
             ProcManager.Update(lastTick);
+            SpellModificationManager.Update(lastTick);
         }
 
         public override ServerEntityCreate BuildCreatePacket(bool initialCommands)
@@ -182,6 +190,49 @@ namespace NexusForever.Game.Entity
         {
             scriptCollection = ScriptManager.Instance.InitialiseOwnedCollection<IUnitEntity>(this);
             ScriptManager.Instance.InitialiseEntityScripts<IUnitEntity>(scriptCollection, this, names);
+        }
+
+        /// <summary>
+        /// Invoked when <see cref="IUnitEntity"/> is added to <see cref="IBaseMap"/>.
+        /// </summary>
+        protected override void OnAddToMap()
+        {
+            // this must come before OnAddToMap
+            // the create packet contains the active spells and their targets
+            if (previousGuid != 0u)
+                UpdateSpellGuids();
+
+            SpellModificationManager.OnAddToMap();
+
+            base.OnAddToMap();
+        }
+
+        /// <summary>
+        /// Invoked when <see cref="IUnitEntity"/> is removed from <see cref="IBaseMap"/>.
+        /// </summary>
+        protected override void OnRemoveFromMap()
+        {
+            previousGuid = Guid;
+            base.OnRemoveFromMap();
+        }
+
+        private void UpdateSpellGuids()
+        {
+            foreach (ISpell spell in spells.Values.Concat(pendingSpells))
+                spell.UpdateCasterGuid(previousGuid);
+
+            foreach ((uint effectId, (uint casterGuid, float multiplier)) in personalHealingModifiers)
+                if (casterGuid == previousGuid)
+                    personalHealingModifiers[effectId] = (Guid, multiplier);
+        }
+
+        /// <summary>
+        /// Finish the effects of all active <see cref="ISpell"/>'s on other units.
+        /// </summary>
+        protected void FinishSpellsOnOtherTargets()
+        {
+            foreach (ISpell spell in spells.Values)
+                spell.FinishOtherTargets();
         }
 
         /// <summary>
@@ -229,6 +280,35 @@ namespace NexusForever.Game.Entity
                 spellDict.Remove(spell4Id);
 
             CalculateProperty(property);
+        }
+
+        /// <summary>
+        /// Add a multiplier for the healing this <see cref="IUnitEntity"/> receives from the supplied caster.
+        /// </summary>
+        public void AddPersonalHealingModifier(uint effectId, uint casterGuid, float multiplier)
+        {
+            personalHealingModifiers[effectId] = (casterGuid, multiplier);
+        }
+
+        /// <summary>
+        /// Remove the personal healing multiplier that was added by the supplied spell effect.
+        /// </summary>
+        public void RemovePersonalHealingModifier(uint effectId)
+        {
+            personalHealingModifiers.Remove(effectId);
+        }
+
+        /// <summary>
+        /// Returns the multiplier for the healing this <see cref="IUnitEntity"/> receives from the supplied caster.
+        /// </summary>
+        public float GetPersonalHealingMultiplier(uint casterGuid)
+        {
+            float multiplier = 1f;
+            foreach ((uint modifierCasterGuid, float modifierMultiplier) in personalHealingModifiers.Values)
+                if (modifierCasterGuid == casterGuid)
+                    multiplier *= modifierMultiplier;
+
+            return multiplier;
         }
 
         /// <summary>
@@ -310,6 +390,14 @@ namespace NexusForever.Game.Entity
         public ISpell GetSpellByBaseSpellId(uint baseSpellId)
         {
             return spells.Values.SingleOrDefault(s => s.Parameters.SpellInfo.BaseInfo.Entry.Id == baseSpellId);
+        }
+
+        /// <summary>
+        /// Return a collection of <see cref="ISpell"/> with the supplied base spell id.
+        /// </summary>
+        public IEnumerable<ISpell> GetSpellsByBaseSpellId(uint baseSpellId)
+        {
+            return spells.Values.Where(s => s.Parameters.SpellInfo.BaseInfo.Entry.Id == baseSpellId);
         }
 
         /// <summary>
@@ -557,10 +645,48 @@ namespace NexusForever.Game.Entity
                 return;
 
             // TODO: Calculate Threat properly
-            ThreatManager.UpdateThreat(attacker, (int)damageDescription.RawDamage);
+            ThreatManager.UpdateThreat(attacker, (int)(damageDescription.RawDamage + (damageDescription.MultiHit?.RawDamage ?? 0u)));
 
             Shield -= damageDescription.ShieldAbsorbAmount;
             ModifyHealth(damageDescription.AdjustedDamage, damageDescription.DamageType, attacker);
+
+            if (damageDescription.MultiHit != null && IsAlive)
+            {
+                Shield -= damageDescription.MultiHit.ShieldAbsorbAmount;
+                ModifyHealth(damageDescription.MultiHit.AdjustedDamage, damageDescription.MultiHit.DamageType, attacker);
+            }
+        }
+
+        /// <summary>
+        /// Restore health of this <see cref="IUnitEntity"/> from the supplied <see cref="IUnitEntity"/>.
+        /// </summary>
+        public void TakeHeal(IUnitEntity healer, IDamageDescription healDescription)
+        {
+            ModifyHealth(healDescription.AdjustedDamage + (healDescription.MultiHit?.AdjustedDamage ?? 0u), DamageType.Heal, healer);
+
+            uint converted = healDescription.HealToShieldAmount + (healDescription.MultiHit?.HealToShieldAmount ?? 0u);
+            if (converted > 0u)
+                Shield += converted;
+
+            OnHeal(healer, healDescription);
+        }
+
+        /// <summary>
+        /// Restore shield of this <see cref="IUnitEntity"/> from the supplied <see cref="IUnitEntity"/>.
+        /// </summary>
+        public void TakeShieldHeal(IUnitEntity healer, IDamageDescription healDescription)
+        {
+            Shield += healDescription.AdjustedDamage + (healDescription.MultiHit?.AdjustedDamage ?? 0u);
+
+            OnHeal(healer, healDescription);
+        }
+
+        /// <summary>
+        /// Invoked when this <see cref="IUnitEntity"/> has its health or shield restored by the supplied <see cref="IUnitEntity"/>.
+        /// </summary>
+        private void OnHeal(IUnitEntity healer, IDamageDescription healDescription)
+        {
+            // TODO: Add threat for the healer to the units in combat with it, this also needs the threat multiplier of the spell effect
         }
 
         /// <summary>

@@ -1,4 +1,5 @@
 ﻿using NexusForever.Game.Abstract.CSI;
+using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Info;
 using NexusForever.Network.World.Entity;
@@ -25,5 +26,6 @@ namespace NexusForever.Game.Spell
         public int CastTimeOverride { get; set; } = -1;
         public double CooldownOverride { get; set; } = 0d;
         public ulong? ConsumeItemGuid { get; set; }
+        public IItemInfo ItemInfo { get; set; }
     }
 }

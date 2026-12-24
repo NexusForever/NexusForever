@@ -14,7 +14,7 @@ namespace NexusForever.Network.World.Message.Model.Spell
             public uint Shield { get; set; }
             public uint GlanceOrAbsorb { get; set; }
             public uint Overkill { get; set; }
-            public CombatResult CombatResult { get; set; }
+            public AdditionalCombatResult CombatResult { get; set; }
 
             public void Write(GamePacketWriter writer)
             {

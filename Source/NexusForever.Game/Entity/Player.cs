@@ -54,6 +54,7 @@ using NexusForever.Network.World.Message.Model.Item;
 using NexusForever.Network.World.Message.Model.Pregame;
 using NexusForever.Network.World.Message.Model.Pvp;
 using NexusForever.Network.World.Message.Model.Shared;
+using NexusForever.Network.World.Message.Model.Spell;
 using NexusForever.Network.World.Message.Static;
 using NexusForever.Script;
 using NexusForever.Script.Template;
@@ -844,6 +845,13 @@ namespace NexusForever.Game.Entity
 
         protected override void OnRemoveFromMap()
         {
+            // other units can't follow to the next map, this must happen while they are still visible
+            FinishSpellsOnOtherTargets();
+
+            // the mount stays behind
+            foreach (ISpell spell in GetSpellsByEffect(SpellEffectType.SummonMount))
+                spell.Finish();
+
             DestroyDependents();
             base.OnRemoveFromMap();
 
@@ -878,8 +886,20 @@ namespace NexusForever.Game.Entity
         {
             base.AddVisible(entity);
 
+            var spellList = new ServerSpellList();
             if (entity is IWorldEntity worldEntity)
-                Session.EnqueueMessageEncrypted(worldEntity.BuildCreatePacket(IsLoading));
+            {
+                ServerEntityCreate entityCreate = worldEntity.BuildCreatePacket(IsLoading);
+                if (entity == this)
+                {
+                    // the client doesn't know that the entity is its own player until ServerPlayerChanged,
+                    // effects that only work on the own player would be ignored in the create packet
+                    spellList.SpellInitData.AddRange(entityCreate.SpellInitData);
+                    entityCreate.SpellInitData.Clear();
+                }
+
+                Session.EnqueueMessageEncrypted(entityCreate);
+            }
 
             if (entity is IPlayer playerEntity)
                 Session.EnqueueMessageEncrypted(new ServerSetUnitPathType
@@ -895,6 +915,9 @@ namespace NexusForever.Game.Entity
                     Guid = entity.Guid,
                     Unknown1 = 1
                 });
+
+                if (spellList.SpellInitData.Count > 0)
+                    Session.EnqueueMessageEncrypted(spellList);
             }
 
             if (entity is IUnitEntity unitEntity && unitEntity.InCombat)

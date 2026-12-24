@@ -2,8 +2,8 @@
 
 namespace NexusForever.Network.World.Message.Model.Spell
 {
-    [Message(GameMessageOpcode.ServerSpell0x143)]
-    public class ServerSpell0x143 : IWritable
+    [Message(GameMessageOpcode.ServerSpellModificationUpdate)]
+    public class ServerSpellModificationUpdate : IWritable
     {
         public void Write(GamePacketWriter writer)
         {

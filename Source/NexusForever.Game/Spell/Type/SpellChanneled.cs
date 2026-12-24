@@ -54,13 +54,13 @@ namespace NexusForever.Game.Spell.Type
 
                 Execute();
             })); // Execute after initial delay
-            events.EnqueueEvent(new SpellEvent(Parameters.SpellInfo.Entry.ChannelMaxTime / 1000d, Finish)); // End Spell Cast
+            events.EnqueueEvent(new SpellEvent(Entry.ChannelMaxTime / 1000d, Finish)); // End Spell Cast
 
-            uint numberOfPulses = (uint)MathF.Floor(Parameters.SpellInfo.Entry.ChannelMaxTime / Parameters.SpellInfo.Entry.ChannelPulseTime); // Calculate number of "ticks" in this spell cast
+            uint numberOfPulses = (uint)MathF.Floor(Entry.ChannelMaxTime / Entry.ChannelPulseTime); // Calculate number of "ticks" in this spell cast
 
             // Add ticks at each pulse
             for (int i = 1; i <= numberOfPulses; i++)
-                events.EnqueueEvent(new SpellEvent((Parameters.SpellInfo.Entry.ChannelInitialDelay + Parameters.SpellInfo.Entry.ChannelPulseTime * i) / 1000d, () =>
+                events.EnqueueEvent(new SpellEvent((Parameters.SpellInfo.Entry.ChannelInitialDelay + Entry.ChannelPulseTime * i) / 1000d, () =>
                 {
                     CastResult checkResources = CheckResourceConditions();
                     if (checkResources != CastResult.Ok)

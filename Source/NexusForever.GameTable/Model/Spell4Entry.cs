@@ -103,5 +103,16 @@ namespace NexusForever.GameTable.Model
         public uint SpellCastStealthChange;
         public uint PrerequisiteIdAoeTarget;
         public uint PrerequisiteIdAoePreferredTarget;
+
+        /// <summary>
+        /// Return a copy that can be changed without changing the game table.
+        /// </summary>
+        public Spell4Entry Clone()
+        {
+            var entry = (Spell4Entry)MemberwiseClone();
+            entry.CasterInnateRequirementValues = [.. CasterInnateRequirementValues];
+            entry.InnateCosts                   = [.. InnateCosts];
+            return entry;
+        }
     }
 }
