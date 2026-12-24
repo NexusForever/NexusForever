@@ -1151,16 +1151,20 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public virtual Disposition GetDispositionTo(Faction factionId, bool primary = true)
         {
+            Faction sourceFactionId = primary ? Faction1 : Faction2;
+            if (factionId == Faction.None || sourceFactionId == Faction.None)
+                return Disposition.Neutral;
+
             IFactionNode targetFaction = FactionManager.Instance.GetFaction(factionId);
             if (targetFaction == null)
                 throw new ArgumentException($"Invalid faction {factionId}!");
 
             // find disposition based on faction friendships
-            Disposition? dispositionFromFactionTarget = GetDispositionFromFactionFriendship(targetFaction, primary ? Faction1 : Faction2);
+            Disposition? dispositionFromFactionTarget = GetDispositionFromFactionFriendship(targetFaction, sourceFactionId);
             if (dispositionFromFactionTarget.HasValue)
                 return dispositionFromFactionTarget.Value;
 
-            IFactionNode invokeFaction = FactionManager.Instance.GetFaction(primary ? Faction1 : Faction2);
+            IFactionNode invokeFaction = FactionManager.Instance.GetFaction(sourceFactionId);
             Disposition? dispositionFromFactionInvoker = GetDispositionFromFactionFriendship(invokeFaction, factionId);
             if (dispositionFromFactionInvoker.HasValue)
                 return dispositionFromFactionInvoker.Value;

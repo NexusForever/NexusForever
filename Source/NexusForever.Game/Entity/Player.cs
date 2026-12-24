@@ -1441,6 +1441,9 @@ namespace NexusForever.Game.Entity
         /// </summary>
         public override Disposition GetDispositionTo(Faction factionId, bool primary = true)
         {
+            if (factionId == Faction.None)
+                return Disposition.Neutral;
+
             IFactionNode targetFaction = FactionManager.Instance.GetFaction(factionId);
             if (targetFaction == null)
                 throw new ArgumentException($"Invalid faction {factionId}!");
