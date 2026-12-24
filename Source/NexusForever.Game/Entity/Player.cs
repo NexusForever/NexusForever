@@ -810,7 +810,9 @@ namespace NexusForever.Game.Entity
                     });
                 }
 
-                playerCreate.SpecIndex = SpellManager.ActiveActionSet;
+                playerCreate.SpecIndex          = SpellManager.ActiveActionSet;
+                playerCreate.BonusPower         = SpellManager.BonusAmpPower;
+                playerCreate.BonusAbilityPoints = SpellManager.BonusAbilityPoints;
                 Session.EnqueueMessageEncrypted(playerCreate);
             }
 
