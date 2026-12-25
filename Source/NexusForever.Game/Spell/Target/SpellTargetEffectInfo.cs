@@ -88,22 +88,27 @@ namespace NexusForever.Game.Spell.Target
             if (IsFinalised)
                 return;
 
-            UpdateTimer(context, ref delayTimer, context.AddExecution);
-            UpdateTimer(context, ref periodicTimer, context.AddExecution);
-            UpdateTimer(context, ref durationTimer, context.AddRemoval);
+            if (UpdateTimer(context, ref delayTimer))
+                context.AddExecution(this);
+
+            if (UpdateTimer(context, ref periodicTimer))
+                context.AddExecution(this);
+
+            if (UpdateTimer(context, ref durationTimer))
+                context.AddRemoval(this);
         }
 
-        private void UpdateTimer(ISpellTargetUpdateContext context, ref UpdateTimer timer, Action<ISpellTargetEffectInfo> callback)
+        private bool UpdateTimer(ISpellTargetUpdateContext context, ref UpdateTimer timer)
         {
             if (timer == null)
-                return;
+                return false;
 
             timer.Update(context.LastTick);
             if (!timer.HasElapsed)
-                return;
+                return false;
 
-            callback.Invoke(this);
             timer = null;
+            return true;
         }
 
         public EffectInfo Build()
