@@ -70,12 +70,6 @@ namespace NexusForever.Game.Spell.Target
                 if (targetEffectInfo.IsFinalised)
                     Remove(targetEffectInfo);
             }
-        }
-
-        private void Remove(ISpellTargetEffectInfo targetEffectInfo)
-        {
-            effects.Remove(targetEffectInfo.Entry.Id);
-            log.LogTrace($"Removed SpellTargetEffectInfo for target {Guid} for spell {Collection.Spell.Spell4Id}.");
 
             if (effects.Count == 0)
             {
@@ -84,6 +78,12 @@ namespace NexusForever.Game.Spell.Target
                 IsFinalised = true;
                 log.LogTrace($"Finished SpellTargetInfo for target {Guid} for spell {Collection.Spell.Spell4Id}.");
             }
+        }
+
+        private void Remove(ISpellTargetEffectInfo targetEffectInfo)
+        {
+            effects.Remove(targetEffectInfo.Entry.Id);
+            log.LogTrace($"Removed SpellTargetEffectInfo for target {Guid} for spell {Collection.Spell.Spell4Id}.");
         }
 
         public TargetInfo Build()

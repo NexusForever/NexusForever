@@ -514,11 +514,11 @@ namespace NexusForever.Game.Spell
 
         protected void Execute(IStandardSpellExecutorContext executorContext)
         {
-            if (!executorContext.GetSpellEffects().Any())
-                return;
-
             status = SpellStatus.Executing;
             log.LogTrace($"Spell {Parameters.SpellInfo.Entry.Id} has started executing.");
+
+            if (!executorContext.GetSpellEffects().Any())
+                return;
 
             var executor = spellExecutorFactory.GetSpellExecutor<IStandardSpellExecutor>();
             executor.Initialise(executorContext);
