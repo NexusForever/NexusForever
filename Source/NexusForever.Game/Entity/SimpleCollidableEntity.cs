@@ -18,7 +18,7 @@ namespace NexusForever.Game.Entity
             IEntitySummonFactory entitySummonFactory,
             IStatUpdateManager<IUnitEntity> statUpdateManager,
             ISpellFactory spellFactory)
-            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory)
+            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory, null)
         {
             statUpdateManager.Initialise(this);
         }

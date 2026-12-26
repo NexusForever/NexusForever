@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using NexusForever.Database.Configuration.Model;
+using NexusForever.Database.World.Configuration;
 using NexusForever.Database.World.Model;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Entity.Movement.Command.Mode;
@@ -27,6 +28,8 @@ namespace NexusForever.Database.World
         public DbSet<EntityVendorCategoryModel> EntityVendorCategory { get; set; }
         public DbSet<EntityVendorItemModel> EntityVendorItem { get; set; }
         public DbSet<EventScheduleModel> EventSchedule { get; set; }
+        public DbSet<ExperienceBaseModel> ExperienceBase { get; set; }
+        public DbSet<ExperienceDifferentialModel> ExperienceDifferential { get; set; }
         public DbSet<InstancePortalModel> InstancePortal { get; set; }
         public DbSet<ItemLootModel> ItemLoot { get; set; }
         public DbSet<LootGroupModel> LootGroup { get; set; }
@@ -1185,6 +1188,9 @@ namespace NexusForever.Database.World
                 entity.Property(e => e.AppliedOn)
                     .HasColumnName("appliedOn");
             });
+
+            modelBuilder.ApplyConfiguration(new ExperienceBaseConfiguration());
+            modelBuilder.ApplyConfiguration(new ExperienceDifferentialConfiguration());
         }
     }
 }

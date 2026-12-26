@@ -8,6 +8,7 @@ using NexusForever.Game.Abstract;
 using NexusForever.Game.Abstract.Account;
 using NexusForever.Game.Abstract.Achievement;
 using NexusForever.Game.Abstract.ActionBar;
+using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Abstract.Entity.Movement;
@@ -284,6 +285,7 @@ namespace NexusForever.Game.Entity
             IEntitySummonFactory entitySummonFactory,
             IStatUpdateManager<IPlayer> statUpdateManager,
             ISpellFactory spellFactory,
+            IExperienceCalculator experienceCalculator,
             IInternalMessagePublisher messagePublisher,
             IEntityFactory entityFactory,
             ICreatureInfoManager creatureInfoManager,
@@ -297,7 +299,7 @@ namespace NexusForever.Game.Entity
             IActionBarManager actionBarManager,
             ITriggerVolumeBoundManager triggerVolumeBoundManager,
             IPlayerInstancePortalManager instancePortalManager)
-            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory)
+            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory, experienceCalculator)
         {
             this.messagePublisher     = messagePublisher;
 

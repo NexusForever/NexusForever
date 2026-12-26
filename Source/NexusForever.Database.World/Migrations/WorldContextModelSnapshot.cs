@@ -609,6 +609,337 @@ namespace NexusForever.Database.World.Migrations
                     b.ToTable("event_schedule", (string)null);
                 });
 
+            modelBuilder.Entity("NexusForever.Database.World.Model.ExperienceBaseModel", b =>
+                {
+                    b.Property<uint>("Level")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("level");
+
+                    b.Property<float>("Base")
+                        .HasColumnType("float")
+                        .HasColumnName("base");
+
+                    b.HasKey("Level")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("experience_base", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Level = 1u,
+                            Base = 38f
+                        },
+                        new
+                        {
+                            Level = 2u,
+                            Base = 40f
+                        },
+                        new
+                        {
+                            Level = 3u,
+                            Base = 45f
+                        },
+                        new
+                        {
+                            Level = 4u,
+                            Base = 51f
+                        },
+                        new
+                        {
+                            Level = 5u,
+                            Base = 60f
+                        },
+                        new
+                        {
+                            Level = 6u,
+                            Base = 86f
+                        },
+                        new
+                        {
+                            Level = 7u,
+                            Base = 98f
+                        },
+                        new
+                        {
+                            Level = 8u,
+                            Base = 113f
+                        },
+                        new
+                        {
+                            Level = 9u,
+                            Base = 131f
+                        },
+                        new
+                        {
+                            Level = 10u,
+                            Base = 150f
+                        },
+                        new
+                        {
+                            Level = 11u,
+                            Base = 172f
+                        },
+                        new
+                        {
+                            Level = 12u,
+                            Base = 195f
+                        },
+                        new
+                        {
+                            Level = 13u,
+                            Base = 221f
+                        },
+                        new
+                        {
+                            Level = 14u,
+                            Base = 248f
+                        },
+                        new
+                        {
+                            Level = 15u,
+                            Base = 278f
+                        },
+                        new
+                        {
+                            Level = 16u,
+                            Base = 311f
+                        },
+                        new
+                        {
+                            Level = 17u,
+                            Base = 345f
+                        },
+                        new
+                        {
+                            Level = 18u,
+                            Base = 382f
+                        },
+                        new
+                        {
+                            Level = 19u,
+                            Base = 420f
+                        },
+                        new
+                        {
+                            Level = 20u,
+                            Base = 461f
+                        },
+                        new
+                        {
+                            Level = 21u,
+                            Base = 503f
+                        },
+                        new
+                        {
+                            Level = 22u,
+                            Base = 548f
+                        },
+                        new
+                        {
+                            Level = 23u,
+                            Base = 596f
+                        },
+                        new
+                        {
+                            Level = 24u,
+                            Base = 645f
+                        },
+                        new
+                        {
+                            Level = 25u,
+                            Base = 751f
+                        },
+                        new
+                        {
+                            Level = 26u,
+                            Base = 869f
+                        },
+                        new
+                        {
+                            Level = 27u,
+                            Base = 1003f
+                        },
+                        new
+                        {
+                            Level = 28u,
+                            Base = 1149f
+                        },
+                        new
+                        {
+                            Level = 29u,
+                            Base = 1314f
+                        },
+                        new
+                        {
+                            Level = 30u,
+                            Base = 1495f
+                        },
+                        new
+                        {
+                            Level = 31u,
+                            Base = 1694f
+                        },
+                        new
+                        {
+                            Level = 32u,
+                            Base = 1913f
+                        },
+                        new
+                        {
+                            Level = 33u,
+                            Base = 2155f
+                        },
+                        new
+                        {
+                            Level = 34u,
+                            Base = 2415f
+                        },
+                        new
+                        {
+                            Level = 35u,
+                            Base = 2701f
+                        },
+                        new
+                        {
+                            Level = 36u,
+                            Base = 3012f
+                        },
+                        new
+                        {
+                            Level = 37u,
+                            Base = 3349f
+                        },
+                        new
+                        {
+                            Level = 38u,
+                            Base = 3502f
+                        },
+                        new
+                        {
+                            Level = 39u,
+                            Base = 3668f
+                        },
+                        new
+                        {
+                            Level = 40u,
+                            Base = 3839f
+                        },
+                        new
+                        {
+                            Level = 41u,
+                            Base = 4022f
+                        },
+                        new
+                        {
+                            Level = 42u,
+                            Base = 4214f
+                        },
+                        new
+                        {
+                            Level = 43u,
+                            Base = 4415f
+                        },
+                        new
+                        {
+                            Level = 44u,
+                            Base = 4624f
+                        },
+                        new
+                        {
+                            Level = 45u,
+                            Base = 4846f
+                        },
+                        new
+                        {
+                            Level = 46u,
+                            Base = 5073f
+                        },
+                        new
+                        {
+                            Level = 47u,
+                            Base = 5313f
+                        },
+                        new
+                        {
+                            Level = 48u,
+                            Base = 5561f
+                        },
+                        new
+                        {
+                            Level = 49u,
+                            Base = 5820f
+                        },
+                        new
+                        {
+                            Level = 50u,
+                            Base = 6078f
+                        });
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.ExperienceDifferentialModel", b =>
+                {
+                    b.Property<int>("Differential")
+                        .HasColumnType("int(10)")
+                        .HasColumnName("differential");
+
+                    b.Property<float>("Multiplier")
+                        .HasColumnType("float")
+                        .HasColumnName("multiplier");
+
+                    b.HasKey("Differential")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("experience_differential", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Differential = -4,
+                            Multiplier = 0f
+                        },
+                        new
+                        {
+                            Differential = -3,
+                            Multiplier = 0.5f
+                        },
+                        new
+                        {
+                            Differential = -2,
+                            Multiplier = 0.7f
+                        },
+                        new
+                        {
+                            Differential = -1,
+                            Multiplier = 0.9f
+                        },
+                        new
+                        {
+                            Differential = 0,
+                            Multiplier = 1f
+                        },
+                        new
+                        {
+                            Differential = 1,
+                            Multiplier = 1.02f
+                        },
+                        new
+                        {
+                            Differential = 2,
+                            Multiplier = 1.04f
+                        },
+                        new
+                        {
+                            Differential = 3,
+                            Multiplier = 1.07f
+                        },
+                        new
+                        {
+                            Differential = 4,
+                            Multiplier = 1.1f
+                        });
+                });
+
             modelBuilder.Entity("NexusForever.Database.World.Model.InstancePortalModel", b =>
                 {
                     b.Property<uint>("Id")

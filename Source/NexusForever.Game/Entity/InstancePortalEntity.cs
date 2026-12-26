@@ -35,7 +35,7 @@ namespace NexusForever.Game.Entity
             IInstancePortalManager instancePortalManager,
             IMapLockManager mapLockManager,
             IGroupManager groupManager)
-            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory)
+            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory, null)
         {
             this.instancePortalManager = instancePortalManager;
             this.mapLockManager        = mapLockManager;

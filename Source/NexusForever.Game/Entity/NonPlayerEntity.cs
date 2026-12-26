@@ -1,4 +1,5 @@
 using NexusForever.Database.World.Model;
+using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Abstract.Entity.Movement;
@@ -26,8 +27,9 @@ namespace NexusForever.Game.Entity
             IEntitySummonFactory entitySummonFactory,
             IStatUpdateManager<IUnitEntity> statUpdateManager,
             ISpellFactory spellFactory,
+            IExperienceCalculator experienceCalculator,
             ILootDistributor lootDistributor)
-            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory, lootDistributor)
+            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory, experienceCalculator, lootDistributor)
         {
             statUpdateManager.Initialise(this);
         }

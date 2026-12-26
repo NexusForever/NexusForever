@@ -235,5 +235,21 @@ namespace NexusForever.Database.World
                 .AsNoTracking()
                 .ToImmutableList();
         }
+
+        public ImmutableList<ExperienceBaseModel> GetExperienceBases()
+        {
+            using var context = new WorldContext(config);
+            return context.ExperienceBase
+                .AsNoTracking()
+                .ToImmutableList();
+        }
+
+        public ImmutableList<ExperienceDifferentialModel> GetExperienceDifferentials()
+        {
+            using var context = new WorldContext(config);
+            return context.ExperienceDifferential
+                .AsNoTracking()
+                .ToImmutableList();
+        }
     }
 }

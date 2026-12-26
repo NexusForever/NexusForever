@@ -1,3 +1,4 @@
+using System.Numerics;
 using Microsoft.Extensions.DependencyInjection;
 using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Abstract.Entity;
@@ -9,7 +10,6 @@ using NexusForever.Game.Abstract.Spell.Proc;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Combat;
 using NexusForever.Game.Combat.CrowdControl;
-using NexusForever.Game.Static;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.PublicEvent;
 using NexusForever.Game.Static.Quest;
@@ -19,6 +19,7 @@ using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Model;
 using NexusForever.Network.World.Message.Model.Spell;
+using NexusForever.Network.World.Message.Static;
 using NexusForever.Script;
 using NexusForever.Script.Template;
 using NexusForever.Script.Template.Collection;
@@ -99,15 +100,18 @@ namespace NexusForever.Game.Entity
         #region Dependency Injection
 
         private readonly ISpellFactory spellFactory;
+        private readonly IExperienceCalculator experienceCalculator;
 
         public UnitEntity(IMovementManager movementManager,
             IEntitySummonFactory entitySummonFactory,
             IStatUpdateManager statUpdateManager,
-            ISpellFactory spellFactory)
+            ISpellFactory spellFactory,
+            IExperienceCalculator experienceCalculator)
             : base(movementManager, entitySummonFactory)
         {
-            this.statUpdateManager = statUpdateManager;
-            this.spellFactory      = spellFactory;
+            this.statUpdateManager    = statUpdateManager;
+            this.spellFactory         = spellFactory;
+            this.experienceCalculator = experienceCalculator;
 
             // TODO: find a better way to initialise unit managers...
             ThreatManager = new ThreatManager(this);
@@ -634,7 +638,13 @@ namespace NexusForever.Game.Entity
                 player.QuestManager.ObjectiveUpdate(QuestObjectiveType.KillTargetGroups, targetGroupId, 1u);
             }
 
-            // TODO: Reward XP
+            // TODO: what about groups?
+            if (experienceCalculator != null)
+            {
+                uint earnedXp = experienceCalculator.CalculateCreatureXp(this, player);
+                player.XpManager.GrantXp(earnedXp, ExpReason.KillCreature);
+            }
+
             // TODO: Reward Loot
             // TODO: Handle Achievements
         }

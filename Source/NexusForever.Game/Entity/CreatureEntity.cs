@@ -23,8 +23,9 @@ namespace NexusForever.Game.Entity
             IEntitySummonFactory entitySummonFactory,
             IStatUpdateManager statUpdateManager,
             ISpellFactory spellFactory,
+            IExperienceCalculator experienceCalculator,
             ILootDistributor lootDistributor)
-            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory)
+            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory, experienceCalculator)
         {
             this.lootDistributor = lootDistributor;
         }

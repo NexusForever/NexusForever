@@ -23,7 +23,7 @@ namespace NexusForever.Game.Entity
             IStatUpdateManager<IUnitEntity> statUpdateManager,
             ISpellFactory spellFactory,
             IAssetManager assetManager)
-            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory)
+            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory, null)
         {
             this.assetManager = assetManager;
 

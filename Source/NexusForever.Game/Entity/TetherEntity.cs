@@ -1,5 +1,4 @@
-﻿using System.Numerics;
-using NexusForever.Game.Abstract.Entity;
+﻿using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Entity.Movement;
 using NexusForever.Game.Abstract.Entity.Stat;
 using NexusForever.Game.Abstract.Loot.Distribute;
@@ -30,7 +29,7 @@ namespace NexusForever.Game.Entity
             ISpellFactory spellFactory,
             ILootDistributor lootDistributor,
             IFactory<ISpellParameters> spellParameterFactory)
-            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory, lootDistributor)
+            : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory, null, lootDistributor)
         {
             this.spellParameterFactory = spellParameterFactory;
         }

@@ -7,6 +7,7 @@ using NexusForever.Database;
 using NexusForever.Database.Configuration.Model;
 using NexusForever.Game;
 using NexusForever.Game.Abstract.Chat.Format;
+using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Abstract.Map.Instance;
 using NexusForever.Game.Abstract.Matching.Match;
@@ -16,6 +17,7 @@ using NexusForever.Game.Abstract.Quest.Periodic;
 using NexusForever.Game.Achievement;
 using NexusForever.Game.Character;
 using NexusForever.Game.Cinematic;
+using NexusForever.Game.Combat;
 using NexusForever.Game.Customisation;
 using NexusForever.Game.Entity;
 using NexusForever.Game.Guild;
@@ -59,6 +61,7 @@ namespace NexusForever.WorldServer.Service
         private readonly IChatFormatManager chatFormatManager;
         private readonly IPeriodicQuestManager periodicQuestManager;
         private readonly IInstancePortalManager instancePortalManager;
+        private readonly IExperienceCalculator experienceCalculator;
         private readonly IWorldManager worldManager;
 
         // TODO: this really should be split into multiple HostedServices
@@ -76,6 +79,7 @@ namespace NexusForever.WorldServer.Service
             IChatFormatManager chatFormatManager,
             IPeriodicQuestManager periodicQuestManager,
             IInstancePortalManager instancePortalManager,
+            IExperienceCalculator experienceCalculator,
             IWorldManager worldManager)
         {
             this.log = log;
@@ -93,6 +97,7 @@ namespace NexusForever.WorldServer.Service
             this.chatFormatManager     = chatFormatManager;
             this.periodicQuestManager  = periodicQuestManager;
             this.instancePortalManager = instancePortalManager;
+            this.experienceCalculator  = experienceCalculator;
             this.worldManager          = worldManager;
         }
 
@@ -123,6 +128,7 @@ namespace NexusForever.WorldServer.Service
             SearchManager.Instance.Initialise();
             EntityManager.Instance.Initialise();
             creatureInfoManager.Initialise();
+            experienceCalculator.Initialise();
             EntityCommandManager.Instance.Initialise();
             EntityCacheManager.Instance.Initialise();
             FactionManager.Instance.Initialise();

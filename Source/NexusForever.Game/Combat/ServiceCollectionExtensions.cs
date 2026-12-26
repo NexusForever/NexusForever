@@ -15,6 +15,8 @@ namespace NexusForever.Game.Combat
 
             sc.AddTransientFactory<IDamageCalculator, DamageCalculator>();
             sc.AddTransient<IDamageDescription, DamageDescription>();
+
+            sc.AddSingleton<IExperienceCalculator, ExperienceCalculator>();
         }
     }
 }
