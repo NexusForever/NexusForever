@@ -374,6 +374,9 @@ namespace NexusForever.Game.Entity
 
             CalculateDefaultProperties();
 
+            foreach (ICreatureInfoProperty property in creatureInfo.GetPropertyOverrides())
+                SetBaseProperty(property.Property, property.Value);
+
             foreach (EntityPropertyModel propertyModel in model.EntityProperty)
                 SetBaseProperty(propertyModel.Property, propertyModel.Value);
 
