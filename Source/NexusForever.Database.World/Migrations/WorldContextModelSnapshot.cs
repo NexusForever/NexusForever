@@ -17,10 +17,50 @@ namespace NexusForever.Database.World.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.CreatureInfoPropertyModel", b =>
+                {
+                    b.Property<uint>("CreatureId")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<byte>("Property")
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasColumnName("property");
+
+                    b.Property<float>("Value")
+                        .HasColumnType("float")
+                        .HasColumnName("value");
+
+                    b.HasKey("CreatureId", "Property")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("creature_info_property", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.CreatureInfoStatModel", b =>
+                {
+                    b.Property<uint>("CreatureId")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<byte>("Stat")
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasColumnName("stat");
+
+                    b.Property<float>("Value")
+                        .HasColumnType("float")
+                        .HasColumnName("value");
+
+                    b.HasKey("CreatureId", "Stat")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("creature_info_stat", (string)null);
+                });
 
             modelBuilder.Entity("NexusForever.Database.World.Model.DisableModel", b =>
                 {
@@ -172,11 +212,19 @@ namespace NexusForever.Database.World.Migrations
                         .HasDefaultValue((ushort)0)
                         .HasColumnName("faction2");
 
+                    b.Property<byte?>("Mode")
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasColumnName("mode");
+
                     b.Property<ushort>("OutfitInfo")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("smallint(5) unsigned")
                         .HasDefaultValue((ushort)0)
                         .HasColumnName("outfitInfo");
+
+                    b.Property<ushort?>("PlugId")
+                        .HasColumnType("smallint(5) unsigned")
+                        .HasColumnName("plugId");
 
                     b.Property<byte>("QuestChecklistIdx")
                         .ValueGeneratedOnAdd()
@@ -243,6 +291,50 @@ namespace NexusForever.Database.World.Migrations
                     b.ToTable("entity", (string)null);
                 });
 
+            modelBuilder.Entity("NexusForever.Database.World.Model.EntityPropertyModel", b =>
+                {
+                    b.Property<uint>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("id");
+
+                    b.Property<byte>("Property")
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasColumnName("property");
+
+                    b.Property<float>("Value")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("value");
+
+                    b.HasKey("Id", "Property")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("entity_property", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.EntityScriptModel", b =>
+                {
+                    b.Property<uint>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("id");
+
+                    b.Property<string>("ScriptName")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("varchar(150)")
+                        .HasDefaultValue("")
+                        .HasColumnName("scriptName");
+
+                    b.HasKey("Id", "ScriptName")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("entity_script", (string)null);
+                });
+
             modelBuilder.Entity("NexusForever.Database.World.Model.EntitySplineModel", b =>
                 {
                     b.Property<uint>("Id")
@@ -274,6 +366,12 @@ namespace NexusForever.Database.World.Migrations
                         .HasColumnType("tinyint(3) unsigned")
                         .HasDefaultValue((byte)0)
                         .HasColumnName("mode");
+
+                    b.Property<float>("Offset")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("offset");
 
                     b.Property<float>("Speed")
                         .ValueGeneratedOnAdd()
@@ -364,6 +462,18 @@ namespace NexusForever.Database.World.Migrations
                         .HasDefaultValue(0u)
                         .HasColumnName("categoryIndex");
 
+                    b.Property<ulong>("CircuitData")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint(20) unsigned")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("circuitData");
+
+                    b.Property<uint>("ExchangeRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("exchangeRate");
+
                     b.Property<uint>("ExtraCost1ItemOrCurrencyId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int(10) unsigned")
@@ -400,11 +510,47 @@ namespace NexusForever.Database.World.Migrations
                         .HasDefaultValue((byte)0)
                         .HasColumnName("extraCost2Type");
 
+                    b.Property<uint>("Flags")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("flags");
+
+                    b.Property<uint>("GlyphData")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("glyphData");
+
                     b.Property<uint>("ItemId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int(10) unsigned")
                         .HasDefaultValue(0u)
                         .HasColumnName("itemId");
+
+                    b.Property<byte>("ItemType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasDefaultValue((byte)0)
+                        .HasColumnName("itemType");
+
+                    b.Property<uint>("PreqrequisiteId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("preqrequisiteId");
+
+                    b.Property<uint>("RewardOption")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("rewardOption");
+
+                    b.Property<uint>("StockCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasDefaultValue(0u)
+                        .HasColumnName("stockCount");
 
                     b.HasKey("Id", "Index")
                         .HasName("PRIMARY");
@@ -435,6 +581,388 @@ namespace NexusForever.Database.World.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("entity_vendor", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.EventScheduleModel", b =>
+                {
+                    b.Property<uint>("Id")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<string>("StartExpression")
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("startExpression");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("varchar(512)")
+                        .HasColumnName("description");
+
+                    b.Property<uint>("Length")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("length");
+
+                    b.HasKey("Id", "StartExpression")
+                        .HasName("PRIMARY");
+
+                    b.HasIndex("Id");
+
+                    b.ToTable("event_schedule", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.ExperienceBaseModel", b =>
+                {
+                    b.Property<uint>("Level")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("level");
+
+                    b.Property<float>("Base")
+                        .HasColumnType("float")
+                        .HasColumnName("base");
+
+                    b.HasKey("Level")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("experience_base", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Level = 1u,
+                            Base = 38f
+                        },
+                        new
+                        {
+                            Level = 2u,
+                            Base = 40f
+                        },
+                        new
+                        {
+                            Level = 3u,
+                            Base = 45f
+                        },
+                        new
+                        {
+                            Level = 4u,
+                            Base = 51f
+                        },
+                        new
+                        {
+                            Level = 5u,
+                            Base = 60f
+                        },
+                        new
+                        {
+                            Level = 6u,
+                            Base = 86f
+                        },
+                        new
+                        {
+                            Level = 7u,
+                            Base = 98f
+                        },
+                        new
+                        {
+                            Level = 8u,
+                            Base = 113f
+                        },
+                        new
+                        {
+                            Level = 9u,
+                            Base = 131f
+                        },
+                        new
+                        {
+                            Level = 10u,
+                            Base = 150f
+                        },
+                        new
+                        {
+                            Level = 11u,
+                            Base = 172f
+                        },
+                        new
+                        {
+                            Level = 12u,
+                            Base = 195f
+                        },
+                        new
+                        {
+                            Level = 13u,
+                            Base = 221f
+                        },
+                        new
+                        {
+                            Level = 14u,
+                            Base = 248f
+                        },
+                        new
+                        {
+                            Level = 15u,
+                            Base = 278f
+                        },
+                        new
+                        {
+                            Level = 16u,
+                            Base = 311f
+                        },
+                        new
+                        {
+                            Level = 17u,
+                            Base = 345f
+                        },
+                        new
+                        {
+                            Level = 18u,
+                            Base = 382f
+                        },
+                        new
+                        {
+                            Level = 19u,
+                            Base = 420f
+                        },
+                        new
+                        {
+                            Level = 20u,
+                            Base = 461f
+                        },
+                        new
+                        {
+                            Level = 21u,
+                            Base = 503f
+                        },
+                        new
+                        {
+                            Level = 22u,
+                            Base = 548f
+                        },
+                        new
+                        {
+                            Level = 23u,
+                            Base = 596f
+                        },
+                        new
+                        {
+                            Level = 24u,
+                            Base = 645f
+                        },
+                        new
+                        {
+                            Level = 25u,
+                            Base = 751f
+                        },
+                        new
+                        {
+                            Level = 26u,
+                            Base = 869f
+                        },
+                        new
+                        {
+                            Level = 27u,
+                            Base = 1003f
+                        },
+                        new
+                        {
+                            Level = 28u,
+                            Base = 1149f
+                        },
+                        new
+                        {
+                            Level = 29u,
+                            Base = 1314f
+                        },
+                        new
+                        {
+                            Level = 30u,
+                            Base = 1495f
+                        },
+                        new
+                        {
+                            Level = 31u,
+                            Base = 1694f
+                        },
+                        new
+                        {
+                            Level = 32u,
+                            Base = 1913f
+                        },
+                        new
+                        {
+                            Level = 33u,
+                            Base = 2155f
+                        },
+                        new
+                        {
+                            Level = 34u,
+                            Base = 2415f
+                        },
+                        new
+                        {
+                            Level = 35u,
+                            Base = 2701f
+                        },
+                        new
+                        {
+                            Level = 36u,
+                            Base = 3012f
+                        },
+                        new
+                        {
+                            Level = 37u,
+                            Base = 3349f
+                        },
+                        new
+                        {
+                            Level = 38u,
+                            Base = 3502f
+                        },
+                        new
+                        {
+                            Level = 39u,
+                            Base = 3668f
+                        },
+                        new
+                        {
+                            Level = 40u,
+                            Base = 3839f
+                        },
+                        new
+                        {
+                            Level = 41u,
+                            Base = 4022f
+                        },
+                        new
+                        {
+                            Level = 42u,
+                            Base = 4214f
+                        },
+                        new
+                        {
+                            Level = 43u,
+                            Base = 4415f
+                        },
+                        new
+                        {
+                            Level = 44u,
+                            Base = 4624f
+                        },
+                        new
+                        {
+                            Level = 45u,
+                            Base = 4846f
+                        },
+                        new
+                        {
+                            Level = 46u,
+                            Base = 5073f
+                        },
+                        new
+                        {
+                            Level = 47u,
+                            Base = 5313f
+                        },
+                        new
+                        {
+                            Level = 48u,
+                            Base = 5561f
+                        },
+                        new
+                        {
+                            Level = 49u,
+                            Base = 5820f
+                        },
+                        new
+                        {
+                            Level = 50u,
+                            Base = 6078f
+                        });
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.ExperienceDifferentialModel", b =>
+                {
+                    b.Property<int>("Differential")
+                        .HasColumnType("int(10)")
+                        .HasColumnName("differential");
+
+                    b.Property<float>("Multiplier")
+                        .HasColumnType("float")
+                        .HasColumnName("multiplier");
+
+                    b.HasKey("Differential")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("experience_differential", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Differential = -4,
+                            Multiplier = 0f
+                        },
+                        new
+                        {
+                            Differential = -3,
+                            Multiplier = 0.5f
+                        },
+                        new
+                        {
+                            Differential = -2,
+                            Multiplier = 0.7f
+                        },
+                        new
+                        {
+                            Differential = -1,
+                            Multiplier = 0.9f
+                        },
+                        new
+                        {
+                            Differential = 0,
+                            Multiplier = 1f
+                        },
+                        new
+                        {
+                            Differential = 1,
+                            Multiplier = 1.02f
+                        },
+                        new
+                        {
+                            Differential = 2,
+                            Multiplier = 1.04f
+                        },
+                        new
+                        {
+                            Differential = 3,
+                            Multiplier = 1.07f
+                        },
+                        new
+                        {
+                            Differential = 4,
+                            Multiplier = 1.1f
+                        });
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.InstancePortalModel", b =>
+                {
+                    b.Property<uint>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<uint>("Id"));
+
+                    b.Property<uint?>("TriggerVolumeId")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("triggerVolumeId");
+
+                    b.Property<ushort?>("WorldId")
+                        .HasColumnType("smallint(5) unsigned")
+                        .HasColumnName("worldId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TriggerVolumeId")
+                        .IsUnique();
+
+                    b.ToTable("instance_portal", (string)null);
                 });
 
             modelBuilder.Entity("NexusForever.Database.World.Model.ItemLootModel", b =>
@@ -865,6 +1393,91 @@ namespace NexusForever.Database.World.Migrations
                     b.ToTable("store_offer_item_price", (string)null);
                 });
 
+            modelBuilder.Entity("NexusForever.Database.World.Model.TriggerVolumeBoundModel", b =>
+                {
+                    b.Property<uint>("Id")
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("id");
+
+                    b.Property<byte>("Index")
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasColumnName("index");
+
+                    b.Property<float>("MaxX")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("maxX");
+
+                    b.Property<float>("MaxY")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("maxY");
+
+                    b.Property<float>("MaxZ")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("maxZ");
+
+                    b.Property<float>("MinX")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("minX");
+
+                    b.Property<float>("MinY")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("minY");
+
+                    b.Property<float>("MinZ")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("minZ");
+
+                    b.Property<float>("Radius")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(0f)
+                        .HasColumnName("radius");
+
+                    b.Property<byte>("Type")
+                        .HasColumnType("tinyint(3) unsigned")
+                        .HasColumnName("type");
+
+                    b.Property<ushort>("WorldId")
+                        .HasColumnType("smallint(5) unsigned")
+                        .HasColumnName("worldId");
+
+                    b.HasKey("Id", "Index")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("trigger_volume_bound", (string)null);
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.TriggerVolumeModel", b =>
+                {
+                    b.Property<uint>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int(10) unsigned")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<uint>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("varchar(512)")
+                        .HasColumnName("description");
+
+                    b.HasKey("Id")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("trigger_volume", (string)null);
+                });
+
             modelBuilder.Entity("NexusForever.Database.World.Model.TutorialModel", b =>
                 {
                     b.Property<uint>("Id")
@@ -954,6 +1567,30 @@ namespace NexusForever.Database.World.Migrations
                     b.Navigation("LootGroup");
                 });
 
+            modelBuilder.Entity("NexusForever.Database.World.Model.EntityPropertyModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.World.Model.EntityModel", "Entity")
+                        .WithMany("EntityProperty")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__entity_property_id__entity_id");
+
+                    b.Navigation("Entity");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.EntityScriptModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.World.Model.EntityModel", "Entity")
+                        .WithMany("EntityScript")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__entity_script_id__entity_id");
+
+                    b.Navigation("Entity");
+                });
+
             modelBuilder.Entity("NexusForever.Database.World.Model.EntitySplineModel", b =>
                 {
                     b.HasOne("NexusForever.Database.World.Model.EntityModel", "Entity")
@@ -1012,6 +1649,14 @@ namespace NexusForever.Database.World.Migrations
                         .HasConstraintName("FK__entity_vendor_id__entity_id");
 
                     b.Navigation("Entity");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.InstancePortalModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.World.Model.TriggerVolumeModel", null)
+                        .WithMany()
+                        .HasForeignKey("TriggerVolumeId")
+                        .HasConstraintName("FK__instance_portal_triggerVolumeId__trigger_volume_id");
                 });
 
             modelBuilder.Entity("NexusForever.Database.World.Model.ItemLootModel", b =>
@@ -1106,11 +1751,27 @@ namespace NexusForever.Database.World.Migrations
                     b.Navigation("OfferItem");
                 });
 
+            modelBuilder.Entity("NexusForever.Database.World.Model.TriggerVolumeBoundModel", b =>
+                {
+                    b.HasOne("NexusForever.Database.World.Model.TriggerVolumeModel", "Volume")
+                        .WithMany("Bounds")
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK__trigger_volume_bound_id__trigger_volume_id");
+
+                    b.Navigation("Volume");
+                });
+
             modelBuilder.Entity("NexusForever.Database.World.Model.EntityModel", b =>
                 {
                     b.Navigation("EntityEmote");
 
                     b.Navigation("EntityEvent");
+
+                    b.Navigation("EntityProperty");
+
+                    b.Navigation("EntityScript");
 
                     b.Navigation("EntitySpline");
 
@@ -1147,6 +1808,11 @@ namespace NexusForever.Database.World.Migrations
                     b.Navigation("StoreOfferItemData");
 
                     b.Navigation("StoreOfferItemPrice");
+                });
+
+            modelBuilder.Entity("NexusForever.Database.World.Model.TriggerVolumeModel", b =>
+                {
+                    b.Navigation("Bounds");
                 });
 #pragma warning restore 612, 618
         }

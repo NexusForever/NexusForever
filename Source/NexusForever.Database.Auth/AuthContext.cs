@@ -552,6 +552,11 @@ namespace NexusForever.Database.Auth
                     },
                     new PermissionModel
                     {
+                        Id   = 38,
+                        Name = "Command: EntitySummon"
+                    },
+                    new PermissionModel
+                    {
                         Id   = 40,
                         Name = "Category: EntitlementAccount"
                     },
@@ -1034,6 +1039,41 @@ namespace NexusForever.Database.Auth
                     {
                         Id   = 125,
                         Name = "Command: EntityThreatRemove"
+                    },
+                    new PermissionModel
+                    {
+                        Id   = 126,
+                        Name = "Category: Event"
+                    },
+                    new PermissionModel
+                    {
+                        Id   = 127,
+                        Name = "Category: EventLiveEvent"
+                    },
+                    new PermissionModel
+                    {
+                        Id   = 128,
+                        Name = "Command: EventLiveEventStart"
+                    },
+                    new PermissionModel
+                    {
+                        Id   = 129,
+                        Name = "Command: EventLiveEventStop"
+                    },
+                    new PermissionModel
+                    {
+                        Id   = 130,
+                        Name = "Category: Debug"
+                    },
+                    new PermissionModel
+                    {
+                        Id   = 131,
+                        Name = "Command: DebugEnable"
+                    },
+                    new PermissionModel
+                    {
+                        Id   = 132,
+                        Name = "Command: DebugDisable"
                     },
                     new PermissionModel
                     {

@@ -12,6 +12,7 @@ namespace NexusForever.Network.World.Combat
         public uint InterruptArmorTaken { get; set; }
         public CCStateApplyRulesResult Result { get; set; } // 4u
         public ushort CcStateDiminishingReturnsId { get; set; } // 14u
+
         public CombatLogCastData CastData { get; set; }
 
         public void Write(GamePacketWriter writer)

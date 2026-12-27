@@ -1,9 +1,11 @@
+using NexusForever.Game.Static.Spell;
+
 namespace NexusForever.GameTable.Model
 {
     public class Spell4ClientMissileEntry
     {
         public uint Id;
-        public uint MissileType;
+        public ClientMissileType MissileType;
         public uint CastStage;
         public uint OriginUnitEnum;
         public uint TargetFlags;

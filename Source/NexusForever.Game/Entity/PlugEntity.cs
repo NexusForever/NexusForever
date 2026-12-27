@@ -1,7 +1,8 @@
-﻿using NexusForever.Game.Abstract.Entity;
+﻿using NexusForever.Database.World.Model;
+using NexusForever.Game.Abstract.Entity;
+using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Abstract.Entity.Movement;
 using NexusForever.Game.Static.Entity;
-using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Entity;
 using NexusForever.Network.World.Entity.Model;
 
@@ -11,30 +12,42 @@ namespace NexusForever.Game.Entity
     {
         public override EntityType Type => EntityType.Plug;
 
-        public HousingPlotInfoEntry PlotEntry { get; private set; }
-        public HousingPlugItemEntry PlugEntry { get; private set; }
+        public ushort PlugId { get; set; }
 
         #region Dependency Injection
 
-        public PlugEntity(IMovementManager movementManager)
-            : base(movementManager)
+        public PlugEntity(
+            IMovementManager movementManager,
+            IEntitySummonFactory entitySummonFactory)
+            : base(movementManager, entitySummonFactory)
         {
         }
 
         #endregion
 
-        public void Initialise(HousingPlotInfoEntry plotEntry, HousingPlugItemEntry plugEntry)
+        public void Initialise(ushort socketId, ushort plugId)
         {
-            PlotEntry = plotEntry;
-            PlugEntry = plugEntry;
+            WorldSocketId = socketId;
+            PlugId = plugId;
+        }
+
+        /// <summary>
+        /// Initialise <see cref="IWorldEntity"/> from an existing database model.
+        /// </summary>
+        public override void Initialise(ICreatureInfo creatureInfo, EntityModel model)
+        {
+            base.Initialise(creatureInfo, model);
+
+            WorldSocketId = model.WorldSocketId;
+            PlugId = model.PlugId.Value;
         }
 
         protected override IEntityModel BuildEntityModel()
         {
             return new PlugModel
             {
-                SocketId  = (ushort)PlotEntry.WorldSocketId,
-                PlugId    = (ushort)PlugEntry.WorldIdPlug00,
+                SocketId  = WorldSocketId,
+                PlugId    = PlugId,
                 PlugFlags = 63
             };
         }

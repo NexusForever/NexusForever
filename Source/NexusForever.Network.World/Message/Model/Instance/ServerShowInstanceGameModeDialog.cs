@@ -7,8 +7,8 @@ namespace NexusForever.Network.World.Message.Model.Instance
     public class ServerShowInstanceGameModeDialog : IWritable
     {
         public uint InstancePortalUnitId { get; set; }
-        public WorldDifficulty Difficulty { get; set; }
-        public InstanceParameters Parameters { get; set; }
+        public WorldDifficultyFlags Difficulty { get; set; }
+        public InstanceParameterFlags Parameters { get; set; }
         public WorldDifficulty ExistingDifficulty { get; set; }
         public byte MaxPrimeLevelWorld { get; set; }
         public byte MaxPrimeLevelGroup { get; set; }
@@ -22,7 +22,7 @@ namespace NexusForever.Network.World.Message.Model.Instance
         {
             writer.Write(InstancePortalUnitId);
             writer.Write(Difficulty, 2u);
-            writer.Write(Parameters,11u);
+            writer.Write(Parameters, 11u);
             writer.Write(ExistingDifficulty, 2u);
             writer.Write(MaxPrimeLevelWorld);
             writer.Write(MaxPrimeLevelGroup);

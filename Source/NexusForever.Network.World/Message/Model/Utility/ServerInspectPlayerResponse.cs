@@ -6,7 +6,7 @@ namespace NexusForever.Network.World.Message.Model.Utility
     public class ServerInspectPlayerResponse : IWritable
     {
         public uint UnitId { get; set; }
-        public List<Shared.Item> Items { get; set; } = [];
+        public List<Item.Item> Items { get; set; } = new();
 
         public void Write(GamePacketWriter writer)
         {

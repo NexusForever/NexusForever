@@ -1,6 +1,10 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using NexusForever.Game.Abstract;
+using NexusForever.Game.Abstract.Addon;
+using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Achievement;
+using NexusForever.Game.ActionBar;
+using NexusForever.Game.Addon;
 using NexusForever.Game.Character;
 using NexusForever.Game.Chat;
 using NexusForever.Game.Cinematic;
@@ -22,6 +26,7 @@ using NexusForever.Game.Server;
 using NexusForever.Game.Spell;
 using NexusForever.Game.Storefront;
 using NexusForever.Game.Story;
+using NexusForever.Game.Volume;
 using NexusForever.Shared;
 
 namespace NexusForever.Game
@@ -38,7 +43,12 @@ namespace NexusForever.Game
             sc.AddSingletonLegacy<IShutdownManager, ShutdownManager>();
             sc.AddSingletonLegacy<IDamageCalculator, DamageCalculator>();
 
+            sc.AddTransient<IRapidTransportCostCalculator, RapidTransportCostCalculator>();
+
+            sc.AddSingleton<INexusForeverAddonMessageManager, NexusForeverAddonMessageManager>();
+
             sc.AddGameAchievement();
+            sc.AddGameActionBar();
             sc.AddGameCharacter();
             sc.AddGameCinematic();
             sc.AddGameCombat();
@@ -58,8 +68,9 @@ namespace NexusForever.Game
             sc.AddGameServer();
             sc.AddGameChat();
             sc.AddGameSpell();
-            sc.AddGameStory();
             sc.AddGameStore();
+            sc.AddGameStory();
+            sc.AddGameVolume();
         }
     }
 }

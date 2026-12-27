@@ -131,8 +131,11 @@ namespace NexusForever.Game.Entity
 
             // Calculate Rest XP Bonus
             uint restXp = 0u;
-            if (reason == ExpReason.KillCreature)
-                restXp = (uint)(earnedXp * 0.5f);
+            if (reason is ExpReason.KillCreature or ExpReason.Quest)
+            {
+                restXp = Math.Min(RestBonusXp, (earnedXp + signatureXp) / 2);
+                RestBonusXp -= restXp;
+            }
 
             player.Session.EnqueueMessageEncrypted(new ServerExperienceGained
             {

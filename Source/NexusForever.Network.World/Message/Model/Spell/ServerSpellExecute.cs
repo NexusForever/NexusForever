@@ -7,13 +7,13 @@ namespace NexusForever.Network.World.Message.Model.Spell
     [Message(GameMessageOpcode.ServerSpellExecute)]
     public class ServerSpellExecute : IWritable
     {
-       public uint CastingId { get; set; }
-       public TargetInfo TargetInfo { get; set; }
+        public uint CastingId { get; set; }
+        public TargetInfo TargetInfo { get; set; }
 
-       public void Write(GamePacketWriter writer)
-       {
-           writer.Write(CastingId);
-           TargetInfo.Write(writer);
-       }
+        public void Write(GamePacketWriter writer)
+        {
+            writer.Write(CastingId);
+            TargetInfo.Write(writer);
+        }
     }
 }

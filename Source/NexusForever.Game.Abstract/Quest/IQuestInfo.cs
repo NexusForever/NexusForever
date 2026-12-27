@@ -7,6 +7,7 @@ namespace NexusForever.Game.Abstract.Quest
     {
         Quest2Entry Entry { get; }
         Quest2DifficultyEntry DifficultyEntry { get; }
+        PeriodicQuestGroupEntry PeriodicQuestGroupEntry { get; }
 
         ImmutableList<Quest2Entry> PrerequisiteQuests { get; }
         ImmutableList<IQuestObjectiveInfo> Objectives { get; }

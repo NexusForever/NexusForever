@@ -113,7 +113,7 @@ namespace NexusForever.Game.Entity
         {
             return player.GetVisible()
                 .OfType<IWorldEntity>()
-                .Any(e => e.CreatureEntry?.TaxiNodeId == taxiNodeId
+                .Any(e => e.CreatureInfo.Entry?.TaxiNodeId == taxiNodeId
                     && Vector3.DistanceSquared(e.Position, player.Position) <= range * range);
         }
 
@@ -124,7 +124,7 @@ namespace NexusForever.Game.Entity
         {
             foreach (IWorldEntity kiosk in player.GetVisible().OfType<IWorldEntity>().ToList())
             {
-                uint taxiNodeId = kiosk.CreatureEntry?.TaxiNodeId ?? 0u;
+                uint taxiNodeId = kiosk.CreatureInfo.Entry?.TaxiNodeId ?? 0u;
                 if (taxiNodeId == 0u || IsTaxiNodeKnown(taxiNodeId))
                     continue;
 

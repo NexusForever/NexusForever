@@ -58,7 +58,7 @@ namespace NexusForever.Game.Entity.Movement.Spline
         /// <summary>
         /// Initialise the spline with the supplied <see cref="ISplineTemplate"/>, <see cref="SplineMode"/> and speed.
         /// </summary>
-        public void Initialise(ISplineTemplate template, SplineMode mode, float speed)
+        public void Initialise(ISplineTemplate template, SplineMode mode, float speed, float offset)
         {
             if (speed < float.Epsilon)
                 throw new ArgumentOutOfRangeException();
@@ -81,6 +81,8 @@ namespace NexusForever.Game.Entity.Movement.Spline
 
             CalculateFrameTimes();
             CalculateOffsets();
+
+            Position = offset * (Type.Length + Type.DelayLength * Speed);
         }
 
         /// <summary>

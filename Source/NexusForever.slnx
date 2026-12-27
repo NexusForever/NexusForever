@@ -2,6 +2,7 @@
   <Folder Name="/Client/">
     <Project Path="NexusForever.ClientConnector/NexusForever.ClientConnector.csproj" />
     <Project Path="NexusForever.MapGenerator/NexusForever.MapGenerator.csproj" />
+    <Project Path="NexusForever.Tool.Extractor/NexusForever.Tool.Extractor.csproj" />
   </Folder>
   <Folder Name="/Server/">
     <Project Path="NexusForever.API.Account.Client/NexusForever.API.Account.Client.csproj" Id="69bcadba-c65c-49b1-ba3b-8a0b124de854" />
@@ -36,6 +37,7 @@
     <Project Path="NexusForever.Server.GroupServer/NexusForever.Server.GroupServer.csproj" />
     <Project Path="NexusForever.Shared/NexusForever.Shared.csproj" />
     <Project Path="NexusForever.StsServer/NexusForever.StsServer.csproj" />
+    <Project Path="NexusForever.Telemetry/NexusForever.Telemetry.csproj" />
     <Project Path="NexusForever.WorldServer/NexusForever.WorldServer.csproj">
       <BuildDependency Project="NexusForever.Script.Alizar/NexusForever.Script.Alizar.csproj" />
       <BuildDependency Project="NexusForever.Script.Arcterra/NexusForever.Script.Arcterra.csproj" />

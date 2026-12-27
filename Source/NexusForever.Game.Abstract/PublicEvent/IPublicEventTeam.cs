@@ -41,7 +41,7 @@ namespace NexusForever.Game.Abstract.PublicEvent
         /// <summary>
         /// Remove character from this <see cref="IPublicEventTeam"/>.
         /// </summary>
-        void LeaveTeam(ulong characterId);
+        void LeaveTeam(Identity identity);
 
         /// <summary>
         /// Update any objective for the team that meets the supplied <see cref="PublicEventObjectiveType"/>, objectId and count.
@@ -54,6 +54,11 @@ namespace NexusForever.Game.Abstract.PublicEvent
         void UpdateObjective(uint objectiveId, int count);
 
         /// <summary>
+        /// Set the dynamic max of a specific active objective for the team.
+        /// </summary>
+        void SetObjectiveDynamicMax(uint objectiveId, uint max);
+
+        /// <summary>
         /// Activate specific objective for the team with the supplied max.
         /// </summary>
         /// <remarks>
@@ -62,14 +67,19 @@ namespace NexusForever.Game.Abstract.PublicEvent
         void ActivateObjective(uint objectiveId, uint max);
 
         /// <summary>
+        /// Reset specific objective for the team.
+        /// </summary>
+        void ResetObjective(uint objectiveId);
+
+        /// <summary>
         /// Update stat character with the supplied <see cref="PublicEventStat"/> and value.
         /// </summary>
-        void UpdateStat(ulong characterId, PublicEventStat stat, uint value);
+        void UpdateStat(Identity identity, PublicEventStat stat, uint value);
 
         /// <summary>
         /// Update custom stat character with the supplied index and value.
         /// </summary>
-        void UpdateCustomStat(ulong characterId, uint index, uint value);
+        void UpdateCustomStat(Identity identity, uint index, uint value);
 
         /// <summary>
         /// Build <see cref="PublicEventTeamStats"/> for <see cref="IPublicEventTeam"/>.

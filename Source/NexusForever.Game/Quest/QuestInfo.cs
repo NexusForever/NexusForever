@@ -10,6 +10,7 @@ namespace NexusForever.Game.Quest
     {
         public Quest2Entry Entry { get; }
         public Quest2DifficultyEntry DifficultyEntry { get; }
+        public PeriodicQuestGroupEntry PeriodicQuestGroupEntry { get; }
 
         public ImmutableList<Quest2Entry> PrerequisiteQuests { get; private set; }
         public ImmutableList<IQuestObjectiveInfo> Objectives { get; private set; }
@@ -24,6 +25,9 @@ namespace NexusForever.Game.Quest
         {
             Entry           = entry;
             DifficultyEntry = GameTableManager.Instance.Quest2Difficulty.GetEntry(Entry.Quest2DifficultyId);
+            
+            if (Entry.PeriodicQuestGroupId != 0)
+                PeriodicQuestGroupEntry = GameTableManager.Instance.PeriodicQuestGroup.GetEntry(Entry.PeriodicQuestGroupId);
 
             InitialisePrerequisiteQuests();
             InitialiseObjectives();

@@ -1,9 +1,11 @@
+using NexusForever.Game.Static.Matching;
+
 namespace NexusForever.GameTable.Model
 {
     public class MatchingGameMapEntry
     {
         public uint Id;
-        public uint MatchingGameMapEnumFlags;
+        public MatchingGameTypeFlags MatchingGameMapEnumFlags;
         public uint LocalizedTextIdName;
         public uint LocalizedTextIdDescription;
         public uint MatchingGameTypeId;

@@ -8,6 +8,7 @@ namespace NexusForever.Game.Group
     public class GroupMember : IGroupMember
     {
         public Identity Identity { get; private set; }
+        public byte Level { get; private set; }
 
         #region Dependency Injection
 
@@ -24,6 +25,7 @@ namespace NexusForever.Game.Group
         public void Initialise(InternalGroupMember internalGroupMember)
         {
             Identity = internalGroupMember.Identity.ToGameIdentity();
+            Level    = internalGroupMember.Character.Level;
         }
 
         public IPlayer GetPlayer()

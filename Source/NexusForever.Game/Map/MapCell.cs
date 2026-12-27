@@ -2,7 +2,7 @@
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Map;
 using NexusForever.Game.Abstract.Map.Search;
-using NexusForever.IO.Map;
+using NexusForever.IO.Format.NexusForever.Map;
 using NLog;
 
 namespace NexusForever.Game.Map
@@ -32,6 +32,11 @@ namespace NexusForever.Game.Map
                 throw new ArgumentOutOfRangeException($"Position Z: {vector.X} is invalid!");
 
             return ((uint)x & MapDefines.GridCellCount - 1, (uint)z & MapDefines.GridCellCount - 1);
+        }
+
+        public static (int cellX, int cellZ) GetWorldCellCoord(Vector3 vector)
+        {
+            return ((int)MathF.Floor(vector.X / MapDefines.GridCellSize), (int)MathF.Floor(vector.Z / MapDefines.GridCellSize));
         }
 
         /// <summary>

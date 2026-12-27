@@ -27,6 +27,8 @@ namespace NexusForever.Game.Abstract.Matching
         /// </summary>
         IEnumerable<IMatchingMap> GetMatchingMaps(Static.Matching.MatchType matchType);
 
+        IEnumerable<IMatchingMap> GetMatchingMapsForWorld(uint worldId);
+
         /// <summary>
         /// Return if <see cref="Static.Matching.MatchType"/> is a PvP match type.
         /// </summary>

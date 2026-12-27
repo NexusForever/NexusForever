@@ -32,7 +32,7 @@ namespace NexusForever.Script.Main.AI
                 return;
 
             owner.MovementManager.SetMode(ModeType.Walk);
-            owner.MovementManager.LaunchSpline(owner.Spline.SplineId, owner.Spline.Mode, owner.Spline.Speed, false);
+            owner.MovementManager.LaunchSpline(owner.Spline.SplineId, owner.Spline.Mode, owner.Spline.Speed, owner.Spline.Offset, false);
         }
     }
 }

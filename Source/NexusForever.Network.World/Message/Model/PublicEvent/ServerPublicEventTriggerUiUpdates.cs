@@ -11,7 +11,7 @@ namespace NexusForever.Network.World.Message.Model.PublicEvent
 
         public void Write(GamePacketWriter writer)
         {
-            writer.Write(EventId, 14);
+            writer.Write(EventId);
             writer.Write(Start);
         }
     }

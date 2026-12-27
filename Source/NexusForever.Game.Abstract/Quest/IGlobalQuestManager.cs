@@ -1,20 +1,9 @@
 ﻿using NexusForever.Game.Static.Quest;
-using NexusForever.Shared;
 
 namespace NexusForever.Game.Abstract.Quest
 {
-    public interface IGlobalQuestManager : IUpdate
+    public interface IGlobalQuestManager
     {
-        /// <summary>
-        /// <see cref="DateTime"/> representing the next daily reset.
-        /// </summary>
-        DateTime NextDailyReset { get; }
-
-        /// <summary>
-        /// <see cref="DateTime"/> representing the next weekly reset.
-        /// </summary>
-        DateTime NextWeeklyReset { get; }
-
         void Initialise();
 
         /// <summary>
@@ -31,6 +20,16 @@ namespace NexusForever.Game.Abstract.Quest
         /// Return a collection of creatures that finish the supplied quest.
         /// </summary>
         IEnumerable<uint> GetQuestReceivers(ushort questId);
+
+        /// <summary>
+        /// Return <see cref="ICommunicatorMessage"/> for supplied id.
+        /// </summary>
+        ICommunicatorMessage GetCommunicatorMessage(uint id);
+
+        /// <summary>
+        /// Return <see cref="ICommunicatorMessage"/> for supplied id.
+        /// </summary>
+        ICommunicatorMessage GetCommunicatorMessage<T>(T id) where T : Enum;
 
         /// <summary>
         /// Return a collection of <see cref="ICommunicatorMessage"/>'s that start the supplied quest.

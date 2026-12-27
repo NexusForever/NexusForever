@@ -1,3 +1,5 @@
+using NexusForever.Game.Static.Spell;
+
 namespace NexusForever.GameTable.Model
 {
     public class Spell4Entry
@@ -13,21 +15,21 @@ namespace NexusForever.GameTable.Model
         public float TargetMinRange;
         public float TargetMaxRange;
         public float TargetVerticalRange;
-        public uint CasterInnateRequirement0;
-        public uint CasterInnateRequirement1;
-        public uint CasterInnateRequirementValue0;
-        public uint CasterInnateRequirementValue1;
-        public uint CasterInnateRequirementEval0;
-        public uint CasterInnateRequirementEval1;
+        [GameTableFieldArray(2u)]
+        public uint[] CasterInnateRequirements;
+        [GameTableFieldArray(2u)]
+        public uint[] CasterInnateRequirementValues;
+        [GameTableFieldArray(2u)]
+        public uint[] CasterInnateRequirementEval;
         public uint TargetBeginInnateRequirement;
         public uint TargetBeginInnateRequirementValue;
         public uint TargetBeginInnateRequirementEval;
-        public uint InnateCostType0;
-        public uint InnateCostType1;
-        public uint InnateCost0;
-        public uint InnateCost1;
-        public uint InnateCostEMMId0;
-        public uint InnateCostEMMId1;
+        [GameTableFieldArray(2u)]
+        public uint[] InnateCostTypes;
+        [GameTableFieldArray(2u)]
+        public uint[] InnateCosts;
+        [GameTableFieldArray(2u)]
+        public uint[] InnateCostEMMIds;
         public uint ChannelInitialDelay;
         public uint ChannelMaxTime;
         public uint ChannelPulseTime;
@@ -75,20 +77,15 @@ namespace NexusForever.GameTable.Model
         public uint Spell4CCConditionsIdCaster;
         public uint Spell4CCConditionsIdTarget;
         public uint SpellCoolDownIdGlobal;
-        public uint SpellCoolDownId00;
-        public uint SpellCoolDownId01;
-        public uint SpellCoolDownId02;
+        [GameTableFieldArray(3u)]
+        public uint[] SpellCoolDownIds;
         public uint Spell4GroupListId;
         public uint MissileSpeed;
         public uint MinMissileSpeed;
-        public uint Spell4ClientMissileId00;
-        public uint Spell4ClientMissileId01;
-        public uint Spell4ClientMissileId02;
-        public uint Spell4ClientMissileId03;
-        public uint Spell4ClientMissileId04;
-        public uint Spell4ClientMissileId05;
+        [GameTableFieldArray(6u)]
+        public uint[] Spell4ClientMissileIds;
         public uint GlobalCooldownEnum;
-        public uint PropertyFlags;
+        public SpellPropertyFlags PropertyFlags;
         public uint UiFlags;
         public uint Spell4StackGroupId;
         public uint PrerequisiteIdCasterCast;

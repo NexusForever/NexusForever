@@ -1,3 +1,5 @@
+using NexusForever.Game.Static.Quest;
+
 namespace NexusForever.GameTable.Model
 {
     public class Quest2Entry
@@ -98,7 +100,7 @@ namespace NexusForever.GameTable.Model
         public uint LocalizedTextIdGiverSayDecline;
         public uint PeriodicQuestGroupId;
         public uint PeriodicQuestWeight;
-        public uint QuestRepeatPeriodEnum;
+        public QuestRepeatPeriod QuestRepeatPeriodEnum;
         public uint QuestContentFinderTypeEnum;
         public uint GroupSize;
     }

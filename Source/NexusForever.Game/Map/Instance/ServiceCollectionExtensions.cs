@@ -11,10 +11,18 @@ namespace NexusForever.Game.Map.Instance
             sc.AddTransient<ContentInstancedMap<IContentMapInstance>>();
             sc.AddTransient<ContentInstancedMap<IContentPvpMapInstance>>();
             sc.AddTransient<ResidenceInstancedMap>();
+            sc.AddTransient<TutorialInstancedMap>();
 
             sc.AddTransientFactory<IContentMapInstance, ContentMapInstance>();
             sc.AddTransientFactory<IContentPvpMapInstance, ContentPvpMapInstance>();
             sc.AddTransientFactory<IResidenceMapInstance, ResidenceMapInstance>();
+            sc.AddTransientFactory<ITutorialMapInstance, TutorialMapInstance>();
+
+            sc.AddSingleton<IInstancePortalManager, InstancePortalManager>();
+            
+            sc.AddSingleton<IFactoryInterface<IInstancePortal>, FactoryInterface<IInstancePortal>>();
+            sc.AddTransient<IInstancePortal, InstancePortal>();
+            sc.AddTransient<IInstancePortalEntrance, InstancePortalEntrance>();
         }
     }
 }

@@ -5,7 +5,7 @@
         /// <summary>
         /// Return <see cref="IMapLock"/> for supplied world id.
         /// </summary>
-        IMapLock GetMapLock<T>(uint worldId) where T : IMapLock;
+        T GetMapLock<T>(uint worldId) where T : IMapLock;
 
         /// <summary>
         /// Add <see cref="IMapLock"/> to collection.
