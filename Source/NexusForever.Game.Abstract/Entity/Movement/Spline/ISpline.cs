@@ -12,16 +12,31 @@ namespace NexusForever.Game.Abstract.Entity.Movement.Spline
         /// <summary>
         /// Returns if the spline has been finalised.
         /// </summary>
-        bool IsFinialised { get; }
+        bool IsFinalised { get; }
 
         List<ISplinePoint> Points { get; }
         ISplineType Type { get; }
         ISplineMode Mode { get; }
+
+        /// <summary>
+        /// Speed supplied by the caller, including -1 for playback using the template frame times.
+        /// </summary>
         float Speed { get; }
+
+        /// <summary>
+        /// Duration of one traversal in seconds, including point delays.
+        /// </summary>
+        float Duration { get; }
+
         SplineDirection Direction { get; }
 
         /// <summary>
-        /// Position on the spline.
+        /// Playback time in seconds, including the initial offset and completed cycles.
+        /// </summary>
+        double Elapsed { get; }
+
+        /// <summary>
+        /// Playback position in distance units, including time spent at delayed points.
         /// </summary>
         /// <remarks>
         /// Value will be between 0 and the total length of the spline.
@@ -29,7 +44,7 @@ namespace NexusForever.Game.Abstract.Entity.Movement.Spline
         float Position { get; }
 
         /// <summary>
-        /// Offset on the spline.
+        /// Progress in traversals before the spline mode applies wrapping or reversal.
         /// </summary>
         /// <remarks>
         /// Value will be between 0 and t max (usually 1).

@@ -16,7 +16,7 @@ namespace NexusForever.Game.Entity.Movement.Command.Position
         /// <summary>
         /// Returns if the command has been finalised.
         /// </summary>
-        public bool IsFinalised => spline?.IsFinialised ?? false;
+        public bool IsFinalised => spline?.IsFinalised ?? false;
 
         private ushort splineId;
 

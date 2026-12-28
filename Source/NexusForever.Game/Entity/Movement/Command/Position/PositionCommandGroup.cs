@@ -218,11 +218,21 @@ namespace NexusForever.Game.Entity.Movement.Command.Position
         }
 
         /// <summary>
-        /// NYI
+        /// Set the position along a sequence of splines.
         /// </summary>
-        public void SetPositionMultiSpline()
+        /// <remarks>
+        /// Point callbacks are supported for forward one-shot movement.
+        /// </remarks>
+        public void SetPositionMultiSpline(List<ushort> splineIds, SplineMode mode, float speed, MultiSplineFlags flags = MultiSplineFlags.None,
+            float takeoffLocationHeight = 0f, float landingLocationHeight = 0f, Action<SplineEvent> onEvent = null)
         {
-            throw new NotImplementedException();
+            var command = factory.Resolve<PositionMultiSplineCommand>();
+            command.Initialise(this, splineIds, mode, speed, flags, takeoffLocationHeight, landingLocationHeight, onEvent);
+
+            Finalise();
+
+            Command = command;
+            IsDirty = true;
         }
 
         /// <summary>

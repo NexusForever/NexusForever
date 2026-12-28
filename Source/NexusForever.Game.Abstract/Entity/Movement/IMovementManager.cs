@@ -124,9 +124,22 @@ namespace NexusForever.Game.Abstract.Entity.Movement
         void SetPositionSpline(ushort splineId, SplineMode mode, float speed, float offset);
 
         /// <summary>
-        /// Launch a new multi spline with supplied <see cref="SplineMode"/> and speed.
+        /// Set the position along a sequence of table splines.
         /// </summary>
-        void SetPositionMultiSpline(List<ushort> splineIds, SplineMode mode, float speed);
+        /// <remarks>
+        /// Point callbacks are supported for forward one-shot movement.
+        /// </remarks>
+        void SetPositionMultiSpline(List<ushort> splineIds, SplineMode mode, float speed, MultiSplineFlags flags = MultiSplineFlags.None,
+            float takeoffLocationHeight = 0f, float landingLocationHeight = 0f, Action<SplineEvent> onEvent = null);
+
+        /// <summary>
+        /// Launch a multispline with default velocity, movement, facing and state.
+        /// </summary>
+        /// <remarks>
+        /// Point callbacks are supported for forward one-shot movement.
+        /// </remarks>
+        void LaunchMultiSpline(List<ushort> splineIds, SplineMode mode, float speed, MultiSplineFlags flags = MultiSplineFlags.None,
+            float takeoffLocationHeight = 0f, float landingLocationHeight = 0f, Action<SplineEvent> onEvent = null);
 
         /// <summary>
         /// Launch a new projectile with the supplied flight time, gravity and position.

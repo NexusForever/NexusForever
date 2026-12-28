@@ -9,6 +9,7 @@ using NexusForever.Game;
 using NexusForever.Game.Abstract.Chat.Format;
 using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Abstract.Entity.Creature;
+using NexusForever.Game.Abstract.Entity.Movement.Spline;
 using NexusForever.Game.Abstract.Map.Instance;
 using NexusForever.Game.Abstract.Matching.Match;
 using NexusForever.Game.Abstract.Matching.Queue;
@@ -17,13 +18,11 @@ using NexusForever.Game.Abstract.Quest.Periodic;
 using NexusForever.Game.Achievement;
 using NexusForever.Game.Character;
 using NexusForever.Game.Cinematic;
-using NexusForever.Game.Combat;
 using NexusForever.Game.Customisation;
 using NexusForever.Game.Entity;
 using NexusForever.Game.Guild;
 using NexusForever.Game.Housing;
 using NexusForever.Game.Map;
-using NexusForever.Game.Map.Instance;
 using NexusForever.Game.Quest;
 using NexusForever.Game.RBAC;
 using NexusForever.Game.Reputation;
@@ -62,6 +61,7 @@ namespace NexusForever.WorldServer.Service
         private readonly IPeriodicQuestManager periodicQuestManager;
         private readonly IInstancePortalManager instancePortalManager;
         private readonly IExperienceCalculator experienceCalculator;
+        private readonly ISplineManager splineManager;
         private readonly IWorldManager worldManager;
 
         // TODO: this really should be split into multiple HostedServices
@@ -80,6 +80,7 @@ namespace NexusForever.WorldServer.Service
             IPeriodicQuestManager periodicQuestManager,
             IInstancePortalManager instancePortalManager,
             IExperienceCalculator experienceCalculator,
+            ISplineManager splineManager,
             IWorldManager worldManager)
         {
             this.log = log;
@@ -98,6 +99,7 @@ namespace NexusForever.WorldServer.Service
             this.periodicQuestManager  = periodicQuestManager;
             this.instancePortalManager = instancePortalManager;
             this.experienceCalculator  = experienceCalculator;
+            this.splineManager         = splineManager;
             this.worldManager          = worldManager;
         }
 
@@ -130,6 +132,7 @@ namespace NexusForever.WorldServer.Service
             creatureInfoManager.Initialise();
             experienceCalculator.Initialise();
             EntityCommandManager.Instance.Initialise();
+            splineManager.Initialise();
             EntityCacheManager.Instance.Initialise();
             FactionManager.Instance.Initialise();
 

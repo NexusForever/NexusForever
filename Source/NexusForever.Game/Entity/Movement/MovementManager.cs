@@ -430,11 +430,37 @@ namespace NexusForever.Game.Entity.Movement
         }
 
         /// <summary>
-        /// Launch a new multi spline with supplied <see cref="SplineMode"/> and speed.
+        /// Set the position along a sequence of table splines
         /// </summary>
-        public void SetPositionMultiSpline(List<ushort> splineIds, SplineMode mode, float speed)
+        /// <remarks>
+        /// Point callbacks are supported for forward one-shot movement.
+        /// </remarks>
+        public void SetPositionMultiSpline(List<ushort> splineIds, SplineMode mode, float speed, MultiSplineFlags flags = MultiSplineFlags.None,
+            float takeoffLocationHeight = 0f, float landingLocationHeight = 0f, Action<SplineEvent> onEvent = null)
         {
-            throw new NotImplementedException();
+            if (!ServerControl)
+                return;
+
+            positionCommandGroup.SetPositionMultiSpline(splineIds, mode, speed, flags, takeoffLocationHeight, landingLocationHeight, onEvent);
+        }
+
+        /// <summary>
+        /// Launch a multispline with default velocity, movement, facing and state.
+        /// </summary>
+        /// <remarks>
+        /// Point callbacks are supported for forward one-shot movement.
+        /// </remarks>
+        public void LaunchMultiSpline(List<ushort> splineIds, SplineMode mode, float speed, MultiSplineFlags flags = MultiSplineFlags.None,
+            float takeoffLocationHeight = 0f, float landingLocationHeight = 0f, Action<SplineEvent> onEvent = null)
+        {
+            if (!ServerControl)
+                return;
+
+            SetPositionMultiSpline(splineIds, mode, speed, flags, takeoffLocationHeight, landingLocationHeight, onEvent);
+            SetVelocityDefaults();
+            SetMoveDefaults(false);
+            SetRotationDefaults();
+            SetStateDefault();
         }
 
         /// <summary>

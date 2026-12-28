@@ -6,6 +6,7 @@ using NexusForever.Game.Abstract.Entity.Movement.Spline.Type;
 using NexusForever.Game.Entity.Movement.Spline.Mode;
 using NexusForever.Game.Entity.Movement.Spline.Template;
 using NexusForever.Game.Entity.Movement.Spline.Type;
+using NexusForever.Shared;
 
 namespace NexusForever.Game.Entity.Movement.Spline
 {
@@ -13,7 +14,12 @@ namespace NexusForever.Game.Entity.Movement.Spline
     {
         public static void AddGameEntityMovementSpline(this IServiceCollection sc)
         {
+            sc.AddSingleton<ISplineManager, SplineManager>();
+
             sc.AddTransient<ISplineTemplatePath, SplineTemplatePath>();
+            sc.AddTransient<ISplineTemplateMultiSpline, SplineTemplateMultiSpline>();
+            sc.AddSingleton<IFactory<ISplineTemplateTbl>, Factory<ISplineTemplateTbl>>();
+            sc.AddSingleton<IFactory<ISpline>, Factory<ISpline>>();
             sc.AddTransient<ISplineTemplateTbl, SplineTemplateTbl>();
             sc.AddTransient<ISpline, Spline>();
 

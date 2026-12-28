@@ -1,3 +1,5 @@
+using NexusForever.Game.Static.Entity.Movement.Spline;
+
 namespace NexusForever.GameTable.Model
 {
     public class Spline2NodeEntry
@@ -12,7 +14,7 @@ namespace NexusForever.GameTable.Model
         public float Facing1;
         public float Facing2;
         public float Facing3;
-        public uint EventId;
+        public SplineEvent EventId;
         public float FrameTime;
         public float Delay;
         public float Fovy;

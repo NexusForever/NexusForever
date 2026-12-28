@@ -12,31 +12,48 @@ namespace NexusForever.Game.Entity.Movement.Spline
         /// <summary>
         /// Returns if the spline has been finalised.
         /// </summary>
-        public bool IsFinialised { get; private set; }
+        public bool IsFinalised { get; private set; }
 
-        public List<ISplinePoint> Points { get; } = new();
+        public List<ISplinePoint> Points { get; } = [];
         public ISplineType Type { get; private set; }
         public ISplineMode Mode { get; private set; }
+
+        /// <summary>
+        /// Speed supplied by the caller, including -1 for playback using the template frame times.
+        /// </summary>
         public float Speed { get; private set; }
+
+        /// <summary>
+        /// Duration of one traversal in seconds, including point delays.
+        /// </summary>
+        public float Duration { get; private set; }
+
+        private float inverseDuration;
+
         public SplineDirection Direction { get; private set; }
 
         /// <summary>
-        /// Position on the spline.
+        /// Playback time in seconds, including the initial offset and completed cycles.
+        /// </summary>
+        public double Elapsed { get; private set; }
+
+        /// <summary>
+        /// Playback position in distance units, including time spent at delayed points.
         /// </summary>
         /// <remarks>
         /// Value will be between 0 and the total length of the spline.
         /// </remarks>
-        public float Position { get; private set; }
+        public float Position => (float)(Elapsed * playbackSpeed);
 
         /// <summary>
-        /// Offset on the spline.
+        /// Progress in traversals before the spline mode applies wrapping or reversal.
         /// </summary>
         /// <remarks>
         /// Value will be between 0 and t max (usually 1).
         /// </remarks>
-        public float Offset => Position / (Type.Length + (Type.DelayLength * Speed));
+        public float Offset => (float)(Elapsed / Duration);
 
-        public float Unknown30 { get; private set; }
+        private float playbackSpeed;
 
         private Vector3? formation;
 
@@ -60,11 +77,36 @@ namespace NexusForever.Game.Entity.Movement.Spline
         /// </summary>
         public void Initialise(ISplineTemplate template, SplineMode mode, float speed, float offset)
         {
-            if (speed < float.Epsilon)
-                throw new ArgumentOutOfRangeException();
+            // speed less than 0 is special and only allows -1
+            if (speed != -1f && (!float.IsFinite(speed) || speed <= 0f))
+                throw new ArgumentOutOfRangeException(nameof(speed));
+
+            InitialiseCurve(template, mode);
 
             Speed = speed;
 
+            float travelTime;
+            if (speed == -1f)
+            {
+                travelTime    = Points[^2].FrameTime;
+                playbackSpeed = Type.Length / travelTime;
+            }
+            else
+            {
+                travelTime    = Type.Length / speed;
+                playbackSpeed = speed;
+            }
+
+            Duration        = travelTime + Type.DelayLength;
+            inverseDuration = 1f / Duration;
+
+            Elapsed = (double)offset * Duration;
+
+            CalculateOffsets(travelTime);
+        }
+
+        private void InitialiseCurve(ISplineTemplate template, SplineMode mode)
+        {
             for (int i = 0; i < template.Points.Count; i++)
             {
                 Points.Add(new SplinePoint
@@ -80,9 +122,6 @@ namespace NexusForever.Game.Entity.Movement.Spline
             Mode = splineModeFactory.Create(mode);
 
             CalculateFrameTimes();
-            CalculateOffsets();
-
-            Position = offset * (Type.Length + Type.DelayLength * Speed);
         }
 
         /// <summary>
@@ -105,19 +144,16 @@ namespace NexusForever.Game.Entity.Movement.Spline
         /// <remarks>
         /// This is based on client code, blame Rawaho if these calculations are wrong :)
         /// </remarks>
-        private void CalculateOffsets()
+        private void CalculateOffsets(float travelTime)
         {
-            float v12 = Type.Length / Speed;
-            float v12WithDelay = v12 + Type.DelayLength;
-            float v14 = v12 / Points[^2].FrameTime;
-            float v15 = 1f / v12WithDelay;
+            float frameTimeScale = travelTime / Points[^2].FrameTime;
             float totalDelay = 0f;
 
             for (int i = 1; i < Points.Count - 2; i++)
             {
                 ISplinePoint point = Points[i];
 
-                point.Offsets.Add(Math.Clamp(((point.FrameTime * v14) + totalDelay) * v15, 0.0f, 1.0f));
+                point.Offsets.Add(Math.Clamp(((point.FrameTime * frameTimeScale) + totalDelay) * inverseDuration, 0.0f, 1.0f));
 
                 float delay = point.TemplatePoint.Delay ?? 0.0f;
                 totalDelay += delay;
@@ -127,8 +163,8 @@ namespace NexusForever.Game.Entity.Movement.Spline
                 {
                     ISplinePoint point2 = Points[i + 1];
 
-                    float v23 = (delay * v15) + point.Offsets[0];
-                    float v25 = ((point2.FrameTime * v14) + totalDelay) * v15;
+                    float v23 = (delay * inverseDuration) + point.Offsets[0];
+                    float v25 = ((point2.FrameTime * frameTimeScale) + totalDelay) * inverseDuration;
                     float v28 = point2.Lengths[0].Distance - point.Lengths[0].Distance;
                     float v29 = v28 <= 0.0000099999997f ? 0.0f : (v25 - v23) / v28;
 
@@ -141,9 +177,6 @@ namespace NexusForever.Game.Entity.Movement.Spline
             }
 
             Points[^2].Offsets.Add(1.0f);
-
-            // not really sure what this is... but it's used in the calculation of t
-            Unknown30 = v15;
         }
 
         /// <summary>
@@ -151,15 +184,14 @@ namespace NexusForever.Game.Entity.Movement.Spline
         /// </summary>
         public void Update(double lastTick)
         {
-            if (IsFinialised)
+            if (IsFinalised)
                 return;
 
-            float delta = (float)(lastTick * Speed);
-            Position += delta;
+            Elapsed += lastTick;
 
             ISplineModeInterpolatedOffset result = Mode.GetInterpolatedOffset(Offset);
-            IsFinialised = result.Finalised;
-            Direction    = result.Direction;
+            IsFinalised = result.Finalised;
+            Direction   = result.Direction;
         }
 
         /// <summary>
@@ -204,10 +236,14 @@ namespace NexusForever.Game.Entity.Movement.Spline
 
             float v25 = 0f;
             if (point2 == Points[^2] && index2 == point2.Offsets.Count - 1)
-                v25 = point2.Lengths[index2].Delay * Unknown30;
+                v25 = point2.Lengths[index2].Delay * inverseDuration;
 
-            float v26 = (point.Lengths[index].Delay * Unknown30) + point.Offsets[index];
-            float v54 = (offset - v26) * (1.0f / (point2.Offsets[index2] - v25 - v26));
+            float v26 = (point.Lengths[index].Delay * inverseDuration) + point.Offsets[index];
+            float span = point2.Offsets[index2] - v25 - v26;
+            if (span <= 0f)
+                return offset >= point2.Offsets[index2] - v25 ? 1f : 0f;
+
+            float v54 = (offset - v26) * (1.0f / span);
 
             return (tLength * Math.Clamp(v54, 0.0f, 1.0f)) + point.Lengths[index].T;
         }
@@ -245,12 +281,10 @@ namespace NexusForever.Game.Entity.Movement.Spline
             float t = CalculateT(result.Offset, point, index, point2, index2);
             Vector3 rotation = Type.GetInterpolatedRotation(point, Points[point.Index + 1], t);
 
-            Vector3 vector = Vector3.Normalize(rotation);
-            if (Direction == SplineDirection.Backward)
-                vector = -vector;
+            if (result.Direction == SplineDirection.Backward)
+                rotation = -rotation;
 
-            float yaw = (float)Math.Atan2(-vector.X, -vector.Z);
-            return new Vector3(yaw, 0.0f, 0.0f);
+            return new Vector3((float)Math.Atan2(-rotation.X, -rotation.Z), 0.0f, 0.0f);
         }
     }
 }

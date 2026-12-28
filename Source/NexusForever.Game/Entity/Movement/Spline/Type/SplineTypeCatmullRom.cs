@@ -115,6 +115,10 @@ namespace NexusForever.Game.Entity.Movement.Spline.Type
                     Vector3 v4 = v6 * v6;
 
                     float vectorSum = v4.X + v4.Y + v4.Z;
+                    // an exact reversal at a join has a zero tangent.
+                    if (vectorSum == 0f)
+                        continue;
+
                     float v5 = MathF.ReciprocalSqrtEstimate(vectorSum);
                     float v2 = MathF.Max((3f - vectorSum * v5 * v5) * 0.5f * v5, 0f);
 

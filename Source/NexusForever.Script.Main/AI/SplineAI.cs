@@ -27,8 +27,8 @@ namespace NexusForever.Script.Main.AI
             if (owner.Spline == null)
                 return;
 
-            // TODO: Rawaho, handle negative spline speed and additional modes...
-            if (owner.Spline.Mode > SplineMode.CyclicReverse || owner.Spline.Speed == -1)
+            // TODO: Rawaho, handle additional modes...
+            if (owner.Spline.Mode > SplineMode.CyclicReverse)
                 return;
 
             owner.MovementManager.SetMode(ModeType.Walk);
