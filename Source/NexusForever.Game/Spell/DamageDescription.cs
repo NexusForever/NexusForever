@@ -41,7 +41,12 @@ namespace NexusForever.Game.Spell
                     Absorption   = MultiHit.AbsorbedAmount,
                     Shield       = MultiHit.ShieldAbsorbAmount,
                     Overkill     = MultiHit.OverkillAmount,
-                    CombatResult = MultiHit.CombatResult == CombatResult.Critical ? AdditionalCombatResult.Critical : AdditionalCombatResult.Hit
+                    CombatResult = MultiHit.CombatResult switch
+                    {
+                        CombatResult.Avoid    => AdditionalCombatResult.Avoid,
+                        CombatResult.Critical => AdditionalCombatResult.Critical,
+                        _                     => AdditionalCombatResult.Hit
+                    }
                 });
             }
 

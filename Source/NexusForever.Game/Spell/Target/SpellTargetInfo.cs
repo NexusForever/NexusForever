@@ -94,7 +94,7 @@ namespace NexusForever.Game.Spell.Target
                 Ndx           = Index,
                 TargetFlags   = Flags,
                 InstanceCount = 1,
-                CombatResult  = CombatResult.Hit
+                CombatResult  = effects.Values.FirstOrDefault(e => e.Damage != null)?.Damage.CombatResult ?? CombatResult.Hit
             };
 
             foreach (ISpellTargetEffectInfo targetEffectInfo in effects.Values)
