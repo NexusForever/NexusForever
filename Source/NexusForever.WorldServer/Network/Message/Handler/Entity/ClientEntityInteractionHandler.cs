@@ -61,15 +61,19 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Entity
                 case InteractionType.Mail: // "MailboxActivate"
                     var mailboxEntity = session.Player.Map.GetEntity<IMailboxEntity>(entityInteraction.UnitId);
                     break;
+                case InteractionType.FlightPathSettler:
+                case InteractionType.FlightPathNew:
+                case InteractionType.FlightPath: // "InvokeTaxiWindow"
+                    // talking to a taxi kiosk discovers its node, the client opens the taxi window itself
+                    if (entity != null)
+                        session.Player.TaxiManager.DiscoverTaxiNode(entity);
+                    break;
                 case InteractionType.HousingGuildBroker: // "HousingGuildNeighborhoodBrokerOpen"
                 case InteractionType.ConvertItem:
                 case InteractionType.ConvertRep: // "ResourceConversionOpen"
                 case InteractionType.Trainer: // "ToggleAbilitiesWindow"
                 case InteractionType.TradeskillTrainer: // "InvokeTradeskillTrainerWindow"
                 case InteractionType.Shuttle: // "InvokeShuttlePrompt"
-                case InteractionType.FlightPathSettler:
-                case InteractionType.FlightPathNew:
-                case InteractionType.FlightPath: // "InvokeTaxiWindow"
                 case InteractionType.Mannequin: // "MannequinWindowOpen"
                 case InteractionType.Bank: // "ShowBank"
                 case InteractionType.SharedRealmBank: // "ShowRealmBank"

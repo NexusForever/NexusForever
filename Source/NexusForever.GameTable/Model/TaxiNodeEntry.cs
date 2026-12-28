@@ -1,13 +1,16 @@
+using NexusForever.Game.Static.Entity;
+using NexusForever.Game.Static.Entity.Taxi;
+
 namespace NexusForever.GameTable.Model
 {
     public class TaxiNodeEntry
     {
         public uint Id;
         public uint LocalizedTextId;
-        public uint TaxiNodeTypeEnum;
-        public uint Flags;
-        public uint FlightPathTypeEnum;
-        public uint TaxiNodeFactionEnum;
+        public TaxiNodeType TaxiNodeTypeEnum;
+        public TaxiNodeFlags Flags;
+        public FlightPathType FlightPathTypeEnum;
+        public TaxiNodeFaction TaxiNodeFactionEnum;
         public uint WorldLocation2Id;
         public uint ContentTier;
         public uint AutoUnlockLevel;

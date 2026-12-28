@@ -1,11 +1,13 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Entity.Creature;
+using NexusForever.Game.Abstract.Entity.Taxi;
 using NexusForever.Game.Abstract.Entity.Trigger;
 using NexusForever.Game.Abstract.Guild;
 using NexusForever.Game.Entity.Creature;
 using NexusForever.Game.Entity.Movement;
 using NexusForever.Game.Entity.Stat;
+using NexusForever.Game.Entity.Taxi;
 using NexusForever.Game.Entity.Trigger;
 using NexusForever.Game.Guild;
 using NexusForever.Shared;
@@ -73,6 +75,10 @@ namespace NexusForever.Game.Entity
             sc.AddTransientFactory<ICreatureInfo, CreatureInfo>();
             sc.AddTransientFactory<ICreatureInfoProperty, CreatureInfoProperty>();
             sc.AddTransientFactory<ICreatureInfoStat, CreatureInfoStat>();
+
+            sc.AddTransient<ITaxiManager, TaxiManager>();
+            sc.AddTransientFactory<ITaxiFlightPath, TaxiFlightPath>();
+            sc.AddTransientFactory<ITaxiFlightPathLeg, TaxiFlightPathLeg>();
 
             sc.AddTransient<ICurrencyManager, CurrencyManager>();
             sc.AddTransient<IResurrectionManager, ResurrectionManager>();

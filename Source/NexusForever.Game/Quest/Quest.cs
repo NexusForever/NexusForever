@@ -137,7 +137,7 @@ namespace NexusForever.Game.Quest
         {
             player = owner;
             Info   = info;
-            State  = (QuestState)model.State;
+            state  = (QuestState)model.State;
             flags  = (QuestStateFlags)model.Flags;
             timer  = model.Timer;
             reset  = model.Reset;
