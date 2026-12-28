@@ -6,8 +6,9 @@ namespace NexusForever.Game.Loot.Generate.Condition
 {
     public sealed class QuestNotCompleteLootGenerationCondition : ILootGenerationCondition
     {
-        public bool Meets(IPlayer player, uint condition) =>
-            condition is > 0u and <= ushort.MaxValue &&
-            player.QuestManager.GetQuestState((ushort)condition) != QuestState.Completed;
+        public bool Meets(IPlayer player, uint condition)
+        {
+            return player.QuestManager.GetQuestState((ushort)condition) != QuestState.Completed;
+        }
     }
 }
