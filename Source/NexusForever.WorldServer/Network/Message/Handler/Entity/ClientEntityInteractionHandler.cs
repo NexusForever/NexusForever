@@ -65,8 +65,8 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Entity
                 case InteractionType.FlightPathNew:
                 case InteractionType.FlightPath: // "InvokeTaxiWindow"
                     // talking to a taxi kiosk discovers its node, the client opens the taxi window itself
-                    if (entity?.CreatureInfo.Entry?.TaxiNodeId is uint taxiNodeId and not 0u)
-                        session.Player.TaxiManager.DiscoverTaxiNode(taxiNodeId);
+                    if (entity != null)
+                        session.Player.TaxiManager.DiscoverTaxiNode(entity);
                     break;
                 case InteractionType.HousingGuildBroker: // "HousingGuildNeighborhoodBrokerOpen"
                 case InteractionType.ConvertItem:

@@ -13,6 +13,7 @@ using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Entity.Creature;
 using NexusForever.Game.Abstract.Entity.Movement;
 using NexusForever.Game.Abstract.Entity.Stat;
+using NexusForever.Game.Abstract.Entity.Taxi;
 using NexusForever.Game.Abstract.Guild;
 using NexusForever.Game.Abstract.Housing;
 using NexusForever.Game.Abstract.Map;
@@ -299,7 +300,8 @@ namespace NexusForever.Game.Entity
             IResidenceManager residenceManager,
             IActionBarManager actionBarManager,
             ITriggerVolumeBoundManager triggerVolumeBoundManager,
-            IPlayerInstancePortalManager instancePortalManager)
+            IPlayerInstancePortalManager instancePortalManager,
+            ITaxiManager taxiManager)
             : base(movementManager, entitySummonFactory, statUpdateManager, spellFactory, experienceCalculator)
         {
             this.messagePublisher     = messagePublisher;
@@ -322,6 +324,7 @@ namespace NexusForever.Game.Entity
             ActionBarManager          = actionBarManager;
             TriggerVolumeBoundManager = triggerVolumeBoundManager;
             InstancePortalManager     = instancePortalManager;
+            TaxiManager               = taxiManager;
         }
 
         #endregion
@@ -385,7 +388,7 @@ namespace NexusForever.Game.Entity
             PetCustomisationManager = new PetCustomisationManager(this, model);
             KeybindingManager       = new CharacterKeybindingManager(this, model);
             DatacubeManager         = new DatacubeManager(this, model);
-            TaxiManager             = new TaxiManager(this, model);
+            TaxiManager.Initialise(this, model);
             MailManager             = new MailManager(this, model);
             ZoneMapManager          = new ZoneMapManager(this, model);
             QuestManager.Initialise(this, model);
@@ -857,6 +860,7 @@ namespace NexusForever.Game.Entity
 
             TriggerVolumeBoundManager.OnRemoveFromMap();
             InstancePortalManager.OnRemoveFromMap();
+            TaxiManager.OnRemoveFromMap();
         }
 
         /// <summary>
@@ -887,7 +891,12 @@ namespace NexusForever.Game.Entity
             base.AddVisible(entity);
 
             if (entity is IWorldEntity worldEntity)
+            {
                 Session.EnqueueMessageEncrypted(worldEntity.BuildCreatePacket(IsLoading));
+
+                if (worldEntity.CreatureInfo?.Entry?.TaxiNodeId is > 0)
+                    TaxiManager.AddVisible(worldEntity);
+            }
 
             if (entity is IPlayer playerEntity)
                 Session.EnqueueMessageEncrypted(new ServerSetUnitPathType
@@ -928,8 +937,10 @@ namespace NexusForever.Game.Entity
             if (entity is IInstancePortalEntity instancePortalEntity)
                 InstancePortalManager.RemoveVisible(instancePortalEntity);
 
-            if (entity is IWorldEntity && entity != this)
+            if (entity is IWorldEntity worldEntity && entity != this)
             {
+                TaxiManager.RemoveVisible(worldEntity);
+
                 Session.EnqueueMessageEncrypted(new ServerEntityDestroy
                 {
                     Guid     = entity.Guid,

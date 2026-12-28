@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using NexusForever.Network.Message;
+﻿using NexusForever.Network.Message;
 
 namespace NexusForever.Network.World.Message.Model
 {
@@ -17,7 +16,7 @@ namespace NexusForever.Network.World.Message.Model
         public void Read(GamePacketReader reader)
         {
             uint count = reader.ReadUInt();
-            for (uint i = 0u; i < count && reader.BytesRemaining >= 4u; i++)
+            for (uint i = 0u; i < count; i++)
                 Route.Add(reader.ReadUInt());
         }
     }
