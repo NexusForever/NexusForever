@@ -144,7 +144,12 @@ namespace NexusForever.Game.Combat
             uint missingHealth = target.MaxHealth - Math.Min(target.Health, target.MaxHealth);
             uint missingShield = target.MaxShieldCapacity - Math.Min(target.Shield, target.MaxShieldCapacity);
 
-            CalculateHealHit(damageDescription, heal, missingHealth, missingShield, spell, target, entry);
+            // Heals follow the same rules as damage but can't be deflected.
+            Spell4HitResultFlags hitResultFlags = spell.Parameters.SpellInfo.BaseInfo.HitResult?.Flags ?? Spell4HitResultFlags.None;
+            hitResultFlags |= Spell4HitResultFlags.NoDeflect;
+
+            damageDescription.CombatResult = CalculateCombatResult(hitResultFlags, spell.Caster, target);
+            CalculateHealHit(damageDescription, heal, missingHealth, missingShield, spell.Caster, target, entry);
 
             if (CalculateMultiHit(entry, spell.Caster))
             {
@@ -160,7 +165,8 @@ namespace NexusForever.Game.Combat
                     missingShield -= damageDescription.HealToShieldAmount;
                 }
 
-                CalculateHealHit(multiHit, multiHitHeal, missingHealth, missingShield, spell, target, entry);
+                multiHit.CombatResult = CalculateMultiHitCombatResult(hitResultFlags, spell.Caster, target);
+                CalculateHealHit(multiHit, multiHitHeal, missingHealth, missingShield, spell.Caster, target, entry);
                 damageDescription.MultiHit = multiHit;
             }
 
@@ -170,18 +176,13 @@ namespace NexusForever.Game.Combat
         /// <summary>
         /// Apply crit, the healing multiplier of the target and variance to a heal and store the result in the supplied <see cref="IDamageDescription"/>.
         /// </summary>
-        private void CalculateHealHit(IDamageDescription description, float heal, uint missingHealth, uint missingShield, ISpell spell, IUnitEntity target, Spell4EffectsEntry entry)
+        private void CalculateHealHit(IDamageDescription description, float heal, uint missingHealth, uint missingShield, IUnitEntity caster, IUnitEntity target, Spell4EffectsEntry entry)
         {
             // The client expects this damage type for the result of a heal, not Heal or HealShields.
-            description.DamageType   = DamageType.Physical;
-            description.CombatResult = CombatResult.Hit;
+            description.DamageType = DamageType.Physical;
 
-            Spell4HitResultFlags hitResultFlags = spell.Parameters.SpellInfo.BaseInfo.HitResult?.Flags ?? Spell4HitResultFlags.None;
-            if (IsCrit(hitResultFlags, spell.Caster))
-            {
-                description.CombatResult = CombatResult.Critical;
-                heal *= GetRatingPercentMod(Property.RatingCritSeverityIncrease, spell.Caster);
-            }
+            if (description.CombatResult == CombatResult.Critical)
+                heal *= GetRatingPercentMod(Property.RatingCritSeverityIncrease, caster);
 
             description.RawDamage = (uint)MathF.Max(1f, heal);
 
@@ -546,21 +547,6 @@ namespace NexusForever.Game.Combat
             // TODO: Add in Crit Deflect calculations
 
             float critRate = GetRatingPercentMod(Property.RatingCritChanceIncrease, attacker);
-            return critRate > 0f && IsSuccessfulChance(critRate);
-        }
-
-        /// <summary>
-        /// Returns whether a heal of the <see cref="IUnitEntity"/> is a crit.
-        /// </summary>
-        private bool IsCrit(Spell4HitResultFlags hitResultFlags, IUnitEntity caster)
-        {
-            if ((hitResultFlags & (Spell4HitResultFlags.NoCrit | Spell4HitResultFlags.ForceHit)) != 0)
-                return false;
-
-            if ((hitResultFlags & Spell4HitResultFlags.ForceCritical) != 0)
-                return true;
-
-            float critRate = GetRatingPercentMod(Property.RatingCritChanceIncrease, caster);
             return critRate > 0f && IsSuccessfulChance(critRate);
         }
 
