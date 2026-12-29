@@ -54,6 +54,14 @@ namespace NexusForever.Game.Spell.Target
         }
 
         /// <summary>
+        /// Update the guid of the target after it was added to another map.
+        /// </summary>
+        public void UpdateGuid(uint guid)
+        {
+            Guid = guid;
+        }
+
+        /// <summary>
         /// Invoked each world tick with the delta since the previous tick occurred.
         /// </summary>
         /// <remarks>
@@ -94,7 +102,7 @@ namespace NexusForever.Game.Spell.Target
                 Ndx           = Index,
                 TargetFlags   = Flags,
                 InstanceCount = 1,
-                CombatResult  = CombatResult.Hit
+                CombatResult  = effects.Values.FirstOrDefault(e => e.Damage != null)?.Damage.CombatResult ?? CombatResult.Hit
             };
 
             foreach (ISpellTargetEffectInfo targetEffectInfo in effects.Values)

@@ -1,5 +1,6 @@
 using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Abstract.Spell.Modification;
 using NexusForever.Game.Abstract.Spell.Proc;
 using NexusForever.Game.Combat.CrowdControl;
 using NexusForever.Game.Static.Entity;
@@ -31,6 +32,7 @@ namespace NexusForever.Game.Abstract.Entity
 
         public IThreatManager ThreatManager { get; }
         public IProcManager ProcManager { get; }
+        public ISpellModificationManager SpellModificationManager { get; }
         public ICrowdControlManager CrowdControlManager { get; }
 
         /// <summary>
@@ -42,6 +44,21 @@ namespace NexusForever.Game.Abstract.Entity
         /// Remove a <see cref="Property"/> modifier by a Spell that is currently affecting this <see cref="IUnitEntity"/>.
         /// </summary>
         void RemoveSpellProperty(Property property, uint spell4Id);
+
+        /// <summary>
+        /// Add a multiplier for the healing this <see cref="IUnitEntity"/> receives from the supplied caster.
+        /// </summary>
+        void AddPersonalHealingModifier(uint effectId, uint casterGuid, float multiplier);
+
+        /// <summary>
+        /// Remove the personal healing multiplier that was added by the supplied spell effect.
+        /// </summary>
+        void RemovePersonalHealingModifier(uint effectId);
+
+        /// <summary>
+        /// Returns the multiplier for the healing this <see cref="IUnitEntity"/> receives from the supplied caster.
+        /// </summary>
+        float GetPersonalHealingMultiplier(uint casterGuid);
 
         /// Checks if this <see cref="IUnitEntity"/> is currently casting a spell.
         /// </summary>
@@ -67,6 +84,11 @@ namespace NexusForever.Game.Abstract.Entity
         /// Return <see cref="ISpell"/> with the supplied base spell id.
         /// </summary>
         ISpell GetSpellByBaseSpellId(uint baseSpellId);
+
+        /// <summary>
+        /// Return a collection of <see cref="ISpell"/> with the supplied base spell id.
+        /// </summary>
+        IEnumerable<ISpell> GetSpellsByBaseSpellId(uint baseSpellId);
 
         /// <summary>
         /// Return a collection of <see cref="ISpell"/> that are part of the supplied spell group id.
@@ -147,6 +169,16 @@ namespace NexusForever.Game.Abstract.Entity
         /// Deal damage to this <see cref="IUnitEntity"/> from the supplied <see cref="IUnitEntity"/>.
         /// </summary>
         void TakeDamage(IUnitEntity attacker, IDamageDescription damageDescription);
+
+        /// <summary>
+        /// Restore health of this <see cref="IUnitEntity"/> from the supplied <see cref="IUnitEntity"/>.
+        /// </summary>
+        void TakeHeal(IUnitEntity healer, IDamageDescription healDescription);
+
+        /// <summary>
+        /// Restore shield of this <see cref="IUnitEntity"/> from the supplied <see cref="IUnitEntity"/>.
+        /// </summary>
+        void TakeShieldHeal(IUnitEntity healer, IDamageDescription healDescription);
 
         /// <summary>
         /// Modify the health of this <see cref="IUnitEntity"/> by the supplied amount.

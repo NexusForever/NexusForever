@@ -25,6 +25,7 @@ namespace NexusForever.Game.Entity
         public Quality Quality => (Quality)Entry.ItemQualityId;
 
         public float ItemPower { get; private set; }
+        public float SpellBudget { get; private set; }
         public ImmutableDictionary<Property, float> Properties { get; private set; }
 
         private CurrencyType[] vendorBuyCurrency = new CurrencyType[2];
@@ -66,7 +67,8 @@ namespace NexusForever.Game.Entity
         /// </remarks>
         private void CalculateProperties()
         {
-            ItemPower = CalculateItemPower();
+            ItemPower   = CalculateItemPower();
+            SpellBudget = CalculatePower(GetRuneFormulaEntry());
 
             var builder = new ItemInfoPropertyBuilder();
             if (BudgetEntry != null && StatEntry != null)
@@ -85,22 +87,11 @@ namespace NexusForever.Game.Entity
         /// </remarks>
         private float CalculateItemPower()
         {
-            float Calculate(GameFormulaEntry formulaEntry)
-            {
-                float relativePowerLevel = Entry.PowerLevel - formulaEntry.Dataint0;
-                return (MathF.Pow(MathF.E, formulaEntry.Datafloat01 * relativePowerLevel) * formulaEntry.Datafloat0) + (MathF.Pow(relativePowerLevel, formulaEntry.Datafloat03) * formulaEntry.Datafloat02);
-            }
-
             GameFormulaEntry formulaEntry;
             if (FamilyEntry.Id == 33u)
             {
                 // runes
-                formulaEntry = Entry.PowerLevel switch
-                {
-                    < 50u  => GameTableManager.Instance.GameFormula.GetEntry(991),
-                    < 130u => GameTableManager.Instance.GameFormula.GetEntry(65),
-                    _      => GameTableManager.Instance.GameFormula.GetEntry(253)
-                };
+                formulaEntry = GetRuneFormulaEntry();
             }
             else
             {
@@ -112,7 +103,26 @@ namespace NexusForever.Game.Entity
                 };
             }
 
-            return Calculate(formulaEntry) * (SlotEntry?.ArmorModifier ?? 1f);
+            return CalculatePower(formulaEntry) * (SlotEntry?.ArmorModifier ?? 1f);
+        }
+
+        /// <summary>
+        /// Return the formula for the power of runes and of spells cast from an item.
+        /// </summary>
+        private GameFormulaEntry GetRuneFormulaEntry()
+        {
+            return Entry.PowerLevel switch
+            {
+                < 50u  => GameTableManager.Instance.GameFormula.GetEntry(991),
+                < 130u => GameTableManager.Instance.GameFormula.GetEntry(65),
+                _      => GameTableManager.Instance.GameFormula.GetEntry(253)
+            };
+        }
+
+        private float CalculatePower(GameFormulaEntry formulaEntry)
+        {
+            float relativePowerLevel = Entry.PowerLevel - formulaEntry.Dataint0;
+            return (MathF.Pow(MathF.E, formulaEntry.Datafloat01 * relativePowerLevel) * formulaEntry.Datafloat0) + (MathF.Pow(relativePowerLevel, formulaEntry.Datafloat03) * formulaEntry.Datafloat02);
         }
 
         /// <summary>

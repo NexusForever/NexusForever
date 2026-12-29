@@ -44,7 +44,8 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Item
                 PrimaryTargetId         = itemUse.TargetUnitId,
                 TargetPosition          = itemUse.Position,
                 ClientSpellCastUniqueId = itemUse.ClientSpellCastUniqueId,
-                ConsumeItemGuid         = item.Guid
+                ConsumeItemGuid         = item.Guid,
+                ItemInfo                = item.Info
             });
         }
     }

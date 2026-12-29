@@ -118,5 +118,20 @@ namespace NexusForever.Game.Spell.Target
         {
             return spellTargetInfo.Values;
         }
+
+        /// <summary>
+        /// Update the guid of the caster after it was added to another map and remove every other target.
+        /// </summary>
+        public void UpdateCasterGuid(uint previousGuid, uint guid)
+        {
+            ISpellTargetInfo targetInfo = GetSpellTargetInfo(previousGuid);
+            spellTargetInfo.Clear();
+
+            if (targetInfo == null)
+                return;
+
+            targetInfo.UpdateGuid(guid);
+            spellTargetInfo.Add(guid, targetInfo);
+        }
     }
 }

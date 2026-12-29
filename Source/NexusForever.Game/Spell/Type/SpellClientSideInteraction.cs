@@ -44,7 +44,7 @@ namespace NexusForever.Game.Spell.Type
             if (!base.Cast())
                 return false;
 
-            double castTime = Parameters.CastTimeOverride > 0 ? Parameters.CastTimeOverride / 1000d : Parameters.SpellInfo.Entry.CastTime / 1000d;
+            double castTime = Parameters.CastTimeOverride > 0 ? Parameters.CastTimeOverride / 1000d : Entry.CastTime / 1000d;
             if (Parameters.SpellInfo.BaseInfo.Entry.CastMethod != CastMethod.ClientSideInteraction)
                 events.EnqueueEvent(new SpellEvent(castTime, SucceedClientInteraction));
 

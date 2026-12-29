@@ -1,12 +1,14 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Abstract.Spell.Event;
+using NexusForever.Game.Abstract.Spell.Modification;
 using NexusForever.Game.Abstract.Spell.Proc;
 using NexusForever.Game.Abstract.Spell.Target;
 using NexusForever.Game.Spell.Effect;
 using NexusForever.Game.Spell.Event;
 using NexusForever.Game.Spell.Execute;
 using NexusForever.Game.Spell.Info;
+using NexusForever.Game.Spell.Modification;
 using NexusForever.Game.Spell.Proc;
 using NexusForever.Game.Spell.Target;
 using NexusForever.Game.Spell.Type;
@@ -41,6 +43,8 @@ namespace NexusForever.Game.Spell
             sc.AddKeyedTransient<ISpell, SpellMultiphase>(CastMethod.Multiphase);
             sc.AddKeyedTransient<ISpell, SpellTransactional>(CastMethod.Transactional);
             sc.AddKeyedTransient<ISpell, SpellAura>(CastMethod.Aura);
+
+            sc.AddTransient<ISpellModificationManager, SpellModificationManager>();
 
             sc.AddTransient<IProcManager,  ProcManager>();
             sc.AddTransientFactory<IProcInfo, ProcInfo>();
