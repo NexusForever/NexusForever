@@ -4,6 +4,7 @@ using NexusForever.Game.Abstract.Spell;
 using NexusForever.Game.Static.Spell;
 using NexusForever.Network.Message;
 using NexusForever.Network.World.Message.Model.Abilities;
+using NexusForever.Network.World.Message.Static;
 
 namespace NexusForever.WorldServer.Network.Message.Handler.Spell
 {
@@ -34,24 +35,37 @@ namespace NexusForever.WorldServer.Network.Message.Handler.Spell
             foreach (ClientRequestActionSetChanges.ActionTier actionTier in requestActionSetChanges.ActionTiers)
                 session.Player.SpellManager.UpdateSpell(actionTier.Action, actionTier.Tier, requestActionSetChanges.ActionSetIndex);
 
-            session.EnqueueMessageEncrypted(actionSet.BuildServerActionSet());
-            if (requestActionSetChanges.ActionTiers.Count > 0)
-                session.Player.SpellManager.SendServerAbilityPoints();
-
             // only new AMP can be added with this packet, filter out existing ones
             List<ushort> newAmps = requestActionSetChanges.Amps
                 .Except(actionSet.Amps
                     .Select(a => (ushort)a.Entry.Id))
                 .ToList();
 
+            // the AMP selection is validated before anything goes out, so a refused one is never
+            // answered with Result Ok. The reply below is the same ServerActionSet either way,
+            // carrying the spec's full slot list, and only its Result differs.
+            LimitedActionSetResult result = LimitedActionSetResult.Ok;
             if (newAmps.Count > 0)
+                result = session.Player.SpellManager.ValidateAmps(requestActionSetChanges.ActionSetIndex, newAmps);
+
+            bool ampsAccepted = newAmps.Count > 0 && result == LimitedActionSetResult.Ok;
+            if (ampsAccepted)
             {
-                // TODO: Look into AMP Support
+                foreach (ushort id in newAmps)
+                    actionSet.AddAmp(id);
+            }
 
-                // foreach (ushort id in newAmps)
-                //     actionSet.AddAmp(id);
+            session.EnqueueMessageEncrypted(actionSet.BuildServerActionSet(result));
+            if (requestActionSetChanges.ActionTiers.Count > 0)
+                session.Player.SpellManager.SendServerAbilityPoints();
 
-                //session.EnqueueMessageEncrypted(actionSet.BuildServerAmpList());
+            if (ampsAccepted)
+            {
+                session.EnqueueMessageEncrypted(actionSet.BuildServerAmpList());
+
+                // after the whole new selection is in place, so a SpellLevel row gated behind one
+                // of these AMPs sees it, and after the AMP list rather than before it
+                session.Player.SpellManager.RefreshGatedSpells();
             }
         }
     }
