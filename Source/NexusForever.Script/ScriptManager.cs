@@ -17,16 +17,16 @@ namespace NexusForever.Script
         /// <summary>
         /// Id to be assigned to the next <see cref="IScriptInstanceInfo"/>.
         /// </summary>
-        public uint NextScriptId => nextScriptId++;
-        private uint nextScriptId = 1;
+        public uint NextScriptId => Interlocked.Increment(ref nextScriptId);
+        private uint nextScriptId;
 
         /// <summary>
         /// Id to be assigned to the next <see cref="IScriptCollection"/>.
         /// </summary>
-        public uint NextCollectionId => nextCollectionId++;
-        private uint nextCollectionId = 1;
+        public uint NextCollectionId => Interlocked.Increment(ref nextCollectionId);
+        private uint nextCollectionId;
 
-        private readonly Dictionary<string, IScriptAssemblyInfo> assemblies = new();
+        private readonly Dictionary<string, IScriptAssemblyInfo> assemblies = [];
 
         #region Dependency Injection
 

@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore.Infrastructure;
+﻿using System.Collections.Concurrent;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Logging;
 using NexusForever.Script.Template;
 using NexusForever.Script.Template.Collection;
@@ -12,7 +13,7 @@ namespace NexusForever.Script
         public string Name { get; private set; }
         public Type Type { get; private set; }
 
-        private readonly Dictionary<uint, IScriptInstanceInfo> instances = new();
+        private readonly ConcurrentDictionary<uint, IScriptInstanceInfo> instances = [];
 
         #region Dependency Injection
 
@@ -59,11 +60,25 @@ namespace NexusForever.Script
         public void Load(IScriptCollection collection)
         {
             IScriptInstanceInfo instanceInfo = instanceFactory.Resolve();
-            instanceInfo.Load(this, collection);
 
-            instances.Add(instanceInfo.Id, instanceInfo);
+            try
+            {
+                instanceInfo.Load(this, collection);
+                if (instances.TryAdd(instanceInfo.Id, instanceInfo))
+                {
+                    log.LogTrace("Added script instance {Name}({Id}).", Name, instanceInfo.Id);
+                    return;
+                }
 
-            log.LogTrace("Added script instance {Name}({Id}).", Name, instanceInfo.Id);
+                log.LogError("Failed to add script instance {Name}({Id}).", Name, instanceInfo.Id);
+            }
+            catch (Exception ex)
+            {
+                log.LogError(ex, "An exception occured during load of script instance {Name}({Id}).", Name, instanceInfo.Id);
+            }
+
+            if (collection.Contains(instanceInfo))
+                instanceInfo.Unload();
         }
 
         /// <summary>
@@ -71,8 +86,10 @@ namespace NexusForever.Script
         /// </summary>
         public void Unload(IScriptInstanceInfo instanceInfo)
         {
+            if (!instances.TryRemove(instanceInfo.Id, out _))
+                return;
+
             instanceInfo.Unload();
-            instances.Remove(instanceInfo.Id);
 
             log.LogTrace("Unloaded script instance {Name}({Id}).", Name, instanceInfo.Id);
         }
@@ -83,9 +100,7 @@ namespace NexusForever.Script
         public void Unload()
         {
             foreach (IScriptInstanceInfo instanceInfo in instances.Values)
-                instanceInfo.Unload();
-
-            instances.Clear();
+                Unload(instanceInfo);
         }
 
         /// <summary>
