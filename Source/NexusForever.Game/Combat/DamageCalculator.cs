@@ -8,6 +8,8 @@ using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Spell;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
+using NexusForever.GameTable.Static;
+using NexusForever.Shared;
 using NexusForever.Network.World.Combat;
 
 namespace NexusForever.Game.Combat
@@ -19,15 +21,18 @@ namespace NexusForever.Game.Combat
         private readonly ILogger<DamageCalculator> log;
         private readonly IGameTableManager gameTableManager;
         private readonly IDamageDescription damageDescription;
+        private readonly IFactory<IDamageDescription> damageDescriptionFactory;
 
         public DamageCalculator(
             ILogger<DamageCalculator> log,
             IGameTableManager gameTableManager,
-            IDamageDescription damageDescription)
+            IDamageDescription damageDescription,
+            IFactory<IDamageDescription> damageDescriptionFactory)
         {
-            this.log               = log;
-            this.gameTableManager  = gameTableManager;
-            this.damageDescription = damageDescription;
+            this.log                      = log;
+            this.gameTableManager         = gameTableManager;
+            this.damageDescription        = damageDescription;
+            this.damageDescriptionFactory = damageDescriptionFactory;
         }
 
         #endregion
@@ -40,63 +45,45 @@ namespace NexusForever.Game.Combat
         /// </remarks>
         public void CalculateDamage(ISpellEffectExecutorContext executorContext, IUnitEntity victim)
         {
-            damageDescription.DamageType   = executorContext.SpellTargetEffectInfo.Entry.DamageType;
-            damageDescription.CombatResult = CombatResult.Hit;
+            IUnitEntity caster        = executorContext.SpellExecutorContext.Spell.Caster;
+            Spell4EffectsEntry entry  = executorContext.SpellTargetEffectInfo.Entry;
+            Spell4BaseEntry spellBase = executorContext.SpellExecutorContext.Spell.Parameters.SpellInfo.BaseInfo.Entry;
 
-            var castData = new CombatLogCastData
-            {
-                CasterId     = executorContext.SpellExecutorContext.Spell.Caster.Guid,
-                TargetId     = victim.Guid,
-                SpellId      = executorContext.SpellExecutorContext.Spell.Parameters.SpellInfo.Entry.Id, // TODO: This was updated in order to use ISpell, check if correct
-                CombatResult = damageDescription.CombatResult
-            };
+            Spell4HitResultFlags hitResultFlags = executorContext.SpellExecutorContext.Spell.Parameters.SpellInfo.BaseInfo.HitResult?.Flags ?? Spell4HitResultFlags.None;
 
-            if (CalculateDeflect(executorContext.SpellExecutorContext.Spell.Caster, victim))
-            {
-                damageDescription.CombatResult = CombatResult.Avoid;
-                executorContext.SpellExecutorContext.AddCombatLog(new CombatLogDeflect
-                    {
-                        BMultiHit = false,
-                        CastData  = castData
-                    });
+            damageDescription.DamageType   = entry.DamageType;
+            damageDescription.CombatResult = executorContext.CombatResult ?? CalculateCombatResult(executorContext.SpellExecutorContext, victim);
+
+            if (damageDescription.CombatResult == CombatResult.Avoid)
                 return;
-            }
 
-            uint damage = CalculateBaseDamage(executorContext.SpellExecutorContext.Spell.Caster, victim, executorContext.SpellTargetEffectInfo.Entry);
-            damageDescription.RawDamage       = damage;
-            damageDescription.RawScaledDamage = damage;
+            float baseDamage = CalculateBaseDamage(caster, victim, entry, spellBase.School);
+            CalculateHit(damageDescription, baseDamage, entry, caster, victim, victim.Shield);
 
-            damage = CalculateBaseDamageVariance(damage);
-
-            damage = GetDamageAfterArmorMitigation(victim, executorContext.SpellTargetEffectInfo.Entry.DamageType, damage);
-
-            // TODO: Add in other attacking modifiers like Armor Pierce, Strikethrough, Multi-Hit, etc.
-
-            if (CalculateCrit(ref damage, executorContext.SpellExecutorContext.Spell.Caster, victim))
-                damageDescription.CombatResult = CombatResult.Critical;
-
-            uint preGlanceDamage = damage;
-            if (CalculateGlance(ref damage, executorContext.SpellExecutorContext.Spell.Caster, victim))
+            if (CalculateMultiHit(entry, caster))
             {
-                uint glanceDamage = preGlanceDamage - damage;
-                // TODO: Add CombatLog
-            }
+                IDamageDescription multiHit = damageDescriptionFactory.Resolve();
+                multiHit.DamageType   = damageDescription.DamageType;
+                multiHit.CombatResult = CalculateMultiHitCombatResult(hitResultFlags, caster, victim);
 
-            uint shieldedAmount = CalculateShieldAmount(damage, victim);
-            if (shieldedAmount > damage)
-            {
-                damageDescription.ShieldAbsorbAmount = damage;
-                damage = 0;
-            }
-            else
-            {
-                damageDescription.ShieldAbsorbAmount = shieldedAmount;
-                damage -= shieldedAmount;
-            }
+                if (multiHit.CombatResult == CombatResult.Avoid)
+                {
+                    // An avoided second hit has no raw damage but still deals 1, which the shield can take like any other damage.
+                    ApplyDamage(multiHit, 1u, victim, victim.Shield - damageDescription.ShieldAbsorbAmount);
+                }
+                else
+                {
+                    // The second hit is a share of the base damage of the first hit.
+                    // It keeps the Tenacity bonus of the first hit; that the health lost to the first hit does not raise it is an assumption.
+                    float multiHitDamage = baseDamage * GetRatingPercentMod(Property.RatingMultiHitAmount, caster);
 
-            // TODO: Add in other defensive modifiers
+                    // Armor, glance and shield act on the second hit the same way as on the first; this is an assumption.
+                    // The shield left after the first hit is what the second hit can use.
+                    CalculateHit(multiHit, multiHitDamage, entry, caster, victim, victim.Shield - damageDescription.ShieldAbsorbAmount);
+                }
 
-            damageDescription.AdjustedDamage = damage;
+                damageDescription.MultiHit = multiHit;
+            }
 
             executorContext.SetDamage(damageDescription);
 
@@ -104,9 +91,147 @@ namespace NexusForever.Game.Combat
         }
 
         /// <summary>
+        /// Returns the <see cref="CombatResult"/> of a first hit on the supplied <see cref="IUnitEntity"/>.
+        /// </summary>
+        /// <remarks>
+        /// A deflect is added to the combat logs of the supplied <see cref="ISpellExecutorContext"/>.
+        /// </remarks>
+        public CombatResult CalculateCombatResult(ISpellExecutorContext executorContext, IUnitEntity victim)
+        {
+            IUnitEntity caster                  = executorContext.Spell.Caster;
+            Spell4HitResultFlags hitResultFlags = executorContext.Spell.Parameters.SpellInfo.BaseInfo.HitResult?.Flags ?? Spell4HitResultFlags.None;
+
+            CombatResult combatResult = CalculateCombatResult(hitResultFlags, caster, victim);
+            if (combatResult == CombatResult.Avoid)
+            {
+                executorContext.AddCombatLog(new CombatLogDeflect
+                {
+                    BMultiHit = false,
+                    CastData  = new CombatLogCastData
+                    {
+                        CasterId     = caster.Guid,
+                        TargetId     = victim.Guid,
+                        SpellId      = executorContext.Spell.Parameters.SpellInfo.Entry.Id, // TODO: This was updated in order to use ISpell, check if correct
+                        CombatResult = combatResult
+                    }
+                });
+            }
+
+            return combatResult;
+        }
+
+        /// <summary>
+        /// Returns the <see cref="CombatResult"/> of the first hit.
+        /// </summary>
+        private CombatResult CalculateCombatResult(Spell4HitResultFlags hitResultFlags, IUnitEntity attacker, IUnitEntity victim)
+        {
+            if ((hitResultFlags & Spell4HitResultFlags.ForceCritical) != 0)
+                return CombatResult.Critical;
+
+            if ((hitResultFlags & Spell4HitResultFlags.ForceHit) != 0)
+                return CombatResult.Hit;
+
+            if ((hitResultFlags & Spell4HitResultFlags.NoDeflect) == 0 && CalculateDeflect(attacker, victim))
+                return CombatResult.Avoid;
+
+            if ((hitResultFlags & Spell4HitResultFlags.NoCrit) == 0 && CalculateCrit(attacker, victim))
+                return CombatResult.Critical;
+
+            return CombatResult.Hit;
+        }
+
+        /// <summary>
+        /// Returns the <see cref="CombatResult"/> of the second hit of a multi-hit.
+        /// </summary>
+        /// <remarks>
+        /// A forced result of the first hit does not carry over, the second hit of such a spell skips the crit roll instead.
+        /// </remarks>
+        private CombatResult CalculateMultiHitCombatResult(Spell4HitResultFlags hitResultFlags, IUnitEntity attacker, IUnitEntity victim)
+        {
+            if ((hitResultFlags & Spell4HitResultFlags.NoDeflect) == 0 && CalculateDeflect(attacker, victim))
+                return CombatResult.Avoid;
+
+            if ((hitResultFlags & (Spell4HitResultFlags.NoCrit | Spell4HitResultFlags.ForceCritical | Spell4HitResultFlags.ForceHit)) != 0)
+                return CombatResult.Hit;
+
+            return CalculateCrit(attacker, victim) ? CombatResult.Critical : CombatResult.Hit;
+        }
+
+        /// <summary>
+        /// Calculate the damage of a hit from the supplied base damage and store it in the supplied <see cref="IDamageDescription"/>.
+        /// </summary>
+        /// <remarks>
+        /// Raw damage contains the variance and the crit severity, armor, glance and shield are applied after it.
+        /// </remarks>
+        private void CalculateHit(IDamageDescription description, float baseDamage, Spell4EffectsEntry entry, IUnitEntity caster, IUnitEntity victim, uint availableShield)
+        {
+            if ((entry.Flags & SpellEffectFlags.NoVariance) == 0)
+                baseDamage *= 0.95f + Random.Shared.NextSingle() * 0.1f;
+
+            // TODO: Add in Critical Mitigation calculations
+            if (description.CombatResult == CombatResult.Critical)
+                baseDamage *= GetRatingPercentMod(Property.RatingCritSeverityIncrease, caster);
+
+            // A hit deals at least 1, also for effects whose multiplier is 0.
+            uint damage = (uint)MathF.Max(1f, baseDamage);
+            description.RawDamage       = damage;
+            description.RawScaledDamage = damage;
+
+            damage = GetDamageAfterArmorMitigation(victim, description.DamageType, damage);
+
+            // TODO: Add in other attacking modifiers like Armor Pierce, Strikethrough, etc.
+
+            uint preGlanceDamage = damage;
+            if (CalculateGlance(ref damage, caster, victim))
+            {
+                description.GlanceAmount = preGlanceDamage - damage;
+                // TODO: Add CombatLog
+            }
+
+            ApplyDamage(description, damage, victim, availableShield);
+        }
+
+        /// <summary>
+        /// Split the supplied damage between shield and health and store it in the supplied <see cref="IDamageDescription"/>.
+        /// </summary>
+        private void ApplyDamage(IDamageDescription description, uint damage, IUnitEntity victim, uint availableShield)
+        {
+            uint shieldedAmount = CalculateShieldAmount(damage, victim, availableShield);
+            if (shieldedAmount > damage)
+            {
+                description.ShieldAbsorbAmount = damage;
+                damage = 0;
+            }
+            else
+            {
+                description.ShieldAbsorbAmount = shieldedAmount;
+                damage -= shieldedAmount;
+            }
+
+            // TODO: Add in other defensive modifiers
+
+            description.AdjustedDamage = damage;
+        }
+
+        /// <summary>
+        /// Returns whether a hit of the supplied <see cref="Spell4EffectsEntry"/> rolls a second hit.
+        /// </summary>
+        private bool CalculateMultiHit(Spell4EffectsEntry entry, IUnitEntity caster)
+        {
+            if ((entry.Flags & SpellEffectFlags.NoMultiHit) != 0)
+                return false;
+
+            float multiHitChance = GetRatingPercentMod(Property.RatingMultiHitChance, caster);
+            return multiHitChance > 0f && IsSuccessfulChance(multiHitChance);
+        }
+
+        /// <summary>
         /// Get base damage value for the given <see cref="IUnitEntity"/> with the provided parameter data from the <see cref="Spell4EffectsEntry"/>.
         /// </summary>
-        private uint CalculateBaseDamage(IUnitEntity caster, IUnitEntity target, Spell4EffectsEntry entry)
+        /// <remarks>
+        /// Both hits of a multi-hit share this value, it does not contain the variance.
+        /// </remarks>
+        private float CalculateBaseDamage(IUnitEntity caster, IUnitEntity target, Spell4EffectsEntry entry, SpellSchool school)
         {
             float basePropertyDamage = CalculateBasePropertyDamage(caster, entry);
             float baseEntityDamage   = CalculateBaseEntityDamage(caster, target, entry);
@@ -139,11 +264,38 @@ namespace NexusForever.Game.Combat
                 // TODO: some client code specific to non player entities
             }
 
-            float baseDamage = basePropertyDamage + ((typeBaseDamage + baseEntityDamage) * typeMultiplier);
+            float baseDamage = (basePropertyDamage + typeBaseDamage + baseEntityDamage) * typeMultiplier;
 
             float propertyMultiplier = caster.GetProperty((Property)(entry.DamageType + 140)).Value;
 
-            return (uint)(propertyMultiplier * baseDamage);
+            // Schools other than spell, melee and ranged have no known multiplier.
+            float schoolMultiplier = school switch
+            {
+                SpellSchool.Spell  => caster.GetPropertyValue(Property.DamageDealtMultiplierSpell),
+                SpellSchool.Melee  => caster.GetPropertyValue(Property.DamageDealtMultiplierMelee),
+                SpellSchool.Ranged => caster.GetPropertyValue(Property.DamageDealtMultiplierRanged),
+                _                  => 1f
+            };
+
+            // Vigor scales with the caster's current share of health, Tenacity with the missing share of the target's health.
+            // That both multiply the damage type and school multipliers instead of adding to them is an assumption.
+            float casterHealthShare  = caster.MaxHealth > 0u ? (float)caster.Health / caster.MaxHealth : 0f;
+            float targetHealthShare  = target.MaxHealth > 0u ? (float)target.Health / target.MaxHealth : 1f;
+            float vigorMultiplier    = 1f + GetVigor(caster) * casterHealthShare;
+            float tenacityMultiplier = 1f + GetRatingPercentMod(Property.RatingTenacity, caster) * (1f - targetHealthShare);
+
+            return propertyMultiplier * schoolMultiplier * baseDamage * vigorMultiplier * tenacityMultiplier;
+        }
+
+        /// <summary>
+        /// Returns the Vigor bonus of the <see cref="IUnitEntity"/> at full health.
+        /// </summary>
+        /// <remarks>
+        /// The Vigor rating curve starts at 100 percent, which is not part of the bonus.
+        /// </remarks>
+        private float GetVigor(IUnitEntity entity)
+        {
+            return GetRatingPercentMod(Property.RatingVigor, entity) - 1f;
         }
 
         private float CalculateBasePropertyDamage(IUnitEntity caster, Spell4EffectsEntry entry)
@@ -191,10 +343,7 @@ namespace NexusForever.Game.Combat
                 value += intermediateValue * entry.ParameterValue[i];
             }
 
-            if (value >= 0f)
-                return MathF.Ceiling(value);
-            else
-                return MathF.Floor(value);
+            return MathF.Round(value, MidpointRounding.AwayFromZero);
         }
 
         private float CalculateBaseEntityDamage(IUnitEntity caster, IUnitEntity target, Spell4EffectsEntry entry)
@@ -255,11 +404,6 @@ namespace NexusForever.Game.Combat
             return value;
         }
 
-        private uint CalculateBaseDamageVariance(uint damage)
-        {
-            return (uint)(damage * (Random.Shared.Next(95, 103) / 100f));
-        }
-
         private uint GetDamageAfterArmorMitigation(IUnitEntity victim, DamageType damageType, uint damage)
         {
             GameFormulaEntry armorFormulaEntry = gameTableManager.GameFormula.GetEntry(1234);
@@ -287,10 +431,10 @@ namespace NexusForever.Game.Combat
         /// <summary>
         /// Calculates and returns the shielded amount of damage.
         /// </summary>
-        private uint CalculateShieldAmount(uint damage, IUnitEntity victim)
+        private uint CalculateShieldAmount(uint damage, IUnitEntity victim, uint availableShield)
         {
             uint maxShieldAmount = (uint)(damage * victim.GetPropertyValue(Property.ShieldMitigationMax));
-            uint shieldedAmount = Math.Min(victim.Shield, maxShieldAmount);
+            uint shieldedAmount = Math.Min(availableShield, maxShieldAmount);
 
             return shieldedAmount;
         }
@@ -308,21 +452,14 @@ namespace NexusForever.Game.Combat
         }
 
         /// <summary>
-        /// Returns whether this attack crit, and if so, modifies the referenced damage value appropriately.
+        /// Returns whether this attack crit.
         /// </summary>
-        private bool CalculateCrit(ref uint damage, IUnitEntity attacker, IUnitEntity victim)
+        private bool CalculateCrit(IUnitEntity attacker, IUnitEntity victim)
         {
-            // TODO: Add in Crit Deflect and Critical Mitigation calculations
+            // TODO: Add in Crit Deflect calculations
 
             float critRate = GetRatingPercentMod(Property.RatingCritChanceIncrease, attacker);
-            if (critRate <= 0f)
-                return false;
-
-            bool crit = IsSuccessfulChance(critRate);
-            if (crit)
-                damage = (uint)Math.Round(damage * GetRatingPercentMod(Property.RatingCritSeverityIncrease, attacker));
-
-            return crit;
+            return critRate > 0f && IsSuccessfulChance(critRate);
         }
 
         /// <summary>
@@ -344,7 +481,7 @@ namespace NexusForever.Game.Combat
         private float GetRatingPercentMod(Property property, IUnitEntity entity)
         {
             GameFormulaEntry gameFormula = null;
-
+            // TODO: Check if all properties have the same formula applied to them
             switch (property)
             {
                 case Property.Armor:
@@ -415,6 +552,10 @@ namespace NexusForever.Game.Combat
                 case Property.BaseMultiHitChance:
                     gameFormula = gameTableManager.GameFormula.GetEntry(1240);
                     break;
+                case Property.RatingTenacity:
+                case Property.BaseTenacity:
+                    gameFormula = gameTableManager.GameFormula.GetEntry(2378);
+                    break;
                 case Property.RatingVigor:
                 case Property.BaseVigor:
                     gameFormula = gameTableManager.GameFormula.GetEntry(1244);
@@ -424,9 +565,24 @@ namespace NexusForever.Game.Combat
                     break;
             }
 
+            // Rating curve of the client: linear up to the point where it reaches Datafloat02,
+            // then a cosine soft cap that flattens with Datafloat03. The curve is in percent.
+            // TODO: Use the effective level once entities have one.
+            float rating = entity.GetPropertyValue(property);
+            float slope  = gameFormula.Datafloat0 / entity.Level * gameFormula.Datafloat01;
+            float knee   = (gameFormula.Datafloat02 - gameFormula.Dataint0) / slope;
+
+            float ratingPercent;
+            if (rating < knee)
+                ratingPercent = slope * rating + gameFormula.Dataint0;
+            else
+            {
+                float overKnee = rating - knee;
+                ratingPercent = MathF.Cos(overKnee / (overKnee + gameFormula.Datafloat03) * MathF.PI / 2f) * overKnee * slope + gameFormula.Datafloat02;
+            }
+
             // Return a decimal representing the % applied by this rating.
-            float ratingMod = ((gameFormula.Datafloat0 / entity.Level) * gameFormula.Datafloat01) * entity.GetPropertyValue(property);
-            return Math.Min((GetBasePercentMod(property, entity) + ratingMod) * 100f, gameFormula.Dataint01) / 100f;
+            return Math.Min(GetBasePercentMod(property, entity) + ratingPercent / 100f, gameFormula.Dataint01 / 100f);
         }
 
         private float GetBasePercentMod(Property property, IUnitEntity entity)
@@ -459,8 +615,8 @@ namespace NexusForever.Game.Combat
                     baseValue = entity.GetPropertyValue(Property.BaseCritChance);
                     break;
                 case Property.RatingCritSeverityIncrease:
-                    // TODO: Confirm Property below
-                    // baseValue = entity.GetPropertyValue(Property.CriticalHitSeverityMultiplier);
+                case Property.CriticalHitSeverityMultiplier:
+                    baseValue = entity.GetPropertyValue(Property.CriticalHitSeverityMultiplier);
                     break;
                 case Property.RatingDamageReflectAmount:
                 case Property.BaseDamageReflectAmount:
@@ -497,6 +653,10 @@ namespace NexusForever.Game.Combat
                 case Property.RatingMultiHitChance:
                 case Property.BaseMultiHitChance:
                     baseValue = entity.GetPropertyValue(Property.BaseMultiHitChance);
+                    break;
+                case Property.RatingTenacity:
+                case Property.BaseTenacity:
+                    baseValue = entity.GetPropertyValue(Property.BaseTenacity);
                     break;
                 case Property.RatingVigor:
                 case Property.BaseVigor:

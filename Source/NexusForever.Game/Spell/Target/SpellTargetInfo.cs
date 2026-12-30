@@ -23,6 +23,11 @@ namespace NexusForever.Game.Spell.Target
         public uint Guid { get; private set; }
         public SpellEffectTargetFlags Flags { get; private set; }
 
+        /// <summary>
+        /// Result of the last execution that hit the target.
+        /// </summary>
+        public CombatResult CombatResult { get; set; } = CombatResult.Hit;
+
         private readonly Dictionary<uint, ISpellTargetEffectInfo> effects = [];
 
         #region Dependency Injection
@@ -94,7 +99,7 @@ namespace NexusForever.Game.Spell.Target
                 Ndx           = Index,
                 TargetFlags   = Flags,
                 InstanceCount = 1,
-                CombatResult  = CombatResult.Hit
+                CombatResult  = CombatResult
             };
 
             foreach (ISpellTargetEffectInfo targetEffectInfo in effects.Values)

@@ -24,6 +24,11 @@ namespace NexusForever.Game.Abstract.Spell.Target
         SpellEffectTargetFlags Flags { get; }
 
         /// <summary>
+        /// Result of the last execution that hit the target.
+        /// </summary>
+        CombatResult CombatResult { get; set; }
+
+        /// <summary>
         /// Initialise <see cref="ISpellTargetInfo"/> with supplied <see cref="ISpellTargetInfoCollection"/>, index and <see cref="ISpellTarget"/>.
         /// </summary>
         void Initialise(ISpellTargetInfoCollection collection, byte index, ISpellTarget target);

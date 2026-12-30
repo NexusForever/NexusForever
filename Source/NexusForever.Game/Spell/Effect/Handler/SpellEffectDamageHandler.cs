@@ -55,7 +55,16 @@ namespace NexusForever.Game.Spell.Effect.Handler
             target.TakeDamage(executorContext.SpellExecutorContext.Spell.Caster, executorContext.DamageDescription);
 
             if (executorContext.SpellExecutorContext.Spell.Caster is IPlayer player)
-                player.Map.PublicEventManager.UpdateStat(player, PublicEventStat.Damage, executorContext.DamageDescription.AdjustedDamage);
+            {
+                uint damage = executorContext.DamageDescription.AdjustedDamage;
+
+                // the second hit is not applied if the first hit already killed the target
+                bool killedByFirstHit = executorContext.DamageDescription.KilledTarget && executorContext.DamageDescription.OverkillAmount >= 0;
+                if (executorContext.DamageDescription.MultiHit != null && !killedByFirstHit)
+                    damage += executorContext.DamageDescription.MultiHit.AdjustedDamage;
+
+                player.Map.PublicEventManager.UpdateStat(player, PublicEventStat.Damage, damage);
+            }
 
             return SpellEffectExecutionResult.Ok;
         }

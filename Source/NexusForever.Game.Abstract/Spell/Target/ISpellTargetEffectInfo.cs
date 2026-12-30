@@ -1,4 +1,5 @@
 ﻿using NexusForever.Game.Abstract.Spell.Execute;
+using NexusForever.Game.Static.Spell;
 using NexusForever.Game.Static.Spell.Effect;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.Message;
@@ -33,6 +34,14 @@ namespace NexusForever.Game.Abstract.Spell.Target
         void Initialise(ISpellTargetInfo target, Spell4EffectsEntry entry, TimeSpan? delay);
 
         void Update(ISpellTargetUpdateContext context);
+
+        /// <summary>
+        /// Return the <see cref="CombatResult"/> a delayed effect was cast with and clear it.
+        /// </summary>
+        /// <remarks>
+        /// Only the first execution of a delayed effect uses it, this returns null for every later tick.
+        /// </remarks>
+        CombatResult? TakeCombatResult();
 
         /// <summary>
         /// Execute the effect.

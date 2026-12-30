@@ -23,7 +23,7 @@ namespace NexusForever.GameTable.Model
         public uint Spell4SpellTypesIdSpellType;
         public string Icon;
         public CastMethod CastMethod;
-        public uint School;
+        public SpellSchool School;
         public SpellClass SpellClass;
         public uint WeaponSlot;
         public uint CastBarType;
