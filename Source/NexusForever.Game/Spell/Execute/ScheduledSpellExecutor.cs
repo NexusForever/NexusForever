@@ -50,7 +50,7 @@ namespace NexusForever.Game.Spell.Execute
         private void Execute(ISpellTargetEffectInfo spellTargetEffectInfo)
         {
             ISpellEffectExecutorContext effectExecutorContext = effectExecutorContextFactory.Resolve();
-            effectExecutorContext.Initialise(executorContext, spellTargetEffectInfo);
+            effectExecutorContext.Initialise(executorContext, spellTargetEffectInfo, spellTargetEffectInfo.TakeCombatResult());
 
             SpellEffectExecutionResult result = spellTargetEffectInfo.Execute(effectExecutorContext);
             if (result == SpellEffectExecutionResult.PreventEffect)

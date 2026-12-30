@@ -12,8 +12,8 @@ namespace NexusForever.Network.World.Message.Model.Spell
             public uint Overheal { get; set; }
             public uint Absorption { get; set; }
             public uint Shield { get; set; }
-            public uint GlanceOrAbsorb { get; set; }
-            public uint Overkill { get; set; }
+            public uint Glance { get; set; }
+            public int Overkill { get; set; }
             public AdditionalCombatResult CombatResult { get; set; }
 
             public void Write(GamePacketWriter writer)
@@ -23,7 +23,7 @@ namespace NexusForever.Network.World.Message.Model.Spell
                 writer.Write(Overheal);
                 writer.Write(Absorption);
                 writer.Write(Shield);
-                writer.Write(GlanceOrAbsorb);
+                writer.Write(Glance);
                 writer.Write(Overkill);
                 writer.Write(CombatResult, 3u);
             }
@@ -34,7 +34,7 @@ namespace NexusForever.Network.World.Message.Model.Spell
         public uint AbsorbedAmount { get; set; }
         public uint ShieldAbsorbAmount { get; set; }
         public uint AdjustedDamage { get; set; }
-        public uint OverkillAmount { get; set; }
+        public int OverkillAmount { get; set; }
         public uint Glance { get; set; }
         public bool KilledTarget { get; set; }
         public CombatResult CombatResult { get; set; }

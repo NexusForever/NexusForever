@@ -33,6 +33,8 @@ namespace NexusForever.Game.Spell.Target
         private UpdateTimer durationTimer;
         private UpdateTimer periodicTimer;
 
+        private CombatResult? delayedCombatResult;
+
         #region Dependency Injection
 
         private ILogger<SpellTargetEffectInfo> log;
@@ -64,7 +66,10 @@ namespace NexusForever.Game.Spell.Target
             Entry     = entry;
 
             if (delay != null)
-                delayTimer = new UpdateTimer(delay.Value);
+            {
+                delayTimer          = new UpdateTimer(delay.Value);
+                delayedCombatResult = target.CombatResult;
+            }
             else
                 ResetTick();
 
@@ -109,6 +114,19 @@ namespace NexusForever.Game.Spell.Target
 
             timer = null;
             return true;
+        }
+
+        /// <summary>
+        /// Return the <see cref="CombatResult"/> a delayed effect was cast with and clear it.
+        /// </summary>
+        /// <remarks>
+        /// Only the first execution of a delayed effect uses it, this returns null for every later tick.
+        /// </remarks>
+        public CombatResult? TakeCombatResult()
+        {
+            CombatResult? combatResult = delayedCombatResult;
+            delayedCombatResult = null;
+            return combatResult;
         }
 
         public EffectInfo Build()

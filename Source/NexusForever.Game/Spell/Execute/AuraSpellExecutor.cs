@@ -1,7 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
+using NexusForever.Game.Abstract.Combat;
 using NexusForever.Game.Abstract.Prerequisite;
 using NexusForever.Game.Abstract.Spell.Execute;
 using NexusForever.Game.Abstract.Spell.Target;
+using NexusForever.Game.Static.Spell;
 using NexusForever.Game.Static.Spell.Effect;
 using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Model.Spell;
@@ -25,8 +27,9 @@ namespace NexusForever.Game.Spell.Execute
             ILogger<AuraSpellExecutor> log,
             IFactory<ISpellEffectExecutorContext> effectExecutorContextFactory,
             IFactory<ISpellTargetEffectInfo> spellTargetEffectInfoFactory,
+            IFactory<IDamageCalculator> damageCalculatorFactory,
             IPrerequisiteManager prerequisiteManager)
-            : base(prerequisiteManager, spellTargetEffectInfoFactory)
+            : base(prerequisiteManager, spellTargetEffectInfoFactory, damageCalculatorFactory)
         {
             this.log                          = log;
             this.effectExecutorContextFactory = effectExecutorContextFactory;
@@ -75,6 +78,12 @@ namespace NexusForever.Game.Spell.Execute
                     executorContext.SpellTargets.GetSpellTargetInfo(spellTarget) ??
                     executorContext.SpellTargets.CreateSpellTargetInfo(spellTarget);
 
+                // no effect of the spell is applied to a target that deflects it
+                CombatResult combatResult = GetCombatResult(executorContext, executorContext.GetSpellEffects(), spellTarget);
+                if (combatResult == CombatResult.Avoid)
+                    continue;
+
+                spellTargetInfo.CombatResult = combatResult;
                 Execute(spell4EffectsEntry, spellTargetInfo);
             }
         }
@@ -96,7 +105,7 @@ namespace NexusForever.Game.Spell.Execute
             }
 
             ISpellEffectExecutorContext effectExecutorContext = effectExecutorContextFactory.Resolve();
-            effectExecutorContext.Initialise(executorContext, spellTargetEffectInfo);
+            effectExecutorContext.Initialise(executorContext, spellTargetEffectInfo, targetInfo.CombatResult);
 
             SpellEffectExecutionResult result = spellTargetEffectInfo.Execute(effectExecutorContext);
             if (result is SpellEffectExecutionResult.Ok or SpellEffectExecutionResult.NoHandler)
@@ -114,7 +123,7 @@ namespace NexusForever.Game.Spell.Execute
             foreach (ISpellTarget spellTarget in executorContext.GetNewTargets())
             {
                 ISpellTargetInfo spellTargetInfo = executorContext.SpellTargets.GetSpellTargetInfo(spellTarget);
-                if (spellTargetInfo == null)
+                if (spellTargetInfo == null || HasDeflected(spellTargetInfo.Guid))
                     continue;
 
                 executorContext.Spell.Caster.EnqueueToVisible(new ServerSpellExecute

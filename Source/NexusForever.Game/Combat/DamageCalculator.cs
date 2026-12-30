@@ -52,23 +52,10 @@ namespace NexusForever.Game.Combat
             Spell4HitResultFlags hitResultFlags = executorContext.SpellExecutorContext.Spell.Parameters.SpellInfo.BaseInfo.HitResult?.Flags ?? Spell4HitResultFlags.None;
 
             damageDescription.DamageType   = entry.DamageType;
-            damageDescription.CombatResult = CalculateCombatResult(hitResultFlags, caster, victim);
+            damageDescription.CombatResult = executorContext.CombatResult ?? CalculateCombatResult(executorContext.SpellExecutorContext, victim);
 
             if (damageDescription.CombatResult == CombatResult.Avoid)
-            {
-                executorContext.SpellExecutorContext.AddCombatLog(new CombatLogDeflect
-                    {
-                        BMultiHit = false,
-                        CastData  = new CombatLogCastData
-                        {
-                            CasterId     = caster.Guid,
-                            TargetId     = victim.Guid,
-                            SpellId      = executorContext.SpellExecutorContext.Spell.Parameters.SpellInfo.Entry.Id, // TODO: This was updated in order to use ISpell, check if correct
-                            CombatResult = damageDescription.CombatResult
-                        }
-                    });
                 return;
-            }
 
             float baseDamage = CalculateBaseDamage(caster, victim, entry, spellBase.School);
             CalculateHit(damageDescription, baseDamage, entry, caster, victim, victim.Shield);
@@ -81,8 +68,8 @@ namespace NexusForever.Game.Combat
 
                 if (multiHit.CombatResult == CombatResult.Avoid)
                 {
-                    // An avoided second hit has no raw damage but still deals 1.
-                    multiHit.AdjustedDamage = 1u;
+                    // An avoided second hit has no raw damage but still deals 1, which the shield can take like any other damage.
+                    ApplyDamage(multiHit, 1u, victim, victim.Shield - damageDescription.ShieldAbsorbAmount);
                 }
                 else
                 {
@@ -101,6 +88,36 @@ namespace NexusForever.Game.Combat
             executorContext.SetDamage(damageDescription);
 
             // TODO: Queue Proc Events*/
+        }
+
+        /// <summary>
+        /// Returns the <see cref="CombatResult"/> of a first hit on the supplied <see cref="IUnitEntity"/>.
+        /// </summary>
+        /// <remarks>
+        /// A deflect is added to the combat logs of the supplied <see cref="ISpellExecutorContext"/>.
+        /// </remarks>
+        public CombatResult CalculateCombatResult(ISpellExecutorContext executorContext, IUnitEntity victim)
+        {
+            IUnitEntity caster                  = executorContext.Spell.Caster;
+            Spell4HitResultFlags hitResultFlags = executorContext.Spell.Parameters.SpellInfo.BaseInfo.HitResult?.Flags ?? Spell4HitResultFlags.None;
+
+            CombatResult combatResult = CalculateCombatResult(hitResultFlags, caster, victim);
+            if (combatResult == CombatResult.Avoid)
+            {
+                executorContext.AddCombatLog(new CombatLogDeflect
+                {
+                    BMultiHit = false,
+                    CastData  = new CombatLogCastData
+                    {
+                        CasterId     = caster.Guid,
+                        TargetId     = victim.Guid,
+                        SpellId      = executorContext.Spell.Parameters.SpellInfo.Entry.Id, // TODO: This was updated in order to use ISpell, check if correct
+                        CombatResult = combatResult
+                    }
+                });
+            }
+
+            return combatResult;
         }
 
         /// <summary>
@@ -127,7 +144,7 @@ namespace NexusForever.Game.Combat
         /// Returns the <see cref="CombatResult"/> of the second hit of a multi-hit.
         /// </summary>
         /// <remarks>
-        /// A forced result of the first hit does not carry over, but the second hit of such a spell can't crit.
+        /// A forced result of the first hit does not carry over, the second hit of such a spell skips the crit roll instead.
         /// </remarks>
         private CombatResult CalculateMultiHitCombatResult(Spell4HitResultFlags hitResultFlags, IUnitEntity attacker, IUnitEntity victim)
         {
@@ -167,10 +184,18 @@ namespace NexusForever.Game.Combat
             uint preGlanceDamage = damage;
             if (CalculateGlance(ref damage, caster, victim))
             {
-                uint glanceDamage = preGlanceDamage - damage;
+                description.GlanceAmount = preGlanceDamage - damage;
                 // TODO: Add CombatLog
             }
 
+            ApplyDamage(description, damage, victim, availableShield);
+        }
+
+        /// <summary>
+        /// Split the supplied damage between shield and health and store it in the supplied <see cref="IDamageDescription"/>.
+        /// </summary>
+        private void ApplyDamage(IDamageDescription description, uint damage, IUnitEntity victim, uint availableShield)
+        {
             uint shieldedAmount = CalculateShieldAmount(damage, victim, availableShield);
             if (shieldedAmount > damage)
             {

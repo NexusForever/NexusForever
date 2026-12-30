@@ -7,12 +7,12 @@
         Unknown01     = 0x01,
 
         /// <summary>
-        /// No hit can be deflected, the second hit of a multi-hit included.
+        /// Hits skip the deflect roll, the second hit of a multi-hit included.
         /// </summary>
         NoDeflect     = 0x02,
 
         /// <summary>
-        /// No hit can crit, the second hit of a multi-hit included.
+        /// Hits skip the crit roll, the second hit of a multi-hit included.
         /// </summary>
         NoCrit        = 0x04,
 

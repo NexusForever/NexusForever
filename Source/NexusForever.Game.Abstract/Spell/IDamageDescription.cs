@@ -11,7 +11,16 @@ namespace NexusForever.Game.Abstract.Spell
         uint AbsorbedAmount { get; set; }
         uint ShieldAbsorbAmount { get; set; }
         uint AdjustedDamage { get; set; }
-        uint OverkillAmount { get; set; }
+        uint GlanceAmount { get; set; }
+
+        /// <summary>
+        /// Damage beyond the health of the target, 0 unless the target is killed.
+        /// </summary>
+        /// <remarks>
+        /// This is negative for the first hit of a multi-hit if only the second hit kills the target.
+        /// </remarks>
+        int OverkillAmount { get; set; }
+
         bool KilledTarget { get; set; }
         CombatResult CombatResult { get; set; }
         DamageType DamageType { get; set; }

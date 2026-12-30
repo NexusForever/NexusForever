@@ -563,6 +563,8 @@ namespace NexusForever.Game.Entity
             // TODO: Calculate Threat properly
             ThreatManager.UpdateThreat(attacker, (int)(damageDescription.RawDamage + (damageDescription.MultiHit?.RawDamage ?? 0u)));
 
+            uint health = Health;
+
             Shield -= damageDescription.ShieldAbsorbAmount;
             ModifyHealth(damageDescription.AdjustedDamage, damageDescription.DamageType, attacker);
 
@@ -570,6 +572,16 @@ namespace NexusForever.Game.Entity
             {
                 Shield -= damageDescription.MultiHit.ShieldAbsorbAmount;
                 ModifyHealth(damageDescription.MultiHit.AdjustedDamage, damageDescription.MultiHit.DamageType, attacker);
+            }
+
+            if (!IsAlive)
+            {
+                // The first hit is compared with the health before it, the second hit is overkill as a whole.
+                // If only the second hit kills, the first one is negative and both add up to the damage beyond the health.
+                damageDescription.KilledTarget   = true;
+                damageDescription.OverkillAmount = (int)((long)damageDescription.AdjustedDamage - health);
+                if (damageDescription.MultiHit != null)
+                    damageDescription.MultiHit.OverkillAmount = (int)damageDescription.MultiHit.AdjustedDamage;
             }
         }
 
