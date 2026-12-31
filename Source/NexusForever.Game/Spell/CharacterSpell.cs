@@ -37,8 +37,10 @@ namespace NexusForever.Game.Spell
             get => tier;
             set
             {
+                // the tier being moved to, not the one being left: the spell cast for the
+                // ability is the one of the tier it now stands at
                 if (tier != value)
-                    SpellInfo = BaseInfo.GetSpellInfo(tier);
+                    SpellInfo = BaseInfo.GetSpellInfo(value);
 
                 tier = value;
                 saveMask |= UnlockedSpellSaveMask.Tier;

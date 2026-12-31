@@ -199,6 +199,7 @@ namespace NexusForever.GameTable
 
         [GameData]
         public GameTable<EldanAugmentationEntry> EldanAugmentation { get; private set; }
+        [GameData]
         public GameTable<EldanAugmentationCategoryEntry> EldanAugmentationCategory { get; private set; }
         public GameTable<EmoteSequenceTransitionEntry> EmoteSequenceTransition { get; private set; }
 
@@ -604,6 +605,7 @@ namespace NexusForever.GameTable
         [GameData]
         public GameTable<Spell4ThresholdsEntry> Spell4Thresholds { get; private set; }
 
+        [GameData]
         public GameTable<Spell4TierRequirementsEntry> Spell4TierRequirements { get; private set; }
 
         [GameData]

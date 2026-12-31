@@ -23,6 +23,7 @@ namespace NexusForever.Game.Spell.Info
         public bool IsDebuff => Entry.SpellClass is SpellClass.DebuffDispellable or SpellClass.DebuffNonDispellable;
         public bool IsBuff => Entry.SpellClass is SpellClass.BuffDispellable or SpellClass.BuffNonDispellable or SpellClass.BuffNonDispelRightClickOk;
         public bool IsDispellable => Entry.SpellClass is SpellClass.BuffDispellable or SpellClass.DebuffDispellable;
+        public byte TierCount => (byte)(spellInfoStore?.Length ?? 0);
 
         private ISpellInfo[] spellInfoStore;
 
