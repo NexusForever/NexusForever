@@ -145,7 +145,8 @@ namespace NexusForever.Game.Quest
             if (timer != null)
                 questTimer = new UpdateTimer(timer.Value);
 
-            foreach (CharacterQuestObjectiveModel objectiveModel in model.QuestObjective)
+            // objectives are looked up by position, the database doesn't return them in a fixed order
+            foreach (CharacterQuestObjectiveModel objectiveModel in model.QuestObjective.OrderBy(o => o.Index))
                 objectives.Add(new QuestObjective(player, info, info.Objectives[objectiveModel.Index], objectiveModel));
 
             scriptCollection = scriptManager.InitialiseOwnedCollection<IQuest>(this);
@@ -353,6 +354,34 @@ namespace NexusForever.Game.Quest
         public IQuestObjective GetQuestObjective(uint id)
         {
             return objectives.SingleOrDefault(o => o.ObjectiveInfo.Id == id);
+        }
+
+        /// <summary>
+        /// Return <see cref="QuestStateFlags"/> including the complete flag of each finished <see cref="IQuestObjective"/>.
+        /// </summary>
+        /// <remarks>
+        /// The client only shows a sequential objective when the objectives before it have their complete flag.
+        /// </remarks>
+        public QuestStateFlags GetStateFlags()
+        {
+            QuestStateFlags stateFlags = flags;
+            foreach (IQuestObjective objective in objectives)
+                if (objective.IsComplete())
+                    stateFlags |= (QuestStateFlags)((uint)QuestStateFlags.Objective0Complete << objective.Index);
+
+            return stateFlags;
+        }
+
+        /// <summary>
+        /// Returns if the <see cref="IQuestObjective"/> with the supplied id can currently be progressed.
+        /// </summary>
+        public bool IsObjectiveActive(uint id)
+        {
+            if (State != QuestState.Accepted)
+                return false;
+
+            IQuestObjective objective = GetQuestObjective(id);
+            return objective != null && !objective.IsComplete() && CanUpdateObjective(objective);
         }
 
         /// <summary>
