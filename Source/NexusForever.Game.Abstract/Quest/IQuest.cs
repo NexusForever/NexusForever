@@ -52,6 +52,16 @@ namespace NexusForever.Game.Abstract.Quest
         IQuestObjective GetQuestObjective(uint id);
 
         /// <summary>
+        /// Return <see cref="QuestStateFlags"/> including the complete flag of each finished <see cref="IQuestObjective"/>.
+        /// </summary>
+        QuestStateFlags GetStateFlags();
+
+        /// <summary>
+        /// Returns if the <see cref="IQuestObjective"/> with the supplied id can currently be progressed.
+        /// </summary>
+        bool IsObjectiveActive(uint id);
+
+        /// <summary>
         /// Return the <see cref="IQuestObjective"/> with the supplied index.
         /// </summary>
         IQuestObjective GetQuestObjectiveByIndex(byte index);
