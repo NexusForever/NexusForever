@@ -398,9 +398,9 @@ namespace NexusForever.Game.Entity
             {
                 bool preReqQuestsCompleted;
                 if ((info.Entry.PrerequisiteFlags & 1) != 0u)
-                    preReqQuestsCompleted = info.PrerequisiteQuests.Any(q => GetQuestState((ushort)q.Id) == QuestState.Completed);
+                    preReqQuestsCompleted = info.PrerequisiteQuests.Any(IsPrerequisiteQuestCompleted);
                 else
-                    preReqQuestsCompleted = info.PrerequisiteQuests.All(q => GetQuestState((ushort)q.Id) == QuestState.Completed);
+                    preReqQuestsCompleted = info.PrerequisiteQuests.All(IsPrerequisiteQuestCompleted);
 
                 if (!preReqQuestsCompleted)
                     return false;
@@ -422,6 +422,15 @@ namespace NexusForever.Game.Entity
             }
 
             return true;
+        }
+
+        private bool IsPrerequisiteQuestCompleted(Quest2Entry entry)
+        {
+            // prerequisite quest doesn't exist
+            if (entry == null)
+                return false;
+
+            return GetQuestState((ushort)entry.Id) == QuestState.Completed;
         }
 
         /// <summary>
@@ -459,11 +468,14 @@ namespace NexusForever.Game.Entity
 
             IQuest quest = GetQuest((ushort)info.Entry.Id);
             if (quest == null)
+            {
                 quest = questFactory.Resolve();
+                quest.Initialise(player, info);
+            }
             else
                 QuestReset(quest);
 
-            quest.Initialise(player, info);
+            quest.Accept();
             activeQuests.Add((ushort)info.Entry.Id, quest);
 
             log.LogTrace($"Accepted new quest {info.Entry.Id}.");
@@ -475,7 +487,9 @@ namespace NexusForever.Game.Entity
             switch (quest.State)
             {
                 case QuestState.Abandoned:
+                    // a failed quest is inactive when it is abandoned
                     activeQuests.Remove(quest.Id);
+                    inactiveQuests.Remove(quest.Id);
                     break;
                 case QuestState.Completed:
                     completedQuests.Remove(quest.Id);
@@ -623,7 +637,12 @@ namespace NexusForever.Game.Entity
                     throw new QuestException($"Player {player.CharacterId} tried to complete quest {questId} which they don't have!");
 
                 QuestAdd(questId, null);
-                quest = GetQuest(questId);
+                quest = GetQuest(questId, GetQuestFlags.Active);
+
+                // the player has already been informed why the quest couldn't be added
+                if (quest == null)
+                    return;
+
                 quest.State = QuestState.Achieved;
             }
 
@@ -673,7 +692,7 @@ namespace NexusForever.Game.Entity
         }
 
         /// <summary>
-        /// Ignore or acknowledge an inactive quest.
+        /// Ignore or acknowledge a quest which is offered to the player.
         /// </summary>
         public void QuestIgnore(ushort questId, bool ignored)
         {
@@ -681,18 +700,21 @@ namespace NexusForever.Game.Entity
             if (questInfo == null)
                 throw new ArgumentException($"Invalid quest {questId}!");
 
-            IQuest quest = GetQuest((ushort)questInfo.Entry.Id);
+            IQuest quest = GetQuest(questId);
             if (quest == null)
             {
-                quest = questFactory.Resolve(); // Add quest so we can set it to ignored.
+                // the client can offer a quest from a communicator message before the server has mentioned it
+                if (!globalQuestManager.GetQuestCommunicatorMessages(questId).Any(m => m.Meets(player)))
+                    throw new QuestException($"Player {player.CharacterId} tried to ignore quest {questId} which isn't offered to them!");
+
+                quest = questFactory.Resolve();
                 quest.Initialise(player, questInfo);
+                inactiveQuests.Add(questId, quest);
             }
-            else
-                QuestReset(quest); // Removes from quest log. Might not be the cleanest way to do this?
+            else if (quest.State is not (QuestState.Mentioned or QuestState.Ignored))
+                throw new QuestException($"Player {player.CharacterId} tried to ignore quest {questId} with invalid state!");
 
             quest.State = ignored ? QuestState.Ignored : QuestState.Mentioned;
-
-            inactiveQuests.Add(questId, quest);
         }
 
         /// <summary>

@@ -24,7 +24,15 @@ namespace NexusForever.Game.Abstract.Quest
         /// <summary>
         /// Create a new <see cref="IQuest"/> from supplied <see cref="IQuestInfo"/>.
         /// </summary>
+        /// <remarks>
+        /// The <see cref="IQuest"/> has no state until it is accepted, mentioned or ignored.
+        /// </remarks>
         void Initialise(IPlayer owner, IQuestInfo info);
+
+        /// <summary>
+        /// Accept the <see cref="IQuest"/>, giving the <see cref="IPlayer"/> any pushed items and starting any timers.
+        /// </summary>
+        void Accept();
 
         /// <summary>
         /// Returns if <see cref="IQuest"/> can be deleted.

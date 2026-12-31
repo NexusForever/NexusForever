@@ -155,15 +155,31 @@ namespace NexusForever.Game.Quest
         /// <summary>
         /// Create a new <see cref="IQuest"/> from supplied <see cref="IQuestInfo"/>.
         /// </summary>
+        /// <remarks>
+        /// The <see cref="IQuest"/> has no state until it is accepted, mentioned or ignored.
+        /// </remarks>
         public void Initialise(IPlayer owner, IQuestInfo info)
         {
             player = owner;
             Info   = info;
-            flags |= QuestStateFlags.Tracked;
-            State  = QuestState.Accepted;
 
             for (byte i = 0; i < info.Objectives.Count; i++)
                 objectives.Add(new QuestObjective(player, info, info.Objectives[i], i));
+
+            saveMask = QuestSaveMask.Create;
+
+            scriptCollection = scriptManager.InitialiseOwnedCollection<IQuest>(this);
+            scriptManager.InitialiseOwnedScripts<IQuest>(scriptCollection, info.Entry.Id);
+        }
+
+        /// <summary>
+        /// Accept the <see cref="IQuest"/>, giving the <see cref="IPlayer"/> any pushed items and starting any timers.
+        /// </summary>
+        public void Accept()
+        {
+            Flags = QuestStateFlags.Tracked;
+            Reset = null;
+            State = QuestState.Accepted;
 
             if (objectives.Count == 0)
                 State = QuestState.Achieved;
@@ -172,11 +188,6 @@ namespace NexusForever.Game.Quest
             InitialiseTimers();
 
             player.VisibilityUpdate();
-
-            saveMask = QuestSaveMask.Create;
-
-            scriptCollection = scriptManager.InitialiseOwnedCollection<IQuest>(this);
-            scriptManager.InitialiseOwnedScripts<IQuest>(scriptCollection, info.Entry.Id);
         }
 
         private void InitialiseItems()
