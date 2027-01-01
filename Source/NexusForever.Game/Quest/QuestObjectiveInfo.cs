@@ -20,11 +20,19 @@ namespace NexusForever.Game.Quest
         }
 
         /// <summary>
-        /// Quest objective is sequential, previous quest objective must be complete.
+        /// Quest objective is sequential, all previous required quest objectives must be complete.
         /// </summary>
         public bool IsSequential()
         {
             return ((QuestObjectiveFlags)Entry.Flags & QuestObjectiveFlags.Sequential) != 0;
+        }
+
+        /// <summary>
+        /// Quest objective opens together with the previous one, all previous quest objectives must be complete or open.
+        /// </summary>
+        public bool IsOpenWithPrevious()
+        {
+            return ((QuestObjectiveFlags)Entry.Flags & QuestObjectiveFlags.WithPrevious) != 0;
         }
 
         /// <summary>

@@ -97,10 +97,7 @@ namespace NexusForever.Game
             var entries = ImmutableDictionary.CreateBuilder<uint, List<uint>>();
             foreach (TargetGroupEntry entry in GameTableManager.Instance.TargetGroup.Entries)
             {
-                if ((TargetGroupType)entry.Type != TargetGroupType.CreatureIdGroup)
-                    continue;
-
-                foreach (uint creatureId in entry.DataEntries)
+                foreach (uint creatureId in GetTargetGroupCreatureIds(entry.Id, [], []))
                 {
                     if (!entries.ContainsKey(creatureId))
                         entries.Add(creatureId, new List<uint>());
@@ -132,34 +129,47 @@ namespace NexusForever.Game
                     .ToImmutableList());
         }
 
-        private void AddToTargets(TargetGroupEntry entry, ref List<uint> targetIds, ref List<TargetGroupType> unhandledTargetGroups)
+        /// <summary>
+        /// Return the creature ids of a target group, including those of the groups it refers to.
+        /// </summary>
+        /// <remarks>
+        /// A group that refers back to one of its parents has no creatures.
+        /// </remarks>
+        private HashSet<uint> GetTargetGroupCreatureIds(uint targetGroupId, HashSet<uint> parentIds, HashSet<TargetGroupType> unhandledTypes)
         {
+            TargetGroupEntry entry = GameTableManager.Instance.TargetGroup.GetEntry(targetGroupId);
+            if (entry == null || parentIds.Contains(targetGroupId))
+                return [];
+
+            IEnumerable<uint> dataEntries = entry.DataEntries.Where(d => d != 0u);
+
             switch ((TargetGroupType)entry.Type)
             {
                 case TargetGroupType.CreatureIdGroup:
-                    targetIds.AddRange(entry.DataEntries.Where(d => d != 0u));
-                    break;
+                    return dataEntries.ToHashSet();
                 case TargetGroupType.OtherTargetGroup:
                 case TargetGroupType.OtherTargetGroupCreatures:
-                    foreach (uint targetGroupId in entry.DataEntries.Where(d => d != 0u))
-                    {
-                        TargetGroupEntry targetGroup = GameTableManager.Instance.TargetGroup.GetEntry(targetGroupId);
-                        if (targetGroup == null)
-                            continue;
+                {
+                    List<HashSet<uint>> groups = dataEntries
+                        .Select(id => GetTargetGroupCreatureIds(id, [.. parentIds, targetGroupId], unhandledTypes))
+                        .ToList();
 
-                        AddToTargets(targetGroup, ref targetIds, ref unhandledTargetGroups);
-                    }
-                    break;
+                    if (groups.Count == 0)
+                        return [];
+
+                    return groups.Aggregate((a, b) => ((TargetGroupType)entry.Type == TargetGroupType.OtherTargetGroup
+                        ? a.Intersect(b)
+                        : a.Union(b)).ToHashSet());
+                }
                 default:
-                    if (!(unhandledTargetGroups.Contains((TargetGroupType)entry.Type)))
-                        unhandledTargetGroups.Add((TargetGroupType)entry.Type);
-                    break;
+                    unhandledTypes.Add((TargetGroupType)entry.Type);
+                    return [];
             }
         }
 
         private void CacheQuestObjectiveTargetGroups()
         {
-            List<TargetGroupType> unhandledTargetGroups = new List<TargetGroupType>();
+            var unhandledTargetGroups = new HashSet<TargetGroupType>();
 
             var entries = ImmutableDictionary.CreateBuilder<uint, List<uint>>();
             foreach (QuestObjectiveEntry questObjectiveEntry in GameTableManager.Instance.QuestObjective.Entries
@@ -174,13 +184,10 @@ namespace NexusForever.Game
                 if (targetGroupId == 0u)
                     continue;
 
-                TargetGroupEntry targetGroup = GameTableManager.Instance.TargetGroup.GetEntry(targetGroupId);
-                if (targetGroup == null)
+                if (GameTableManager.Instance.TargetGroup.GetEntry(targetGroupId) == null)
                     continue;
 
-                List<uint> targetIds = new List<uint>();
-                AddToTargets(targetGroup, ref targetIds, ref unhandledTargetGroups);
-                entries.Add(questObjectiveEntry.Id, targetIds);
+                entries.Add(questObjectiveEntry.Id, GetTargetGroupCreatureIds(targetGroupId, [], unhandledTargetGroups).ToList());
             }
 
             questObjectiveTargets = entries.ToImmutableDictionary(e => e.Key, e => e.Value.ToImmutableList());
