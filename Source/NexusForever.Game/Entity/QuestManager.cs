@@ -94,6 +94,7 @@ namespace NexusForever.Game.Entity
                     case QuestState.Botched:
                     case QuestState.Ignored:
                     case QuestState.Mentioned:
+                    case QuestState.Abandoned:
                         inactiveQuests.Add(quest.Id, quest);
                         break;
                     case QuestState.Accepted:
@@ -184,7 +185,7 @@ namespace NexusForever.Game.Entity
                         Objectives = q.Select(o => new ServerQuestInit.QuestActive.Objective
                         {
                             Progress = o.Progress,
-                            TimeElapsed    = 0u
+                            TimeElapsed    = o.Timer ?? 0u
                         }).ToList()
                     }).ToList()
             });
@@ -486,17 +487,13 @@ namespace NexusForever.Game.Entity
             // remove existing quest from its current home before
             switch (quest.State)
             {
-                case QuestState.Abandoned:
-                    // a failed quest is inactive when it is abandoned
-                    activeQuests.Remove(quest.Id);
-                    inactiveQuests.Remove(quest.Id);
-                    break;
                 case QuestState.Completed:
                     completedQuests.Remove(quest.Id);
                     break;
                 case QuestState.Botched:
                 case QuestState.Ignored:
                 case QuestState.Mentioned:
+                case QuestState.Abandoned:
                     inactiveQuests.Remove(quest.Id);
                     break;
             }
@@ -504,9 +501,7 @@ namespace NexusForever.Game.Entity
             if (quest.PendingDelete)
                 quest.EnqueueDelete(false);
 
-            // reset previous objective progress
-            foreach (IQuestObjective objective in quest)
-                objective.Progress = 0u;
+            quest.ResetProgress();
         }
 
         /// <summary>
@@ -537,39 +532,20 @@ namespace NexusForever.Game.Entity
                 throw new ArgumentException($"Invalid quest {questId}!");
 
             IQuest quest = GetQuest(questId, GetQuestFlags.Active | GetQuestFlags.Inactive);
-            if (quest == null || quest.PendingDelete)
+            if (quest?.State is not (QuestState.Accepted or QuestState.Achieved or QuestState.Botched))
                 throw new QuestException($"Player {player.CharacterId} tried to abandon quest {questId} which they don't have!");
 
             if (!quest.CanAbandon())
                 throw new QuestException($"Player {player.CharacterId} tried to abandon quest {questId} which can't be abandoned!");
 
-            // don't delete quests that have been mentioned, they may not be able to be re-collected.
-            if (!quest.PendingCreate && quest.CanDelete())
-                quest.EnqueueDelete(true);
-            else
-            {
-                switch (quest.State)
-                {
-                    case QuestState.Accepted:
-                    case QuestState.Achieved:
-                        activeQuests.Remove(questId);
-                        break;
-                    case QuestState.Botched:
-                        inactiveQuests.Remove(quest.Id);
-                        break;
-                }
-            }
+            // a failed quest is already inactive
+            activeQuests.Remove(questId);
+            inactiveQuests[questId] = quest;
 
-            foreach (IQuestObjective objective in quest)
-                objective.Progress = 0u;
+            quest.ResetProgress();
 
-            if (quest.Info.IsQuestMentioned)
-            {
-                quest.State = QuestState.Mentioned;
-                inactiveQuests.Add(quest.Id, quest);
-            }
-            else
-                quest.State = QuestState.Abandoned;
+            // quests offered by a communicator message stay on offer, they may not be able to be re-collected
+            quest.State = quest.Info.IsQuestMentioned ? QuestState.Mentioned : QuestState.Abandoned;
 
             log.LogTrace($"Abandoned quest {questId}.");
         }
@@ -711,7 +687,9 @@ namespace NexusForever.Game.Entity
                 quest.Initialise(player, questInfo);
                 inactiveQuests.Add(questId, quest);
             }
-            else if (quest.State is not (QuestState.Mentioned or QuestState.Ignored))
+            else if (quest.State is not (QuestState.Mentioned or QuestState.Ignored)
+                // only an abandoned quest which can be called back can be hidden or offered again
+                && !(quest.State == QuestState.Abandoned && questInfo.CanBeCalledBack()))
                 throw new QuestException($"Player {player.CharacterId} tried to ignore quest {questId} with invalid state!");
 
             quest.State = ignored ? QuestState.Ignored : QuestState.Mentioned;

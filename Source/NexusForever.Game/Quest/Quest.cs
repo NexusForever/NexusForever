@@ -143,7 +143,7 @@ namespace NexusForever.Game.Quest
             reset  = model.Reset;
 
             if (timer != null)
-                questTimer = new UpdateTimer(timer.Value);
+                questTimer = new UpdateTimer(TimeSpan.FromMilliseconds(timer.Value));
 
             // objectives are looked up by position, the database doesn't return them in a fixed order
             foreach (CharacterQuestObjectiveModel objectiveModel in model.QuestObjective.OrderBy(o => o.Index))
@@ -210,8 +210,6 @@ namespace NexusForever.Game.Quest
                 questTimer = new UpdateTimer(Info.Entry.MaxTimeAllowedMS / 1000d);
                 Timer = (uint)(questTimer.Time * 1000d);
             }
-
-            // TODO: objective timers
         }
 
         public void Dispose()
@@ -293,18 +291,58 @@ namespace NexusForever.Game.Quest
         {
             scriptCollection?.Invoke<IUpdate>(s => s.Update(lastTick));
 
+            if (UpdateTimers(lastTick))
+            {
+                // ran out of time to complete quest
+                State = QuestState.Botched;
+                questTimer = null;
+            }
+        }
+
+        /// <summary>
+        /// Update the timers of the <see cref="IQuest"/> and its open objectives, returns if the <see cref="IQuest"/> has run out of time.
+        /// </summary>
+        private bool UpdateTimers(double lastTick)
+        {
+            bool hasElapsed = false;
             if (questTimer != null)
             {
                 questTimer.Update(lastTick);
                 Timer = (uint)(questTimer.Time * 1000d);
-
-                if (questTimer.HasElapsed)
-                {
-                    // ran out of time to complete quest
-                    State = QuestState.Botched;
-                    questTimer = null;
-                }
+                hasElapsed = questTimer.HasElapsed;
             }
+
+            if (State != QuestState.Accepted)
+                return hasElapsed;
+
+            foreach (IQuestObjective objective in objectives)
+            {
+                if (objective.IsComplete() || !CanUpdateObjective(objective))
+                    continue;
+
+                objective.Update(lastTick);
+
+                // the quest can still be completed without an optional objective
+                if (objective.HasTimerElapsed && !objective.ObjectiveInfo.IsOptional())
+                    hasElapsed = true;
+            }
+
+            return hasElapsed;
+        }
+
+        /// <summary>
+        /// Remove any objective progress and time from the <see cref="IQuest"/>.
+        /// </summary>
+        public void ResetProgress()
+        {
+            if (Timer != null)
+            {
+                questTimer = null;
+                Timer      = null;
+            }
+
+            foreach (IQuestObjective objective in objectives)
+                objective.Reset();
         }
 
         /// <summary>
@@ -316,14 +354,6 @@ namespace NexusForever.Game.Quest
                 saveMask |= QuestSaveMask.Delete;
             else
                 saveMask &= ~QuestSaveMask.Delete;
-        }
-
-        /// <summary>
-        /// Returns if <see cref="IQuest"/> can be deleted.
-        /// </summary>
-        public bool CanDelete()
-        {
-            return Info.IsQuestMentioned != true;
         }
 
         /// <summary>
@@ -566,6 +596,9 @@ namespace NexusForever.Game.Quest
 
         private bool CanUpdateObjective(IQuestObjective objective)
         {
+            if (objective.HasTimerElapsed)
+                return false;
+
             if (objective.ObjectiveInfo.IsSequential())
             {
                 for (int i = 0; i < objective.Index; i++)

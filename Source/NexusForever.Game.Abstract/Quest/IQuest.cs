@@ -35,9 +35,9 @@ namespace NexusForever.Game.Abstract.Quest
         void Accept();
 
         /// <summary>
-        /// Returns if <see cref="IQuest"/> can be deleted.
+        /// Remove any objective progress and time from the <see cref="IQuest"/>.
         /// </summary>
-        bool CanDelete();
+        void ResetProgress();
 
         /// <summary>
         /// Returns if <see cref="IQuest"/> can be abandoned.

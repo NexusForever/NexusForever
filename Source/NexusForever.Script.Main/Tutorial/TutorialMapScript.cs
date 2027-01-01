@@ -3,6 +3,7 @@ using NexusForever.Game.Abstract.Cinematic.Cinematics;
 using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Map.Instance;
 using NexusForever.Game.Abstract.Spell;
+using NexusForever.Game.Static.Quest;
 using NexusForever.Game.Static.Reputation;
 using NexusForever.Script.Template;
 using NexusForever.Script.Template.Filter;
@@ -51,9 +52,10 @@ namespace NexusForever.Script.Main.Tutorial
                 ? QuestId.NavigatingNexusExile
                 : QuestId.NavigatingNexusDominion;
 
-            if (player.QuestManager.GetQuestState(questId) != null)
+            // no quest giver offers the quest again after it was abandoned
+            if (player.QuestManager.GetQuestState(questId) is not (null or QuestState.Abandoned))
                 return;
-            
+
             player.QuestManager.QuestAdd(questId);
         }
     }
