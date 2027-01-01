@@ -179,7 +179,7 @@ namespace NexusForever.Game.Entity
                     {
                         QuestId    = q.Id,
                         State      = q.State,
-                        Flags      = q.Flags,
+                        Flags      = q.GetStateFlags(),
                         QuestTimeElapsed      = q.Timer ?? 0u,
                         Objectives = q.Select(o => new ServerQuestInit.QuestActive.Objective
                         {
