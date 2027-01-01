@@ -590,7 +590,7 @@ namespace NexusForever.Game.Entity
                 throw new QuestException($"Player {player.CharacterId} tried to achieve quest {questId} with invalid state!");
 
             foreach (IQuestObjectiveInfo info in quest.Info.Objectives)
-                quest.ObjectiveUpdate(info.Type, info.Entry.Data, info.Entry.Count);
+                quest.ObjectiveComplete(info.Id);
         }
 
         /// <summary>
@@ -612,7 +612,7 @@ namespace NexusForever.Game.Entity
             if (objective == null)
                 throw new QuestException();
 
-            quest.ObjectiveUpdate(objective.ObjectiveInfo.Type, objective.ObjectiveInfo.Entry.Data, objective.ObjectiveInfo.Entry.Count);
+            quest.ObjectiveComplete(objective.ObjectiveInfo.Id);
         }
 
         /// <summary>
@@ -779,12 +779,16 @@ namespace NexusForever.Game.Entity
         /// <summary>
         /// Update any active quest <see cref="IQuestObjective"/>'s with supplied <see cref="QuestObjectiveType"/> and data with progress.
         /// </summary>
-        public void ObjectiveUpdate(QuestObjectiveType type, uint data, uint progress)
+        /// <remarks>
+        /// Weight scales the progress of kill objectives that are measured in percent, all others ignore it.
+        /// Checklist objectives take the bits to set as progress.
+        /// </remarks>
+        public void ObjectiveUpdate(QuestObjectiveType type, uint data, uint progress, float weight = 1f)
         {
             // it is possible for an objective update to achieve a quest which has auto complete
             // this may start a new quest right away
             foreach (IQuest quest in activeQuests.Values.ToList())
-                quest.ObjectiveUpdate(type, data, progress);
+                quest.ObjectiveUpdate(type, data, progress, weight);
         }
 
         /// <summary>

@@ -11,9 +11,14 @@ namespace NexusForever.Game.Abstract.Quest
         QuestObjectiveEntry Entry { get; }
 
         /// <summary>
-        /// Quest objective is sequential, previous quest objective must be complete.
+        /// Quest objective is sequential, all previous required quest objectives must be complete.
         /// </summary>
         bool IsSequential();
+
+        /// <summary>
+        /// Quest objective opens together with the previous one, all previous quest objectives must be complete or open.
+        /// </summary>
+        bool IsOpenWithPrevious();
 
         /// <summary>
         /// Quest objective is hidden until previous objective is complete.

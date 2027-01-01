@@ -128,7 +128,11 @@ namespace NexusForever.Game.Abstract.Entity
         /// <summary>
         /// Update any active quest <see cref="IQuestObjective"/>'s with supplied <see cref="QuestObjectiveType"/> and data with progress.
         /// </summary>
-        void ObjectiveUpdate(QuestObjectiveType type, uint data, uint progress);
+        /// <remarks>
+        /// Weight scales the progress of kill objectives that are measured in percent, all others ignore it.
+        /// Checklist objectives take the bits to set as progress.
+        /// </remarks>
+        void ObjectiveUpdate(QuestObjectiveType type, uint data, uint progress, float weight = 1f);
 
         // <summary>
         /// Update any active quest <see cref="IQuestObjective"/>'s with supplied ID with progress.

@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore.ChangeTracking;
+﻿using System.Numerics;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using NexusForever.Database.Character;
 using NexusForever.Database.Character.Model;
 using NexusForever.Game.Abstract.Entity;
@@ -142,28 +143,55 @@ namespace NexusForever.Game.Quest
                 && !ObjectiveInfo.HasUnknown0200();
         }
 
+        private bool IsChecklist()
+        {
+            // checklist objectives have a bit in their progress for each target
+            return ObjectiveInfo.Type is QuestObjectiveType.Unknown10
+                or QuestObjectiveType.SpellSuccess2
+                or QuestObjectiveType.ActivateTargetGroupChecklist
+                or QuestObjectiveType.TalkToTargetGroup
+                or QuestObjectiveType.Unknown28;
+        }
+
         /// <summary>
         /// Return if the <see cref="QuestObjective"/> has been completed.
         /// </summary>
         public bool IsComplete()
         {
+            // any targets count, a group can have more of them than the objective needs
+            if (IsChecklist())
+                return BitOperations.PopCount(progress) >= ObjectiveInfo.Entry.Count;
+
             return progress >= GetMaxValue();
         }
 
         private uint GetMaxValue()
         {
+            if (IsChecklist())
+                return (uint)((1ul << (int)Math.Min(ObjectiveInfo.Entry.Count, 32u)) - 1ul);
+
             return IsDynamic() ? 1000u : ObjectiveInfo.Entry.Count;
         }
 
         /// <summary>
         /// Update object progress with supplied update.
         /// </summary>
-        public void ObjectiveUpdate(uint update)
+        /// <remarks>
+        /// Weight scales the progress of kill objectives that are measured in percent, all others ignore it.
+        /// Checklist objectives take the bits to set as progress.
+        /// </remarks>
+        public void ObjectiveUpdate(uint update, float weight = 1f)
         {
-            if (IsDynamic())
-                update = (uint)(((float)update / ObjectiveInfo.Entry.Count) * 1000f);
+            if (IsChecklist())
+                Progress = progress | update;
+            else
+            {
+                // each kill is worth its share in whole percent, rounded up and scaled by the weight
+                if (IsDynamic())
+                    update = (uint)(update * 10u * MathF.Ceiling(100f / ObjectiveInfo.Entry.Count) * weight);
 
-            Progress = Math.Min(progress + update, GetMaxValue());
+                Progress = Math.Min(progress + update, GetMaxValue());
+            }
         }
 
        

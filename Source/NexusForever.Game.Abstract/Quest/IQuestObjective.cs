@@ -19,7 +19,11 @@ namespace NexusForever.Game.Abstract.Quest
         /// <summary>
         /// Update object progress with supplied update.
         /// </summary>
-        void ObjectiveUpdate(uint update);
+        /// <remarks>
+        /// Weight scales the progress of kill objectives that are measured in percent, all others ignore it.
+        /// Checklist objectives take the bits to set as progress.
+        /// </remarks>
+        void ObjectiveUpdate(uint update, float weight = 1f);
 
         /// <summary>
         /// Complete this <see cref="IQuestObjective"/>.
