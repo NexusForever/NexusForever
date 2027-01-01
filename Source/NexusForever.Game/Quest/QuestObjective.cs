@@ -5,6 +5,7 @@ using NexusForever.Game.Abstract.Entity;
 using NexusForever.Game.Abstract.Quest;
 using NexusForever.Game.Static.Quest;
 using NexusForever.GameTable.Model;
+using NexusForever.Shared.Game;
 
 namespace NexusForever.Game.Quest
 {
@@ -48,6 +49,13 @@ namespace NexusForever.Game.Quest
 
         private uint? timer;
 
+        /// <summary>
+        /// Returns if the time limit of the <see cref="QuestObjective"/> has run out.
+        /// </summary>
+        public bool HasTimerElapsed => timer == 0u;
+
+        private UpdateTimer objectiveTimer;
+
         private QuestObjectiveSaveMask saveMask;
 
         private readonly IPlayer player;
@@ -77,11 +85,6 @@ namespace NexusForever.Game.Quest
             ObjectiveInfo = objectiveInfo;
             Index         = index;
 
-            if (objectiveInfo.Entry.MaxTimeAllowedMS != 0u)
-            {
-                // TODO
-            }
-
             saveMask = QuestObjectiveSaveMask.Create;
         }
 
@@ -97,7 +100,8 @@ namespace NexusForever.Game.Quest
                     Id       = player.CharacterId,
                     QuestId  = (ushort)QuestInfo.Entry.Id,
                     Index    = Index,
-                    Progress = Progress
+                    Progress = Progress,
+                    Timer    = Timer
                 });
             }
             else
@@ -118,16 +122,34 @@ namespace NexusForever.Game.Quest
 
                 if ((saveMask & QuestObjectiveSaveMask.Timer) != 0)
                 {
-                    // TODO
+                    model.Timer = Timer;
+                    entity.Property(p => p.Timer).IsModified = true;
                 }
             }
 
             saveMask = QuestObjectiveSaveMask.None;
         }
 
+        /// <summary>
+        /// Invoked each world tick while the <see cref="QuestObjective"/> can be progressed, the time limit starts with the first one.
+        /// </summary>
         public void Update(double lastTick)
         {
-            // TODO: update timer
+            if (ObjectiveInfo.Entry.MaxTimeAllowedMS == 0u)
+                return;
+
+            objectiveTimer ??= new UpdateTimer(TimeSpan.FromMilliseconds(Timer ?? ObjectiveInfo.Entry.MaxTimeAllowedMS));
+            objectiveTimer.Update(lastTick);
+            Timer = (uint)(objectiveTimer.Time * 1000d);
+        }
+
+        private void StopTimer()
+        {
+            if (Timer == null)
+                return;
+
+            objectiveTimer = null;
+            Timer          = null;
         }
 
         private bool IsDynamic()
@@ -164,12 +186,27 @@ namespace NexusForever.Game.Quest
                 update = (uint)(((float)update / ObjectiveInfo.Entry.Count) * 1000f);
 
             Progress = Math.Min(progress + update, GetMaxValue());
+
+            if (IsComplete())
+                StopTimer();
         }
 
-       
+        /// <summary>
+        /// Complete the <see cref="QuestObjective"/> regardless of its current progress.
+        /// </summary>
         public void Complete()
         {
             Progress = GetMaxValue();
+            StopTimer();
+        }
+
+        /// <summary>
+        /// Remove any progress and time from the <see cref="QuestObjective"/>.
+        /// </summary>
+        public void Reset()
+        {
+            Progress = 0u;
+            StopTimer();
         }
     }
 }

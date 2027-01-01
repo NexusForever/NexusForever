@@ -24,12 +24,20 @@ namespace NexusForever.Game.Abstract.Quest
         /// <summary>
         /// Create a new <see cref="IQuest"/> from supplied <see cref="IQuestInfo"/>.
         /// </summary>
+        /// <remarks>
+        /// The <see cref="IQuest"/> has no state until it is accepted, mentioned or ignored.
+        /// </remarks>
         void Initialise(IPlayer owner, IQuestInfo info);
 
         /// <summary>
-        /// Returns if <see cref="IQuest"/> can be deleted.
+        /// Accept the <see cref="IQuest"/>, giving the <see cref="IPlayer"/> any pushed items and starting any timers.
         /// </summary>
-        bool CanDelete();
+        void Accept();
+
+        /// <summary>
+        /// Remove any objective progress and time from the <see cref="IQuest"/>.
+        /// </summary>
+        void ResetProgress();
 
         /// <summary>
         /// Returns if <see cref="IQuest"/> can be abandoned.
@@ -50,6 +58,16 @@ namespace NexusForever.Game.Abstract.Quest
         /// Return the <see cref="IQuestObjective"/> with the supplied id.
         /// </summary>
         IQuestObjective GetQuestObjective(uint id);
+
+        /// <summary>
+        /// Return <see cref="QuestStateFlags"/> including the complete flag of each finished <see cref="IQuestObjective"/>.
+        /// </summary>
+        QuestStateFlags GetStateFlags();
+
+        /// <summary>
+        /// Returns if the <see cref="IQuestObjective"/> with the supplied id can currently be progressed.
+        /// </summary>
+        bool IsObjectiveActive(uint id);
 
         /// <summary>
         /// Return the <see cref="IQuestObjective"/> with the supplied index.

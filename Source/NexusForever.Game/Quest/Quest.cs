@@ -143,9 +143,10 @@ namespace NexusForever.Game.Quest
             reset  = model.Reset;
 
             if (timer != null)
-                questTimer = new UpdateTimer(timer.Value);
+                questTimer = new UpdateTimer(TimeSpan.FromMilliseconds(timer.Value));
 
-            foreach (CharacterQuestObjectiveModel objectiveModel in model.QuestObjective)
+            // objectives are looked up by position, the database doesn't return them in a fixed order
+            foreach (CharacterQuestObjectiveModel objectiveModel in model.QuestObjective.OrderBy(o => o.Index))
                 objectives.Add(new QuestObjective(player, info, info.Objectives[objectiveModel.Index], objectiveModel));
 
             scriptCollection = scriptManager.InitialiseOwnedCollection<IQuest>(this);
@@ -155,15 +156,31 @@ namespace NexusForever.Game.Quest
         /// <summary>
         /// Create a new <see cref="IQuest"/> from supplied <see cref="IQuestInfo"/>.
         /// </summary>
+        /// <remarks>
+        /// The <see cref="IQuest"/> has no state until it is accepted, mentioned or ignored.
+        /// </remarks>
         public void Initialise(IPlayer owner, IQuestInfo info)
         {
             player = owner;
             Info   = info;
-            flags |= QuestStateFlags.Tracked;
-            State  = QuestState.Accepted;
 
             for (byte i = 0; i < info.Objectives.Count; i++)
                 objectives.Add(new QuestObjective(player, info, info.Objectives[i], i));
+
+            saveMask = QuestSaveMask.Create;
+
+            scriptCollection = scriptManager.InitialiseOwnedCollection<IQuest>(this);
+            scriptManager.InitialiseOwnedScripts<IQuest>(scriptCollection, info.Entry.Id);
+        }
+
+        /// <summary>
+        /// Accept the <see cref="IQuest"/>, giving the <see cref="IPlayer"/> any pushed items and starting any timers.
+        /// </summary>
+        public void Accept()
+        {
+            Flags = QuestStateFlags.Tracked;
+            Reset = null;
+            State = QuestState.Accepted;
 
             if (objectives.Count == 0)
                 State = QuestState.Achieved;
@@ -172,11 +189,6 @@ namespace NexusForever.Game.Quest
             InitialiseTimers();
 
             player.VisibilityUpdate();
-
-            saveMask = QuestSaveMask.Create;
-
-            scriptCollection = scriptManager.InitialiseOwnedCollection<IQuest>(this);
-            scriptManager.InitialiseOwnedScripts<IQuest>(scriptCollection, info.Entry.Id);
         }
 
         private void InitialiseItems()
@@ -198,8 +210,6 @@ namespace NexusForever.Game.Quest
                 questTimer = new UpdateTimer(Info.Entry.MaxTimeAllowedMS / 1000d);
                 Timer = (uint)(questTimer.Time * 1000d);
             }
-
-            // TODO: objective timers
         }
 
         public void Dispose()
@@ -281,18 +291,58 @@ namespace NexusForever.Game.Quest
         {
             scriptCollection?.Invoke<IUpdate>(s => s.Update(lastTick));
 
+            if (UpdateTimers(lastTick))
+            {
+                // ran out of time to complete quest
+                State = QuestState.Botched;
+                questTimer = null;
+            }
+        }
+
+        /// <summary>
+        /// Update the timers of the <see cref="IQuest"/> and its open objectives, returns if the <see cref="IQuest"/> has run out of time.
+        /// </summary>
+        private bool UpdateTimers(double lastTick)
+        {
+            bool hasElapsed = false;
             if (questTimer != null)
             {
                 questTimer.Update(lastTick);
                 Timer = (uint)(questTimer.Time * 1000d);
-
-                if (questTimer.HasElapsed)
-                {
-                    // ran out of time to complete quest
-                    State = QuestState.Botched;
-                    questTimer = null;
-                }
+                hasElapsed = questTimer.HasElapsed;
             }
+
+            if (State != QuestState.Accepted)
+                return hasElapsed;
+
+            foreach (IQuestObjective objective in objectives)
+            {
+                if (objective.IsComplete() || !CanUpdateObjective(objective))
+                    continue;
+
+                objective.Update(lastTick);
+
+                // the quest can still be completed without an optional objective
+                if (objective.HasTimerElapsed && !objective.ObjectiveInfo.IsOptional())
+                    hasElapsed = true;
+            }
+
+            return hasElapsed;
+        }
+
+        /// <summary>
+        /// Remove any objective progress and time from the <see cref="IQuest"/>.
+        /// </summary>
+        public void ResetProgress()
+        {
+            if (Timer != null)
+            {
+                questTimer = null;
+                Timer      = null;
+            }
+
+            foreach (IQuestObjective objective in objectives)
+                objective.Reset();
         }
 
         /// <summary>
@@ -304,14 +354,6 @@ namespace NexusForever.Game.Quest
                 saveMask |= QuestSaveMask.Delete;
             else
                 saveMask &= ~QuestSaveMask.Delete;
-        }
-
-        /// <summary>
-        /// Returns if <see cref="IQuest"/> can be deleted.
-        /// </summary>
-        public bool CanDelete()
-        {
-            return Info.IsQuestMentioned != true;
         }
 
         /// <summary>
@@ -353,6 +395,34 @@ namespace NexusForever.Game.Quest
         public IQuestObjective GetQuestObjective(uint id)
         {
             return objectives.SingleOrDefault(o => o.ObjectiveInfo.Id == id);
+        }
+
+        /// <summary>
+        /// Return <see cref="QuestStateFlags"/> including the complete flag of each finished <see cref="IQuestObjective"/>.
+        /// </summary>
+        /// <remarks>
+        /// The client only shows a sequential objective when the objectives before it have their complete flag.
+        /// </remarks>
+        public QuestStateFlags GetStateFlags()
+        {
+            QuestStateFlags stateFlags = flags;
+            foreach (IQuestObjective objective in objectives)
+                if (objective.IsComplete())
+                    stateFlags |= (QuestStateFlags)((uint)QuestStateFlags.Objective0Complete << objective.Index);
+
+            return stateFlags;
+        }
+
+        /// <summary>
+        /// Returns if the <see cref="IQuestObjective"/> with the supplied id can currently be progressed.
+        /// </summary>
+        public bool IsObjectiveActive(uint id)
+        {
+            if (State != QuestState.Accepted)
+                return false;
+
+            IQuestObjective objective = GetQuestObjective(id);
+            return objective != null && !objective.IsComplete() && CanUpdateObjective(objective);
         }
 
         /// <summary>
@@ -526,6 +596,9 @@ namespace NexusForever.Game.Quest
 
         private bool CanUpdateObjective(IQuestObjective objective)
         {
+            if (objective.HasTimerElapsed)
+                return false;
+
             if (objective.ObjectiveInfo.IsSequential())
             {
                 for (int i = 0; i < objective.Index; i++)

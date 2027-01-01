@@ -12,6 +12,11 @@ namespace NexusForever.Game.Abstract.Quest
         uint? Timer { get; set; }
 
         /// <summary>
+        /// Returns if the time limit of the <see cref="IQuestObjective"/> has run out.
+        /// </summary>
+        bool HasTimerElapsed { get; }
+
+        /// <summary>
         /// Return if the objective has been completed.
         /// </summary>
         bool IsComplete();
@@ -25,5 +30,10 @@ namespace NexusForever.Game.Abstract.Quest
         /// Complete this <see cref="IQuestObjective"/>.
         /// </summary>
         void Complete();
+
+        /// <summary>
+        /// Remove any progress and time from the <see cref="IQuestObjective"/>.
+        /// </summary>
+        void Reset();
     }
 }
