@@ -603,7 +603,7 @@ namespace NexusForever.Game.Entity
                 foreach (uint targetGroupId in AssetManager.Instance.GetTargetGroupsForCreatureId(CreatureInfo.Entry.Id))
                 {
                     activator.QuestManager.ObjectiveUpdate(QuestObjectiveType.ActivateTargetGroup, targetGroupId, 1u); // Updates the objective, but seems to disable all the other targets. TODO: Investigate
-                    activator.QuestManager.ObjectiveUpdate(QuestObjectiveType.ActivateTargetGroupChecklist, targetGroupId, QuestChecklistIdx);
+                    activator.QuestManager.ObjectiveUpdate(QuestObjectiveType.ActivateTargetGroupChecklist, targetGroupId, 1u << QuestChecklistIdx);
 
                     Map.PublicEventManager.UpdateObjective(activator, PublicEventObjectiveType.ActivateTargetGroup, targetGroupId, 1);
                     Map.PublicEventManager.UpdateObjective(activator, PublicEventObjectiveType.ActivateTargetGroupChecklist, targetGroupId, QuestChecklistIdx);
@@ -1394,8 +1394,11 @@ namespace NexusForever.Game.Entity
             if (Zone == null)
                 return false;
 
+            // a zone is only visited once, this prevents an endless loop if the hierarchy contains a cycle
+            var visitedZones = new HashSet<uint>();
+
             WorldZoneEntry currentZone = Zone;
-            while (currentZone != null)
+            while (currentZone != null && visitedZones.Add(currentZone.Id))
             {
                 if (currentZone.Id == zoneId)
                     return true;
