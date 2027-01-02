@@ -23,6 +23,16 @@ namespace NexusForever.Game.Abstract.Quest
         bool IsContract();
 
         /// <summary>
+        /// Returns if the quest can be taken again after it was completed.
+        /// </summary>
+        bool IsRepeatable();
+
+        /// <summary>
+        /// Returns if a unit or an item only offers the quest once the player knows it.
+        /// </summary>
+        bool IsCommunicatorOnly();
+
+        /// <summary>
         /// Return experience rewarded on completion.
         /// </summary>
         uint GetRewardExperience();

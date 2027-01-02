@@ -3,11 +3,14 @@ using NexusForever.Game.Abstract.Quest;
 using NexusForever.Game.Static.Quest;
 using NexusForever.GameTable;
 using NexusForever.GameTable.Model;
+using NLog;
 
 namespace NexusForever.Game.Quest
 {
     public class QuestInfo : IQuestInfo
     {
+        private static readonly ILogger log = LogManager.GetCurrentClassLogger();
+
         public Quest2Entry Entry { get; }
         public Quest2DifficultyEntry DifficultyEntry { get; }
         public PeriodicQuestGroupEntry PeriodicQuestGroupEntry { get; }
@@ -38,7 +41,14 @@ namespace NexusForever.Game.Quest
         {
             ImmutableList<Quest2Entry>.Builder builder = ImmutableList.CreateBuilder<Quest2Entry>();
             foreach (uint questId in Entry.PrerequisiteQuests.Where(q => q != 0u))
-                builder.Add(GameTableManager.Instance.Quest2.GetEntry(questId));
+            {
+                Quest2Entry prerequisiteEntry = GameTableManager.Instance.Quest2.GetEntry(questId);
+                if (prerequisiteEntry == null)
+                    log.Warn($"Quest {Entry.Id} has prerequisite quest {questId} which doesn't exist!");
+
+                // a missing quest is kept as null so the prerequisite is never met
+                builder.Add(prerequisiteEntry);
+            }
 
             PrerequisiteQuests = builder.ToImmutable();
         }
@@ -96,6 +106,23 @@ namespace NexusForever.Game.Quest
         }
 
         /// <summary>
+        /// Returns if the quest can be taken again after it was completed.
+        /// </summary>
+        public bool IsRepeatable()
+        {
+            return Entry.QuestRepeatPeriodEnum != QuestRepeatPeriod.None
+                || ((QuestFlags)Entry.Flags & QuestFlags.Repeatable) != 0;
+        }
+
+        /// <summary>
+        /// Returns if a unit or an item only offers the quest once the player knows it.
+        /// </summary>
+        public bool IsCommunicatorOnly()
+        {
+            return ((QuestFlags)Entry.Flags & QuestFlags.CommunicatorOnly) != 0;
+        }
+
+        /// <summary>
         /// Return experience rewarded on completion.
         /// </summary>
         public uint GetRewardExperience()
@@ -104,6 +131,9 @@ namespace NexusForever.Game.Quest
                 return Entry.RewardXpOverride;
 
             XpPerLevelEntry entry = GameTableManager.Instance.XpPerLevel.GetEntry(Entry.ConLevel);
+            if (entry == null)
+                return 0u;
+
             return (uint)(DifficultyEntry.XpMultiplier * entry.BaseQuestXpPerLevel);
         }
 
