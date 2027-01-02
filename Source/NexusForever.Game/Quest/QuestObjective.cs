@@ -174,6 +174,39 @@ namespace NexusForever.Game.Quest
         }
 
         /// <summary>
+        /// Return if the target with the supplied checklist index has been finished.
+        /// </summary>
+        /// <remarks>
+        /// This is never the case for objectives that aren't a checklist.
+        /// </remarks>
+        public bool IsChecked(byte checklistIndex)
+        {
+            return IsChecklist() && checklistIndex < 32 && (progress & (1u << checklistIndex)) != 0u;
+        }
+
+        /// <summary>
+        /// Return the progress as it is shown to the player.
+        /// </summary>
+        /// <remarks>
+        /// This is the amount of finished targets for checklist objectives and whole percent for kill objectives that are measured in percent.
+        /// </remarks>
+        public uint GetDisplayProgress()
+        {
+            if (IsChecklist())
+                return (uint)BitOperations.PopCount(progress);
+
+            return IsDynamic() ? progress / 10u : progress;
+        }
+
+        /// <summary>
+        /// Return the progress that is needed to complete the objective as it is shown to the player.
+        /// </summary>
+        public uint GetDisplayMaxProgress()
+        {
+            return IsDynamic() ? 100u : ObjectiveInfo.Entry.Count;
+        }
+
+        /// <summary>
         /// Update object progress with supplied update.
         /// </summary>
         /// <remarks>

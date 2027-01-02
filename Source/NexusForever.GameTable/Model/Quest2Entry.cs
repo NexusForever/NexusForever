@@ -35,18 +35,14 @@ namespace NexusForever.GameTable.Model
         public uint LocalizedTextIdReceiverSayCompleted;
         public uint PrerequisiteClass;
         public uint GroupId;
-        public uint FactionIdPreq0;
-        public uint FactionIdPreq01;
-        public uint FactionIdPreq02;
-        public uint FactionLevelPreq0;
-        public uint FactionLevelPreq01;
-        public uint FactionLevelPreq02;
-        public bool FactionLevelCompPreq0;
-        public bool FactionLevelCompPreq01;
-        public bool FactionLevelCompPreq02;
-        public uint QuestIdExclusionPreq0;
-        public uint QuestIdExclusionPreq1;
-        public uint QuestIdExclusionPreq2;
+        [GameTableFieldArray(3u)]
+        public uint[] PrerequisiteFactionIds;
+        [GameTableFieldArray(3u)]
+        public uint[] PrerequisiteFactionLevels;
+        [GameTableFieldArray(3u)]
+        public bool[] PrerequisiteFactionLevelIsMaximum;
+        [GameTableFieldArray(3u)]
+        public uint[] ExclusionQuests;
         public uint LocalizedTextIdAcceptResponse;
         public uint LocalizedTextIdCompleteResponse;
         public uint WorldLocation2IdReceiver;

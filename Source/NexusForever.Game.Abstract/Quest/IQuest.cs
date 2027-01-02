@@ -70,6 +70,14 @@ namespace NexusForever.Game.Abstract.Quest
         bool IsObjectiveActive(uint id);
 
         /// <summary>
+        /// Returns if the supplied <see cref="IQuestObjective"/> is open but not complete.
+        /// </summary>
+        /// <remarks>
+        /// Optional objectives can stay open once the <see cref="IQuest"/> is achieved.
+        /// </remarks>
+        bool IsObjectiveOpen(IQuestObjective objective);
+
+        /// <summary>
         /// Return the <see cref="IQuestObjective"/> with the supplied index.
         /// </summary>
         IQuestObjective GetQuestObjectiveByIndex(byte index);

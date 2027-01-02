@@ -39,7 +39,7 @@ namespace NexusForever.Game.Quest
             //if (entry.WorldZoneId != 0u && entry.WorldZoneId != player.Zone.Id)
             //    return false;
 
-            if (entry.MinLevel != 0u && player.Level < entry.MaxLevel)
+            if (entry.MinLevel != 0u && player.Level < entry.MinLevel)
                 return false;
 
             if (entry.MaxLevel != 0u && player.Level > entry.MaxLevel)
@@ -51,7 +51,7 @@ namespace NexusForever.Game.Quest
                 if (questId == 0)
                     continue;
 
-                if (player.QuestManager.GetQuestState(questId) != (QuestState)entry.States[i])
+                if (!MeetsQuestState(player, questId, (CommunicatorQuestState)entry.States[i]))
                     return false;
             }
 
@@ -67,6 +67,43 @@ namespace NexusForever.Game.Quest
                 return false;
 
             return true;
+        }
+
+        private static bool MeetsQuestState(IPlayer player, ushort questId, CommunicatorQuestState requiredState)
+        {
+            IQuestInfo info = GlobalQuestManager.Instance.GetQuestInfo(questId);
+            if (info == null)
+                return false;
+
+            // a quest which was only offered, abandoned or ignored has no state, the same as a quest the player doesn't know
+            CommunicatorQuestState state = player.QuestManager.GetQuestState(questId) switch
+            {
+                QuestState.Accepted  => CommunicatorQuestState.Accepted,
+                QuestState.Achieved  => CommunicatorQuestState.Achieved,
+                QuestState.Completed => CommunicatorQuestState.Completed,
+                QuestState.Botched   => CommunicatorQuestState.Botched,
+                _                    => CommunicatorQuestState.None
+            };
+
+            bool isActive = state is CommunicatorQuestState.Accepted or CommunicatorQuestState.Achieved;
+
+            switch (requiredState)
+            {
+                case >= CommunicatorQuestState.Objective0Complete and <= CommunicatorQuestState.Objective5Complete:
+                    return player.QuestManager.IsObjectiveComplete(questId, (uint)(requiredState - CommunicatorQuestState.Objective0Complete));
+                case >= CommunicatorQuestState.Objective0NotComplete and <= CommunicatorQuestState.Objective5NotComplete:
+                    return isActive
+                        && !player.QuestManager.IsObjectiveComplete(questId, (uint)(requiredState - CommunicatorQuestState.Objective0NotComplete));
+                case CommunicatorQuestState.Available:
+                    return state is CommunicatorQuestState.None or CommunicatorQuestState.Botched
+                        || state == CommunicatorQuestState.Completed && info.IsRepeatable();
+                case CommunicatorQuestState.Active:
+                    return isActive;
+                case CommunicatorQuestState.AchievedOrCompleted:
+                    return state is CommunicatorQuestState.Achieved or CommunicatorQuestState.Completed;
+                default:
+                    return state == requiredState;
+            }
         }
 
         /// <summary>

@@ -7,6 +7,7 @@ using NexusForever.Game.Abstract.Prerequisite;
 using NexusForever.Game.Abstract.Quest;
 using NexusForever.Game.Abstract.Quest.Periodic;
 using NexusForever.Game.Quest;
+using NexusForever.Game.Reputation;
 using NexusForever.Game.Static;
 using NexusForever.Game.Static.Entity;
 using NexusForever.Game.Static.Quest;
@@ -16,6 +17,7 @@ using NexusForever.GameTable.Model;
 using NexusForever.Network.World.Message.Model;
 using NexusForever.Network.World.Message.Static;
 using NexusForever.Shared;
+using Path = NexusForever.Game.Static.PlayerPath.Path;
 
 namespace NexusForever.Game.Entity
 {
@@ -230,6 +232,65 @@ namespace NexusForever.Game.Entity
             return GetQuest(questId)?.State;
         }
 
+        /// <summary>
+        /// Returns if the objective at the supplied index of an active quest is open but not complete.
+        /// </summary>
+        public bool IsObjectiveOpen(ushort questId, uint index)
+        {
+            IQuest quest = GetQuest(questId, GetQuestFlags.Active);
+            IQuestObjective objective = GetObjective(quest, index);
+            return objective != null && quest.IsObjectiveOpen(objective);
+        }
+
+        /// <summary>
+        /// Returns if the objective at the supplied index is complete, this includes any objective of a completed quest.
+        /// </summary>
+        public bool IsObjectiveComplete(ushort questId, uint index)
+        {
+            IQuest quest = GetQuest(questId);
+            IQuestObjective objective = GetObjective(quest, index);
+            if (objective == null)
+                return false;
+
+            return quest.State == QuestState.Completed
+                || quest.State is QuestState.Accepted or QuestState.Achieved && objective.IsComplete();
+        }
+
+        /// <summary>
+        /// Return the progress of the objective at the supplied index as it is shown to the player.
+        /// </summary>
+        /// <remarks>
+        /// This is the needed amount for any objective of a completed quest and 0 for a quest which isn't active.
+        /// </remarks>
+        public uint GetObjectiveProgress(ushort questId, uint index)
+        {
+            IQuest quest = GetQuest(questId);
+            IQuestObjective objective = GetObjective(quest, index);
+            if (objective == null)
+                return 0u;
+
+            return quest.State switch
+            {
+                QuestState.Completed                       => objective.GetDisplayMaxProgress(),
+                QuestState.Accepted or QuestState.Achieved => objective.GetDisplayProgress(),
+                _                                          => 0u
+            };
+        }
+
+        /// <summary>
+        /// Returns if the bit at the supplied checklist index is set for the checklist objective at the supplied index of an active quest.
+        /// </summary>
+        public bool IsObjectiveChecked(ushort questId, uint index, byte checklistIndex)
+        {
+            IQuest quest = GetQuest(questId, GetQuestFlags.Active);
+            return GetObjective(quest, index)?.IsChecked(checklistIndex) ?? false;
+        }
+
+        private static IQuestObjective GetObjective(IQuest quest, uint index)
+        {
+            return quest?.SingleOrDefault(o => o.Index == index);
+        }
+
         private IQuest GetQuest(ushort questId, GetQuestFlags flags = GetQuestFlags.All)
         {
             if ((flags & GetQuestFlags.Active) != 0
@@ -315,7 +376,7 @@ namespace NexusForever.Game.Entity
             // if quest has already been completed make sure it's repeatable and the reset period has elapsed
             if (quest?.State == QuestState.Completed)
             {
-                if (info.Entry.QuestRepeatPeriodEnum == QuestRepeatPeriod.None)
+                if (!info.IsRepeatable())
                     throw new QuestException($"Player {player.CharacterId} tried to start quest {info.Entry.Id} which they have already completed!");
 
                 DateTime? resetTime = GetQuest((ushort)info.Entry.Id, GetQuestFlags.Completed).Reset;
@@ -324,6 +385,11 @@ namespace NexusForever.Game.Entity
             }
 
             ValidatePeriodicQuest(info);
+
+            // the client can offer a quest from a communicator message without the server knowing about it
+            // only a quest without any message is certain to be unknown to the player
+            if (quest == null && info.IsCommunicatorOnly() && !info.IsQuestMentioned)
+                throw new QuestException($"Player {player.CharacterId} tried to start quest {info.Entry.Id} which hasn't been offered to them!");
 
             if (item != null)
             {
@@ -337,8 +403,7 @@ namespace NexusForever.Game.Entity
                 // make sure the player is in range of a quest giver or they are eligible for a communicator message that starts the quest
                 if (!globalQuestManager.GetQuestGivers((ushort)info.Entry.Id)
                         .Any(c => player.GetVisibleCreature<WorldEntity>(c).Any())
-                    && !globalQuestManager.GetQuestCommunicatorMessages((ushort)info.Entry.Id)
-                        .Any(m => m.Meets(player)))
+                    && !IsOfferedByCommunicator(info))
                     throw new QuestException($"Player {player.CharacterId} tried to start quest {info.Entry.Id} without quest giver!");
             }
 
@@ -348,6 +413,12 @@ namespace NexusForever.Game.Entity
                 throw new QuestException($"Player {player.CharacterId} tried to start quest {info.Entry.Id} without meeting the prerequisites!");
 
             QuestAdd(info);
+        }
+
+        private bool IsOfferedByCommunicator(IQuestInfo info)
+        {
+            return info.CanBeCalledBack()
+                && globalQuestManager.GetQuestCommunicatorMessages((ushort)info.Entry.Id).Any(m => m.Meets(player));
         }
 
         private void ValidatePeriodicQuest(IQuestInfo info)
@@ -391,20 +462,22 @@ namespace NexusForever.Game.Entity
                 return false;
             if (info.Entry.PrerequisiteClass != 0u && player.Class != (Class)info.Entry.PrerequisiteClass)
                 return false;
-            if (player.Level < info.Entry.PrerequisiteLevel)
+            if (info.Entry.SubMissionPathType < (uint)Path.None && player.Path != (Path)info.Entry.SubMissionPathType)
                 return false;
 
-            if (!info.PrerequisiteQuests.IsEmpty)
-            {
-                bool preReqQuestsCompleted;
-                if ((info.Entry.PrerequisiteFlags & 1) != 0u)
-                    preReqQuestsCompleted = info.PrerequisiteQuests.Any(IsPrerequisiteQuestCompleted);
-                else
-                    preReqQuestsCompleted = info.PrerequisiteQuests.All(IsPrerequisiteQuestCompleted);
+            var flags = (QuestPrerequisiteFlags)info.Entry.PrerequisiteFlags;
 
-                if (!preReqQuestsCompleted)
-                    return false;
-            }
+            bool meetsLevel  = player.Level >= info.Entry.PrerequisiteLevel;
+            bool meetsQuests = MeetsPrerequisiteQuests(info, flags);
+            if (!((flags & QuestPrerequisiteFlags.LevelOrQuests) != 0 ? meetsLevel || meetsQuests : meetsLevel && meetsQuests))
+                return false;
+
+            if (IsClosedByExclusionQuests(info, flags))
+                return false;
+            if (!MeetsPrerequisiteReputation(info))
+                return false;
+            if (info.Entry.PrerequisiteItem != 0u && !HasPrerequisiteItem(info.Entry.PrerequisiteItem))
+                return false;
 
             if (info.Entry.PrerequisiteId != 0u && !prerequisiteManager.Meets(player, info.Entry.PrerequisiteId))
                 return false;
@@ -413,7 +486,7 @@ namespace NexusForever.Game.Entity
             {
                 GameFormulaEntry entry = GameTableManager.Instance.GameFormula.GetEntry(655);
                 // client also hard codes 40 if entry doesn't exist
-                if (activeQuests.Count > (entry?.Dataint0 ?? 40u))
+                if (activeQuests.Values.Count(q => !q.Info.IsContract()) >= (entry?.Dataint0 ?? 40u))
                     return false;
             }
             else
@@ -422,6 +495,59 @@ namespace NexusForever.Game.Entity
             }
 
             return true;
+        }
+
+        private bool MeetsPrerequisiteQuests(IQuestInfo info, QuestPrerequisiteFlags flags)
+        {
+            if (info.PrerequisiteQuests.IsEmpty)
+                return true;
+
+            return (flags & QuestPrerequisiteFlags.AnyQuest) != 0
+                ? info.PrerequisiteQuests.Any(IsPrerequisiteQuestCompleted)
+                : info.PrerequisiteQuests.All(IsPrerequisiteQuestCompleted);
+        }
+
+        private bool IsClosedByExclusionQuests(IQuestInfo info, QuestPrerequisiteFlags flags)
+        {
+            List<uint> questIds = info.Entry.ExclusionQuests.Where(q => q != 0u).ToList();
+            if (questIds.Count == 0)
+                return false;
+
+            return (flags & QuestPrerequisiteFlags.AllExclusionQuests) != 0
+                ? questIds.All(IsQuestTaken)
+                : questIds.Any(IsQuestTaken);
+        }
+
+        private bool IsQuestTaken(uint questId)
+        {
+            return GetQuestState((ushort)questId) is QuestState.Accepted or QuestState.Achieved or QuestState.Completed;
+        }
+
+        private bool MeetsPrerequisiteReputation(IQuestInfo info)
+        {
+            for (int i = 0; i < info.Entry.PrerequisiteFactionIds.Length; i++)
+            {
+                uint factionId = info.Entry.PrerequisiteFactionIds[i];
+                if (factionId == 0u)
+                    continue;
+
+                // a faction the player has no reputation with is neutral
+                float amount = player.ReputationManager.GetReputation((Faction)factionId)?.Amount ?? 0f;
+                uint level   = (uint)FactionNode.GetFactionLevel(amount);
+
+                uint prerequisiteLevel = info.Entry.PrerequisiteFactionLevels[i];
+                if (info.Entry.PrerequisiteFactionLevelIsMaximum[i] ? level > prerequisiteLevel : level < prerequisiteLevel)
+                    return false;
+            }
+
+            return true;
+        }
+
+        private bool HasPrerequisiteItem(uint itemId)
+        {
+            return player.Inventory
+                .Where(b => b.Location is InventoryLocation.Inventory or InventoryLocation.Equipped)
+                .Any(b => b.Any(i => i.Id == itemId));
         }
 
         private bool IsPrerequisiteQuestCompleted(Quest2Entry entry)
@@ -704,7 +830,7 @@ namespace NexusForever.Game.Entity
             if (quest == null)
             {
                 // the client can offer a quest from a communicator message before the server has mentioned it
-                if (!globalQuestManager.GetQuestCommunicatorMessages(questId).Any(m => m.Meets(player)))
+                if (!IsOfferedByCommunicator(questInfo))
                     throw new QuestException($"Player {player.CharacterId} tried to ignore quest {questId} which isn't offered to them!");
 
                 quest = questFactory.Resolve();

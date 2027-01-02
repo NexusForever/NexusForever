@@ -26,13 +26,25 @@ namespace NexusForever.Game.Prerequisite.Check
             switch (comparison)
             {
                 case PrerequisiteComparison.Equal:
-                    return player.QuestManager.GetQuestState((ushort)objectId) == (QuestState)value;
+                    return GetQuestState(player, objectId) == (QuestState)value;
                 case PrerequisiteComparison.NotEqual:
-                    return player.QuestManager.GetQuestState((ushort)objectId) != (QuestState)value;
+                    return GetQuestState(player, objectId) != (QuestState)value;
                 default:
                     log.LogWarning($"Unhandled PrerequisiteComparison {comparison} for {PrerequisiteType.QuestState}!");
                     return false;
             }
+        }
+
+        private static QuestState GetQuestState(IPlayer player, uint questId)
+        {
+            // a quest which isn't active or completed has no state, even when it has been failed, mentioned, abandoned or ignored
+            return player.QuestManager.GetQuestState((ushort)questId) switch
+            {
+                QuestState.Accepted  => QuestState.Accepted,
+                QuestState.Achieved  => QuestState.Achieved,
+                QuestState.Completed => QuestState.Completed,
+                _                    => QuestState.Unknown
+            };
         }
     }
 }

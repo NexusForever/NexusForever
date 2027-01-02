@@ -106,6 +106,23 @@ namespace NexusForever.Game.Quest
         }
 
         /// <summary>
+        /// Returns if the quest can be taken again after it was completed.
+        /// </summary>
+        public bool IsRepeatable()
+        {
+            return Entry.QuestRepeatPeriodEnum != QuestRepeatPeriod.None
+                || ((QuestFlags)Entry.Flags & QuestFlags.Repeatable) != 0;
+        }
+
+        /// <summary>
+        /// Returns if a unit or an item only offers the quest once the player knows it.
+        /// </summary>
+        public bool IsCommunicatorOnly()
+        {
+            return ((QuestFlags)Entry.Flags & QuestFlags.CommunicatorOnly) != 0;
+        }
+
+        /// <summary>
         /// Return experience rewarded on completion.
         /// </summary>
         public uint GetRewardExperience()

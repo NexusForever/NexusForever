@@ -392,7 +392,20 @@ namespace NexusForever.Game.Quest
                 return false;
 
             IQuestObjective objective = GetQuestObjective(id);
-            return objective != null && !objective.IsComplete() && CanUpdateObjective(objective);
+            return objective != null && IsObjectiveOpen(objective);
+        }
+
+        /// <summary>
+        /// Returns if the supplied <see cref="IQuestObjective"/> is open but not complete.
+        /// </summary>
+        /// <remarks>
+        /// Optional objectives can stay open once the <see cref="IQuest"/> is achieved.
+        /// </remarks>
+        public bool IsObjectiveOpen(IQuestObjective objective)
+        {
+            return State is QuestState.Accepted or QuestState.Achieved
+                && !objective.IsComplete()
+                && CanUpdateObjective(objective);
         }
 
         /// <summary>

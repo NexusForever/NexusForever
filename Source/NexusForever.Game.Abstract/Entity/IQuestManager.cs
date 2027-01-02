@@ -41,6 +41,29 @@ namespace NexusForever.Game.Abstract.Entity
         QuestState? GetQuestState(ushort questId);
 
         /// <summary>
+        /// Returns if the objective at the supplied index of an active quest is open but not complete.
+        /// </summary>
+        bool IsObjectiveOpen(ushort questId, uint index);
+
+        /// <summary>
+        /// Returns if the objective at the supplied index is complete, this includes any objective of a completed quest.
+        /// </summary>
+        bool IsObjectiveComplete(ushort questId, uint index);
+
+        /// <summary>
+        /// Return the progress of the objective at the supplied index as it is shown to the player.
+        /// </summary>
+        /// <remarks>
+        /// This is the needed amount for any objective of a completed quest and 0 for a quest which isn't active.
+        /// </remarks>
+        uint GetObjectiveProgress(ushort questId, uint index);
+
+        /// <summary>
+        /// Returns if the bit at the supplied checklist index is set for the checklist objective at the supplied index of an active quest.
+        /// </summary>
+        bool IsObjectiveChecked(ushort questId, uint index, byte checklistIndex);
+
+        /// <summary>
         /// Mention a quest from supplied quest id, skipping any prerequisites checks.
         /// </summary>
         void QuestMention(ushort questId);
