@@ -138,5 +138,10 @@ namespace NexusForever.Game.Abstract.Entity
         /// Update any active quest <see cref="IQuestObjective"/>'s with supplied ID with progress.
         /// </summary>
         void ObjectiveUpdate(uint id, uint progress);
+
+        /// <summary>
+        /// Progress any open objectives of active quests to enter a zone or an area the player is in.
+        /// </summary>
+        void UpdateEnteredObjectives();
     }
 }

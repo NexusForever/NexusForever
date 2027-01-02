@@ -478,6 +478,8 @@ namespace NexusForever.Game.Entity
             quest.Accept();
             activeQuests.Add((ushort)info.Entry.Id, quest);
 
+            quest.UpdateEnteredObjectives();
+
             log.LogTrace($"Accepted new quest {info.Entry.Id}.");
         }
 
@@ -798,6 +800,15 @@ namespace NexusForever.Game.Entity
         {
             foreach (IQuest quest in activeQuests.Values.ToList())
                 quest.ObjectiveUpdate(id, progress);
+        }
+
+        /// <summary>
+        /// Progress any open objectives of active quests to enter a zone or an area the player is in.
+        /// </summary>
+        public void UpdateEnteredObjectives()
+        {
+            foreach (IQuest quest in activeQuests.Values.ToList())
+                quest.UpdateEnteredObjectives();
         }
     }
 }

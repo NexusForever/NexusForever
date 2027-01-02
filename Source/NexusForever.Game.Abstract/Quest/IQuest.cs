@@ -102,5 +102,10 @@ namespace NexusForever.Game.Abstract.Quest
         /// Complete the <see cref="IQuestObjective"/> with supplied ID if it can currently be progressed.
         /// </summary>
         void ObjectiveComplete(uint id);
+
+        /// <summary>
+        /// Progress any open <see cref="IQuestObjective"/>'s to enter a zone or an area the player is in.
+        /// </summary>
+        void UpdateEnteredObjectives();
     }
 }

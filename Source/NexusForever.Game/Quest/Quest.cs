@@ -514,6 +514,29 @@ namespace NexusForever.Game.Quest
             UpdateObjectives(o => o.ObjectiveInfo.Id == id, o => o.Complete());
         }
 
+        /// <summary>
+        /// Progress any open <see cref="IQuestObjective"/>'s to enter a zone or an area the player is in.
+        /// </summary>
+        public void UpdateEnteredObjectives()
+        {
+            if (objectives.Any(o => IsObjectiveEntered(o) && CanUpdateObjective(o)))
+                UpdateObjectives(IsObjectiveEntered, o => o.ObjectiveUpdate(1u));
+        }
+
+        private bool IsObjectiveEntered(IQuestObjective objective)
+        {
+            // staying in the place only counts once, some objectives need it to be entered more often
+            if (objective.Progress != 0u)
+                return false;
+
+            return objective.ObjectiveInfo.Type switch
+            {
+                QuestObjectiveType.EnterZone => player.IsInZone(objective.ObjectiveInfo.Entry.Data),
+                QuestObjectiveType.EnterArea => player.TriggerVolumeBoundManager.InTriggerVolume(objective.ObjectiveInfo.Entry.Data),
+                _                            => false
+            };
+        }
+
         private void UpdateObjectives(Func<IQuestObjective, bool> predicate, Action<IQuestObjective> update)
         {
             if (PendingDelete)
@@ -521,6 +544,8 @@ namespace NexusForever.Game.Quest
 
             if (State == QuestState.Achieved)
                 return;
+
+            bool objectiveCompleted = false;
 
             // Order in reverse Index so that sequential steps don't completed by the same action
             foreach (IQuestObjective objective in objectives
@@ -538,6 +563,8 @@ namespace NexusForever.Game.Quest
 
                 if (objective.Progress != oldProgress)
                     SendQuestObjectiveUpdate(objective);
+                if (objective.IsComplete())
+                    objectiveCompleted = true;
 
                 scriptCollection?.Invoke<IQuestScript>(s => s.OnObjectiveUpdate(objective));
             }
@@ -547,6 +574,11 @@ namespace NexusForever.Game.Quest
             // optional objectives can stay open, they can't be progressed any more once the quest is achieved
             if (RequiredObjectivesComplete())
                 State = QuestState.Achieved;
+            else if (objectiveCompleted)
+            {
+                // the next objective can be to enter a zone or an area the player is already in
+                UpdateEnteredObjectives();
+            }
         }
 
         private bool CanUpdateObjective(IQuestObjective objective)

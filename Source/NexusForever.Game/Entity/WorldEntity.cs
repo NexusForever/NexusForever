@@ -1394,8 +1394,11 @@ namespace NexusForever.Game.Entity
             if (Zone == null)
                 return false;
 
+            // a zone is only visited once, this prevents an endless loop if the hierarchy contains a cycle
+            var visitedZones = new HashSet<uint>();
+
             WorldZoneEntry currentZone = Zone;
-            while (currentZone != null)
+            while (currentZone != null && visitedZones.Add(currentZone.Id))
             {
                 if (currentZone.Id == zoneId)
                     return true;

@@ -747,7 +747,8 @@ namespace NexusForever.Game.Entity
                     });
                 }
 
-                QuestManager.ObjectiveUpdate(QuestObjectiveType.EnterZone, Zone.Id, 1);
+                // this includes objectives for any of the parent zones
+                QuestManager.UpdateEnteredObjectives();
             }
 
             ZoneMapManager.OnZoneUpdate();
